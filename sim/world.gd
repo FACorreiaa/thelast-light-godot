@@ -447,8 +447,12 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			var d := f.spec.dodge
 			f.vel.x = f.facing * d.speed
 			if f.interpose_for >= 0 and not _interpose_ahead(f):
-				# Port-only: Interpose (Progression) stops at the partner's side, however close it started.
-				_end_dodge(f, events)
+				# Port-only: Interpose (Progression) stops at the partner's side, however close it started; refused
+				# there, it runs on as a whole plain dodge.
+				if _interpose_refused(f):
+					f.interpose_for = -1
+				else:
+					_end_dodge(f, events)
 			elif f.state_frame >= d.duration:
 				_end_dodge(f, events)
 		Fighter.St.ATTACK:
@@ -609,7 +613,8 @@ func _interpose_target(f: Fighter) -> int:
 	for g in fighters:
 		if g.id != f.id and g.team == f.team and g.is_alive() and not g.spec.is_decoy:
 			var dx := g.pos.x - f.pos.x
-			if dx * f.facing > 0.0 and absf(dx) <= reach:
+			# At about the same height: a partner on a ledge above or below cannot be guarded from here.
+			if dx * f.facing > 0.0 and absf(dx) <= reach and absf(g.pos.y - f.pos.y) <= INTERPOSE_HEIGHT:
 				return g.id
 	return -1
 
@@ -617,10 +622,7 @@ func _interpose_target(f: Fighter) -> int:
 func _end_dodge(f: Fighter, events: Array) -> void:
 	f.dodge_cooldown = f.spec.dodge.cooldown
 	f.vel.x = 0.0
-	# Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends:
-	# the dodge stays plain and Adapt stays ready.
-	if f.interpose_for >= 0 and (not f.on_ground or eclipse_clear(f) != 0.0
-			or eclipse_escape(f, float(f.spec.special["window"])) != 0.0):
+	if f.interpose_for >= 0 and _interpose_refused(f):
 		f.interpose_for = -1
 	if f.interpose_for >= 0:
 		# Port-only: Interpose (Progression) ends in Adapt's guard at the partner's side.
@@ -630,6 +632,12 @@ func _end_dodge(f: Fighter, events: Array) -> void:
 		events.append({"case": "guarded", "id": f.id})
 	else:
 		f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+
+
+## Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends: the
+## dodge stays plain and Adapt stays ready.
+func _interpose_refused(f: Fighter) -> bool:
+	return not f.on_ground or eclipse_clear(f) != 0.0 or eclipse_escape(f, float(f.spec.special["window"])) != 0.0
 
 
 ## Port-only: whether an Interpose dodge still has ground to cover to its partner. A partner gone or fallen
@@ -1809,6 +1817,8 @@ const ECLIPSE_DROP := 200.0
 ## Frames of slack eclipse_blocks wants before a swap: enough to cross and, if a swing starts on the way, for
 ## eclipse_escape (which allows 12 frames less) to still get clear.
 const ECLIPSE_MARGIN := 48.0
+## Port-only: how far above or below its partner Interpose (Progression) still reaches them.
+const INTERPOSE_HEIGHT := 40.0
 ## The highest step up eclipse_blocks treats as something to jump onto; anything taller is a wall.
 const ECLIPSE_STEP := 110.0
 ## Frames a jump onto a step takes, added to the crossing time.

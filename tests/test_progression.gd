@@ -49,6 +49,7 @@ func _init() -> void:
 	_dodge_stops()
 	_eclipse_interpose()
 	_eclipse_chain()
+	_refused_travel()
 	print("progression: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -629,3 +630,43 @@ func _eclipse_chain() -> void:
 							drops += 1
 						below = under
 		check((swings > 0 or cfg[1] == 0) and drops == 0, "AI %s at step %d chains on the bridge without dropping through (%d drops over %d runs, %d ability swings)" % [ai, cfg[1], drops, runs, swings])
+
+
+## The player's Orion dodging toward Caelen; returns [how far the dodge went, whether it guarded].
+func _player_dodge(step: int, swap_in: int, caelen_y := 0.0) -> Array:
+	var w := World.from_level(bridge(480), "caelen", t, 1, -1, {}, {"caelen": step, "orion": step})
+	for fr in 960:
+		w.frame = fr
+		if w.eclipse_swap_in() == swap_in and w.eclipse_solid(w.platforms[1]):
+			break
+	var c := w.controlled()
+	var o: Fighter = null
+	for f: Fighter in w.fighters:
+		if f.kind == "orion":
+			o = f
+	w.control(o.id)
+	o.pos.x = 640.0
+	c.pos.x = 700.0
+	c.pos.y = caelen_y
+	var guarded := false
+	var x0 := o.pos.x
+	w.step(InputFrame.make(1.0, false, false, false, true))
+	for i in 24:
+		for e: Dictionary in w.step(InputFrame.neutral()):
+			guarded = guarded or (e.case == "guarded" and e.id == o.id)
+	return [w.fighter(o.id).pos.x - x0, guarded]
+
+
+## Review follow-up: a refused Interpose (eclipse ground about to go) is a whole plain dodge, not one cut short at
+## the partner; a partner far above is not interposed for.
+func _refused_travel() -> void:
+	var plain: Array = _player_dodge(2, 40)
+	var refused: Array = _player_dodge(3, 40)
+	check(not refused[1] and absf(float(refused[0]) - float(plain[0])) < 1.0,
+		"a refused Interpose travels as far as a plain dodge (%.0f vs %.0f, guarded %s)" % [refused[0], plain[0], refused[1]])
+	var high_plain: Array = _player_dodge(2, 400, 160.0)
+	var high: Array = _player_dodge(3, 400, 160.0)
+	check(not high[1] and absf(float(high[0]) - float(high_plain[0])) < 1.0,
+		"a partner 160 px above is not interposed for (%.0f vs %.0f, guarded %s)" % [high[0], high_plain[0], high[1]])
+	var near: Array = _player_dodge(3, 400)
+	check(near[1] and float(near[0]) < float(plain[0]), "with time to spare it still stops and guards (%.0f, guarded %s)" % [near[0], near[1]])
