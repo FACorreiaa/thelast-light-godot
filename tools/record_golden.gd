@@ -4,6 +4,7 @@ extends SceneTree
 ## oracle JSON. The autopilot drives, walking and fighting, with sturdy heroes like the Swift runs.
 ##
 ##   godot --headless --path . -s res://tools/record_golden.gd -- [--levels=a,b] [--seeds=1,2] [--chapter-steps]
+##       [--lead=caelen]
 ##
 ## --chapter-steps records the heroes at their level's chapter step (Progression), as "<run>-step<N>" runs with a
 ## "steps" header; without it, every run is step 0.
@@ -16,6 +17,7 @@ const DIR := "res://tests/golden_godot"
 const MAX_FRAMES := 60 * 240
 
 var _chapter_steps := false
+var _lead := "caelen"
 
 
 func _init() -> void:
@@ -25,6 +27,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--levels="):
 			levels = a.trim_prefix("--levels=").split(",", false)
+		elif a.begins_with("--lead="):
+			_lead = a.trim_prefix("--lead=")
 		elif a.begins_with("--seeds="):
 			seeds.clear()
 			for s in a.trim_prefix("--seeds=").split(",", false):
@@ -62,15 +66,15 @@ func _init() -> void:
 
 
 func _record(level_id: String, seed: int, fights: bool) -> void:
-	var run_id := "%s-caelen-s%d-%s" % [level_id, seed, "fight" if fights else "walk"]
+	var run_id := "%s-%s-s%d-%s" % [level_id, _lead, seed, "fight" if fights else "walk"]
 	var header := {"complete": false, "damageScale": 1.0, "fights": fights, "frames": 0, "id": run_id,
-		"lead": "caelen", "level": level_id, "over": false, "room": "level", "script": "", "seed": seed,
+		"lead": _lead, "level": level_id, "over": false, "room": "level", "script": "", "seed": seed,
 		"sturdy": true}
 	var cs := Progression.chapter_step(level_id) if _chapter_steps else 0
 	if cs > 0:
 		run_id += "-step%d" % cs
 		header.id = run_id
-		header.steps = {"caelen": cs, "orion": cs}
+		header.steps = {_lead: cs, "orion": cs}
 	var world: World = load("res://tests/replay.gd").make_world(header)
 	var pilot := Autopilot.new(fights)
 	var lines: PackedStringArray = [world.state_hash()]

@@ -320,7 +320,7 @@ func _decoy(step: int, frames: int, setup: Callable) -> Array:
 			if f.team == "enemy" and f.spec.boss:
 				f.ai_cooldown = 100000
 		for e: Dictionary in w.step(InputFrame.neutral()):
-			if e.case == "flared":
+			if e.case == "decoyBurst":
 				flared.append(e)
 				room["fuse_at_flare"] = room.has("drone") and w.fighter(room.drone) != null and w.fighter(room.drone).state == Fighter.St.FUSE
 				room["soldier_at_flare"] = Fighter.STATE_NAMES[w.fighter(room.soldier).state] if room.has("soldier") and w.fighter(room.soldier) != null else ""

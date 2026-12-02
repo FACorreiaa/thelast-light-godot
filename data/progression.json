@@ -288,7 +288,7 @@
       "reach": 140,
       "stagger": 60,
       "hint": {
-        "event": "flared",
+        "event": "decoyBurst",
         "field": "by",
         "text": "Your decoy bursts when struck or when it fades"
       }

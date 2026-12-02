@@ -1617,7 +1617,7 @@ func _flare(di: int, events: Array) -> void:
 		if absf(g.pos.x - d.pos.x) <= reach and absf(g.pos.y - d.pos.y) <= 220.0:
 			g.enter(Fighter.St.STAGGERED, int(ab.stagger))
 			g.vel.x = (1.0 if g.pos.x >= d.pos.x else -1.0) * 220.0
-	events.append({"case": "flared", "id": d.id, "by": d.owner, "at": centre, "radius": reach})
+	events.append({"case": "decoyBurst", "id": d.id, "by": d.owner, "at": centre, "radius": reach})
 
 
 ## Port-only: Shelter's ward (Progression) takes a hit that would land: used up, and the hit is gone. Called only

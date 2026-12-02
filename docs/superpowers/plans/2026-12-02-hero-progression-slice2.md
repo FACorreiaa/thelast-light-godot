@@ -94,7 +94,7 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
       damage 22.0, reach 90.0, height 30.0, yOffset 42.0, knockback 200.0, lunge 20.0, hitstun 24, hitStop 6,
       holdsStill false, slowFrames 0, bothSides false, effect strike. Hint: `shadowed`, id, "Attack now:
       Shadowstep".
-    - `flare` (name "Lantern Trick: Flare"), step 2, `"reach": 140`, `"stagger": 60`. Hint: `flared`, `by`, "Your
+    - `flare` (name "Lantern Trick: Flare"), step 2, `"reach": 140`, `"stagger": 60`. Hint: `decoyBurst`, `by`, "Your
       decoy bursts when struck or when it fades".
     - `switchback`, step 3. Hint: `switchReady`, `by`, "Special while your decoy stands: Switchback".
   - Card texts are the design table's.
@@ -225,7 +225,7 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
     - every living, awake, non-boss enemy whose position is within `reach` (140) in x and 220 in y, and is not in
       FUSE, DEAD or PHASE_SHIFT (staggering a lit drone would cancel its explosion), enters STAGGERED for `stagger`
       (60) frames, pushed away;
-    - emit `{"case": "flared", "id": d.id, "by": d.owner, "at": centre, "radius": reach}`;
+    - emit `{"case": "decoyBurst", "id": d.id, "by": d.owner, "at": centre, "radius": reach}`;
     - set `d.flare = false`.
   - Called:
     - in `_hurt`, after the hit is written back, when the target is a decoy with `flare`;
@@ -233,11 +233,11 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
 
 - [ ] **Step 1: Write the failing tests.**
   - Step 2 Nimue places a decoy with a soldier at 100 px and a boss-kind spec at 100 px (use `lastOracle`). The
-    soldier strikes the decoy: one `flared`, the soldier STAGGERED, the boss not.
-  - Struck, then left to expire: still exactly one `flared`.
-  - A decoy killed outright (hp set to 1 before the strike): one `flared`.
-  - An untouched decoy expiring: one `flared` at expiry.
-  - At step 1: no `flared`, and the decoy has `owner == -1` (canon unchanged).
+    soldier strikes the decoy: one `decoyBurst`, the soldier STAGGERED, the boss not.
+  - Struck, then left to expire: still exactly one `decoyBurst`.
+  - A decoy killed outright (hp set to 1 before the strike): one `decoyBurst`.
+  - An untouched decoy expiring: one `decoyBurst` at expiry.
+  - At step 1: no `decoyBurst`, and the decoy has `owner == -1` (canon unchanged).
   - The strike path is the real one: the soldier's swing resolved by `w.step`, so `_flare` runs inside
     `_resolve_hits` and staggers the attacker mid-loop; a lit scrapDrone in reach stays in FUSE and explodes.
 - [ ] **Step 2: Run; FAIL.**
@@ -356,13 +356,14 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
 **Files:** Modify: `game/game_scene.gd` (`_react` cases), `game/fighter_node.gd` (ward glow), `tests/test_flow.gd`.
 
 **Interfaces:**
-- Consumes events `warded`, `sheltered`, `shadowed`, `flared`, `switched`, `switchReady` (Tasks 2–6), and fields
+- (Flare's event is `decoyBurst`: `flared` already names the Oracle's dazzle, which `_react` draws.)
+- Consumes events `warded`, `sheltered`, `shadowed`, `decoyBurst`, `switched`, `switchReady` (Tasks 2–6), and fields
   `shelter_frames` (Task 2).
 - Produces:
   - `fighter_node`: a soft gold ring (`Effects.glow`) while `shelter_frames > 0`.
   - `_react`:
     - `sheltered` → `Effects.burst` gold at the hero;
-    - `flared` → `Effects.explosion` at `at` with `radius`;
+    - `decoyBurst` → `Effects.explosion` at `at` with `radius`;
     - `switched` → `Effects.burst` cyan at both `from` and `to`.
   - The hint matcher already handles `field`, `index` and `slot`. A swing hint without `slot` matches kit swings
     only.
@@ -372,7 +373,7 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - Same for Nimue: `["Shadowstep", "Follow-Through"]`.
   - Nimue at step 1, `_react([{shadowed by her}])` shows "Attack now: Shadowstep" once.
   - Seraphine at step 2, `_react([{warded, by her}])` shows Shelter's hint.
-  - `_react` with `sheltered`, `flared` and `switched` events raises no error.
+  - `_react` with `sheltered`, `decoyBurst` and `switched` events raises no error.
 - [ ] **Step 2: Run** `$G --headless --path . -s tests/test_flow.gd`; FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** flow, then demo smoke: `$G --headless --path . -- --demo --level 23 --smoke 1800` and `-- --level 17 --lead nimue --steps 3 --smoke 600`. No errors.
