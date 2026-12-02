@@ -1349,12 +1349,19 @@ func _resolve_specials(events: Array) -> void:
 			fighters[di].expires = int(pair[1]) + 1
 			fighters[di].awake = true
 			fighters[di].on_ground = me.on_ground
+			# Port-only (Progression): a decoy placed on Nimue's track knows whose it is, and bursts with Flare.
+			if me.step > 0 and Progression.has(me, "flare"):
+				fighters[di].owner = me.id
+				fighters[di].flare = true
 		events.append({"case": "decoyPlaced", "id": id, "at": me.pos.copy()})
-	for d in fighters:
+	for di in fighters.size():
+		var d := fighters[di]
 		if d.spec.is_decoy:
 			d.expires -= 1
 			if d.expires <= 0 or not d.is_alive():
 				events.append({"case": "decoyGone", "id": d.id, "at": d.hurtbox().center()})
+				if d.flare:
+					_flare(di, events)
 	var kept: Array[Fighter] = []
 	for f in fighters:
 		if not (f.spec.is_decoy and (f.expires <= 0 or not f.is_alive())):
@@ -1489,6 +1496,25 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		events.append({"case": "slowed", "id": target.id})
 
 
+## Port-only: Lantern Trick: Flare (Progression). The decoy at `di` bursts, once: every non-boss enemy within reach
+## reels, except one lit or falling or changing phase (a lit drone must still go off).
+func _flare(di: int, events: Array) -> void:
+	var d := fighters[di]
+	d.flare = false
+	var owner_f := fighter(d.owner)
+	var ab := Progression.load_default().ability(owner_f.kind if owner_f != null else "nimue", "flare")
+	var reach := float(ab.reach)
+	var centre := d.hurtbox().center()
+	for g in fighters:
+		if g.team == d.team or not g.is_alive() or not g.awake or g.spec.boss \
+				or g.state in [Fighter.St.FUSE, Fighter.St.DEAD, Fighter.St.PHASE_SHIFT]:
+			continue
+		if absf(g.pos.x - d.pos.x) <= reach and absf(g.pos.y - d.pos.y) <= 220.0:
+			g.enter(Fighter.St.STAGGERED, int(ab.stagger))
+			g.vel.x = (1.0 if g.pos.x >= d.pos.x else -1.0) * 220.0
+	events.append({"case": "flared", "id": d.id, "by": d.owner, "at": centre, "radius": reach})
+
+
 ## Port-only: Shelter's ward (Progression) takes a hit that would land: used up, and the hit is gone. Called only
 ## for enemy hits past every other defence; hazards and falls never ask it.
 func _sheltered(t: int, events: Array) -> bool:
@@ -1550,6 +1576,9 @@ func _hurt(t: int, base: float, attacker_id: int, contact: Vec2, push: float, hi
 			f.enter(Fighter.St.HITSTUN, hitstun)
 		f.invulnerable = f.spec.hurt_invulnerable
 	fighters[t] = f
+	# Port-only: a Flare decoy (Progression) bursts the first time it is struck.
+	if f.flare:
+		_flare(t, events)
 
 
 func _explode(id: int, events: Array) -> void:

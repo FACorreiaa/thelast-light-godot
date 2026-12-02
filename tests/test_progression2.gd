@@ -23,6 +23,7 @@ func _init() -> void:
 	_shelter()
 	_sunburst()
 	_shadowstep()
+	_flare()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -289,3 +290,80 @@ func _shadowstep() -> void:
 		check(_lands_on(wb, rb[1], wb.controlled().current_attack()) == "blocked", "a boss's shield stops a Shadowstep")
 	else:
 		check(rb[2], "dodging through the Line Warden opens Shadowstep (%s)" % [rb[3]])
+
+
+## Nimue (controlled, at `step`) places a decoy at x 400 and steps away. `setup` arranges the room around the
+## decoy (called with world and decoy). Runs `frames` frames; returns [world, decoy id, flared events, the room's
+## ids from setup, the frame of each flared].
+func _decoy(step: int, frames: int, setup: Callable) -> Array:
+	var w := World.from_level(P1.arena(), "nimue", t, 1, -1, {}, {"nimue": step})
+	var flared: Array = []
+	var did := -1
+	for e: Dictionary in w.step(InputFrame.make(0.0, false, false, false, false, true)):
+		pass
+	for i in 3:
+		for e: Dictionary in w.step(InputFrame.neutral()):
+			if e.case == "decoyPlaced":
+				did = e.id
+	for f: Fighter in w.fighters:
+		if f.spec.is_decoy:
+			did = f.id
+	w.controlled().pos.x = 100.0
+	var room: Dictionary = setup.call(w, w.fighter(did))
+	for i in frames:
+		for f: Fighter in w.fighters:
+			if f.team == "enemy" and f.spec.boss:
+				f.ai_cooldown = 100000
+		for e: Dictionary in w.step(InputFrame.neutral()):
+			if e.case == "flared":
+				flared.append(e)
+				room["fuse_at_flare"] = room.has("drone") and w.fighter(room.drone) != null and w.fighter(room.drone).state == Fighter.St.FUSE
+				room["soldier_at_flare"] = Fighter.STATE_NAMES[w.fighter(room.soldier).state] if room.has("soldier") and w.fighter(room.soldier) != null else ""
+				room["boss_at_flare"] = Fighter.STATE_NAMES[w.fighter(room.boss).state] if room.has("boss") and w.fighter(room.boss) != null else ""
+	return [w, did, flared, room]
+
+
+## A soldier striking the decoy, a boss beside it; `hp` sets the decoy's health first.
+static func _strike_decoy(w: World, d: Fighter, hp := -1.0) -> Dictionary:
+	if hp > 0.0:
+		d.hp = hp
+	var s := w.fighter(w.spawn("forgedSoldier", d.pos.x + 60.0, 0.0, -1.0))
+	s.awake = true
+	s.enter_attack(0)
+	s.state_frame = s.current_attack().windup - 1
+	var b := w.fighter(w.spawn("lastOracle", d.pos.x - 100.0, 0.0, 1.0))
+	b.awake = true
+	return {"soldier": s.id, "boss": b.id}
+
+
+func _flare() -> void:
+	var r := _decoy(2, 12, func(w: World, d: Fighter) -> Dictionary: return _strike_decoy(w, d))
+	var room: Dictionary = r[3]
+	check((r[2] as Array).size() == 1, "at step 2 a struck decoy bursts (%d)" % (r[2] as Array).size())
+	check(room.get("soldier_at_flare", "") == "staggered" and room.get("boss_at_flare", "") != "staggered",
+		"the burst staggers the soldier that struck it, not the boss (%s, %s)" % [room.get("soldier_at_flare", ""), room.get("boss_at_flare", "")])
+	check((r[2] as Array)[0].get("by", -1) == (r[0] as World).controlled_id if not (r[2] as Array).is_empty() else false, "the burst names Nimue")
+	var long := _decoy(2, 260, func(w: World, d: Fighter) -> Dictionary: return _strike_decoy(w, d))
+	check((long[2] as Array).size() == 1, "struck, then faded: one burst (%d)" % (long[2] as Array).size())
+	var killed := _decoy(2, 30, func(w: World, d: Fighter) -> Dictionary: return _strike_decoy(w, d, 1.0))
+	check((killed[2] as Array).size() == 1, "killed by the hit: one burst (%d)" % (killed[2] as Array).size())
+	var quiet := _decoy(2, 260, func(_w: World, _d: Fighter) -> Dictionary: return {})
+	check((quiet[2] as Array).size() == 1, "left alone, it bursts as it fades (%d)" % (quiet[2] as Array).size())
+	var lit := _decoy(2, 12, func(w: World, d: Fighter) -> Dictionary:
+		var rm := _strike_decoy(w, d)
+		var dr := w.fighter(w.spawn("scrapDrone", d.pos.x + 40.0, 0.0, -1.0))
+		dr.awake = true
+		dr.enter(Fighter.St.FUSE)
+		rm["drone"] = dr.id
+		return rm)
+	check(lit[3].get("fuse_at_flare", false), "a lit drone in reach stays lit")
+	var one := _decoy(1, 260, func(w: World, d: Fighter) -> Dictionary: return _strike_decoy(w, d))
+	check((one[2] as Array).is_empty(), "at step 1, no burst")
+	var w1 := World.from_level(P1.arena(), "nimue", t, 1, -1, {}, {"nimue": 1})
+	w1.step(InputFrame.make(0.0, false, false, false, false, true))
+	w1.step(InputFrame.neutral())
+	var own := -2
+	for f: Fighter in w1.fighters:
+		if f.spec.is_decoy:
+			own = f.owner
+	check(own == -1, "and below step 2 the decoy carries no owner (%d)" % own)
