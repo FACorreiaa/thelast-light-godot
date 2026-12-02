@@ -117,6 +117,25 @@ static func think(brain: String, me: Fighter, foes: Array[Fighter], allies: Arra
 
 
 # Swift `InputFrame(moveX:attack:)`.
+## Port-only: whether a fresh attack press now would be a Sunburst (Progression): late in a dodge, or just after.
+static func sunburst_open(me: Fighter) -> bool:
+	if me.step <= 0 or not Progression.has(me, "sunburst"):
+		return false
+	if me.sunburst_frames > 0:
+		return true
+	return me.state == Fighter.St.DODGE and me.state_frame >= me.spec.dodge.duration \
+		- int(Progression.load_default().ability(me.kind, "sunburst").late)
+
+
+## Port-only: how many living foes are within `reach` of `me` in x (and 120 in y).
+static func foes_within(me: Fighter, foes: Array, reach: float) -> int:
+	var n := 0
+	for f: Fighter in foes:
+		if f.is_alive() and absf(f.pos.x - me.pos.x) <= reach and absf(f.pos.y - me.pos.y) <= 120.0:
+			n += 1
+	return n
+
+
 static func _mv(move_x: float, attack: bool = false) -> InputFrame:
 	return InputFrame.make(move_x, false, false, attack)
 
@@ -984,6 +1003,12 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 
 	# Port-only: just after a parry with Riposte unlocked (Progression), cut back at once; before any random draw.
 	if me.riposte_frames > 0 and me.is_actionable():
+		return InputFrame.make(0.0, false, false, true)
+	# Port-only (Progression, slice 2), before any random draw: strike into a Shadowstep window; burst out of a
+	# dodge with two foes near.
+	if me.backstab_frames > 0 and me.is_actionable():
+		return InputFrame.make(0.0, false, false, true)
+	if me.step > 0 and me.on_ground and sunburst_open(me) and foes_within(me, foes, 120.0) >= 2:
 		return InputFrame.make(0.0, false, false, true)
 
 	# Threats first.

@@ -303,6 +303,10 @@ func step(input: InputFrame) -> Array:
 				if s.team == f.team and s.is_alive() and not s.spec.is_decoy:
 					allies.append(s)
 			inp = Brains.think(f.spec.brain, f, foes, allies, tuning, rng)
+			# Port-only (Progression): the room-wide calls the partner brain cannot make, before _navigate so its
+			# eclipse stripping still applies.
+			if f.team == "hero" and f.step > 0 and (shelter_wanted(f) or switchback_wanted(f)):
+				inp.special = true
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -634,6 +638,62 @@ func _next_link(f: Fighter) -> Specs.AttackSpec:
 	return Progression.load_default().slot(f.kind, fin) if fin != "" else null
 
 
+## Port-only: the slot a fresh attack press would start out of an ability window (Sunburst, Shadowstep), or null.
+func window_slot(f: Fighter) -> Specs.AttackSpec:
+	if f.step <= 0:
+		return null
+	if f.backstab_frames > 0:
+		return Progression.load_default().slot(f.kind, "shadowstep")
+	if Brains.sunburst_open(f):
+		return Progression.load_default().slot(f.kind, "sunburst")
+	return null
+
+
+## Port-only (Progression, bots): Shelter is worth casting now. The heal is ready and a hero it would reach, not yet
+## warded, has an enemy strike about to land on them.
+func shelter_wanted(f: Fighter) -> bool:
+	if f.step <= 0 or not Progression.has(f, "shelter") or f.special_cooldown != 0 or not f.is_actionable():
+		return false
+	var reach := float(f.spec.special["range"])
+	for g in fighters:
+		if g.team != f.team or not g.is_alive() or not g.awake or g.spec.is_decoy or g.shelter_frames > 0 \
+				or absf(g.pos.x - f.pos.x) > reach or absf(g.pos.y - f.pos.y) > 220.0:
+			continue
+		for e in fighters:
+			var a := e.current_attack()
+			if e.team == f.team or not e.is_alive() or not e.awake or a == null or not a.is_strike() \
+					or e.attack_phase() != Fighter.Phase.WINDUP:
+				continue
+			if a.windup - e.state_frame <= 12 \
+					and absf(e.pos.x - g.pos.x) <= g.spec.width / 2.0 + e.spec.width / 2.0 + a.reach + 40.0:
+				return true
+	return false
+
+
+## Port-only (Progression, bots): Switchback is worth it now. Her decoy stands, unswapped, with an enemy between
+## them, or enemies close on both her sides.
+func switchback_wanted(f: Fighter) -> bool:
+	if f.step <= 0 or not Progression.has(f, "switchback"):
+		return false
+	var di := standing_decoy(f)
+	if di < 0:
+		return false
+	var d := fighters[di]
+	var left := false
+	var right := false
+	for e in fighters:
+		if e.team == f.team or not e.is_alive() or not e.awake or e.spec.is_decoy:
+			continue
+		if absf(d.pos.x - f.pos.x) > 80.0 and (e.pos.x - f.pos.x) * (e.pos.x - d.pos.x) < 0.0:
+			return true
+		if absf(e.pos.x - f.pos.x) <= 150.0 and absf(e.pos.y - f.pos.y) <= 120.0:
+			if e.pos.x < f.pos.x:
+				left = true
+			else:
+				right = true
+	return left and right
+
+
 func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 	if absf(inp.move_x) > 0.01:
 		f.facing = 1.0 if inp.move_x > 0.0 else -1.0
@@ -837,10 +897,10 @@ func _navigate(f: Fighter, inp: InputFrame, leader: Fighter) -> void:
 		return
 	# Port-only: once a finisher is unlocked (Progression) the brain carries a started chain, which keeps the
 	# partner swinging in place; on eclipse ground, the next link is not pressed when it would outlast the ground.
-	if level != null and level.eclipse_period > 0 and f.step > 0 and f.on_ground and f.state == Fighter.St.ATTACK:
-		var next := _next_link(f)
-		var a := f.current_attack()
-		if next != null and eclipse_escape(f, float(a.total() - f.state_frame + next.total())) != 0.0:
+	if level != null and level.eclipse_period > 0 and f.step > 0 and f.on_ground:
+		var next := _next_link(f) if f.state == Fighter.St.ATTACK else window_slot(f)
+		var rest := f.current_attack().total() - f.state_frame if f.state == Fighter.St.ATTACK else 0
+		if next != null and eclipse_escape(f, float(rest + next.total())) != 0.0:
 			inp.attack = false
 			f.attack_buffer = 0
 	if level == null or not f.on_ground or not f.is_actionable():

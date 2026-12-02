@@ -25,6 +25,8 @@ func _init() -> void:
 	_shadowstep()
 	_flare()
 	_switchback()
+	_bots()
+	_eclipse_ai()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -242,6 +244,8 @@ func _through(step: int, kind := "forgedSoldier", x := 460.0, press_after := 4, 
 			if kill and f != null:
 				f.hp = 0.0
 				f.enter(Fighter.St.DEAD)
+			if press_after < 0:
+				break
 		var press := ended >= 0 and press_after >= 0 and i == ended + press_after
 		for e: Dictionary in w.step(InputFrame.make(0.0, false, false, press, i == 0)):
 			if e.case == "shadowed" and e.id == id:
@@ -437,3 +441,160 @@ func _switchback() -> void:
 	var r2 := _placed(2, P1.arena())
 	var two := _press_special(r2[0])
 	check((two[0] as Array).is_empty() and int(two[1]) == 0, "at step 2 there is no Switchback")
+
+
+func _bots() -> void:
+	# Shelter: wanted when a slash is about to land on an unwarded hero in reach.
+	var w := World.from_level(P1.arena([], true), "seraphine", t, 1, -1, {}, {"seraphine": 2, "orion": 2})
+	var me := w.controlled()
+	check(not w.shelter_wanted(me), "no telegraph, no Shelter")
+	var s := w.fighter(_slash(w, 10))
+	check(w.shelter_wanted(me), "a slash 10 frames out at Seraphine: Shelter wanted")
+	me.shelter_frames = 100
+	for f: Fighter in w.fighters:
+		if f.kind == "orion":
+			f.pos.x = me.pos.x - 250.0
+	check(not w.shelter_wanted(me), "the threatened hero already warded: not wanted")
+	me.shelter_frames = 0
+	me.step = 1
+	check(not w.shelter_wanted(me), "at step 1, never")
+	me.step = 2
+	s.hp = 0.0
+	s.enter(Fighter.St.DEAD)
+
+	# Switchback: wanted with an enemy between Nimue and her decoy.
+	var r := _placed(3, P1.arena(), 400.0, 650.0)
+	var wn: World = r[0]
+	check(not wn.switchback_wanted(wn.controlled()), "nothing between them: no Switchback")
+	var sold := wn.fighter(wn.spawn("forgedSoldier", 520.0, 0.0, 1.0))
+	sold.awake = true
+	check(wn.switchback_wanted(wn.controlled()), "a soldier between Nimue and her decoy: Switchback wanted")
+	var pilot := Autopilot.new(true)
+	check(pilot.input_for(wn).special, "and the autopilot presses special for it")
+
+	# The autopilot answers a Shadowstep window with an attack.
+	var r2 := _through(1, "forgedSoldier", 460.0, -1)
+	var w2: World = r2[0]
+	var n := w2.controlled()
+	check(n.backstab_frames > 0, "the window is open after the dodge")
+	check(Autopilot.new(true).input_for(w2).attack, "the autopilot strikes into a Shadowstep window")
+	# The autopilot dodges through a shielded soldier in front, to open the window.
+	var w3 := World.from_level(P1.arena([["forgedSoldier", 470]]), "nimue", t, 1, -1, {}, {"nimue": 1})
+	var n3 := w3.controlled()
+	n3.facing = 1.0
+	w3.frame = 1  # off the kit's own every-40th-frame dodge through a shield
+	for f: Fighter in w3.fighters:
+		if f.kind == "forgedSoldier":
+			f.awake = true
+			f.facing = -1.0
+	var through := Autopilot.new(true).input_for(w3)
+	check(through.dodge and through.move_x > 0.0, "the autopilot dodges through a shielded soldier in front (dodge %s, x %.1f)" % [through.dodge, through.move_x])
+	var w30 := World.from_level(P1.arena([["forgedSoldier", 470]]), "nimue", t, 1, -1, {}, {"nimue": 0})
+	w30.frame = 1
+	for f: Fighter in w30.fighters:
+		if f.kind == "forgedSoldier":
+			f.awake = true
+			f.facing = -1.0
+	check(not Autopilot.new(true).input_for(w30).dodge, "at step 0 it does not")
+
+	# The partner brain: unchanged outside the windows, random draws included.
+	var wb := World.from_level(P1.arena([["forgedSoldier", 470]]), "seraphine", t, 1, -1, {}, {"seraphine": 3})
+	var foes: Array[Fighter] = []
+	for f: Fighter in wb.fighters:
+		if f.team == "enemy":
+			f.awake = true
+			foes.append(f)
+	for kind: String in ["seraphine", "nimue"]:
+		var outs: Array = []
+		for st in [0, 3]:
+			var wk := World.from_level(P1.arena([["forgedSoldier", 470]]), kind, t, 1, -1, {}, {kind: st})
+			var mk := wk.controlled().copy()
+			var allies: Array[Fighter] = [mk]
+			var rng := SeededRandom.new(7)
+			var inp := Brains.partner(mk, foes, allies, t, rng)
+			outs.append([rng.state, inp.move_x, inp.attack, inp.dodge, inp.special])
+		check(outs[0] == outs[1], "%s's partner brain at step 3 is step 0's outside its windows: %s" % [kind, outs])
+	# The partner Seraphine (AI, Orion in hand) casts Shelter when a slash is about to land; at step 1 she does not.
+	for st in [2, 1]:
+		var wp := World.from_level(P1.arena([], true), "seraphine", t, 1, -1, {}, {"seraphine": st, "orion": st})
+		var sid := wp.controlled_id
+		for f: Fighter in wp.fighters:
+			if f.kind == "orion":
+				wp.control(f.id)
+		var sl := wp.fighter(wp.spawn("forgedSoldier", wp.fighter(sid).pos.x + 60.0, 0.0, -1.0))
+		sl.awake = true
+		sl.enter_attack(0)
+		sl.state_frame = sl.current_attack().windup - 10
+		var warded := 0
+		for i in 4:
+			for e: Dictionary in wp.step(InputFrame.neutral()):
+				if e.case == "warded" and e.by == sid:
+					warded += 1
+		check((warded > 0) == (st == 2), "the AI Seraphine at step %d %s Shelter at an incoming slash (%d)" % [st, "casts" if st == 2 else "does not cast", warded])
+	var sb := wb.controlled().copy()
+	sb.backstab_frames = 0
+	sb.sunburst_frames = 6
+	var two: Array[Fighter] = [foes[0], foes[0]]
+	var al: Array[Fighter] = [sb]
+	check(Brains.partner(sb, two, al, t, SeededRandom.new(7)).attack, "the partner brain bursts out of a dodge with two foes near")
+
+
+## Eclipse: the autopilot does not start a Sunburst that would outlast the ground; the player still can. An AI-led
+## Seraphine or Nimue fighting on the bridge never drops through.
+func _eclipse_ai() -> void:
+	var tt := Tuning.load_default()
+	tt.dummy.immortal = false
+	tt.dummy.max_hp = 100000.0
+	var w := World.from_level(P1.bridge(480, [["dummy", 660], ["dummy", 740]], 700.0), "seraphine", tt, 1, -1, {}, {"seraphine": 3})
+	var me := w.controlled()
+	var total := float(Progression.load_default().slot("seraphine", "sunburst").total())
+	var found := false
+	for fr in 960:
+		w.frame = fr
+		if w.eclipse_solid(w.platforms[1]) and w.eclipse_escape(me) == 0.0 and w.eclipse_escape(me, total) != 0.0:
+			found = true
+			break
+	check(found, "a frame where standing is safe but a Sunburst is not")
+	me.sunburst_frames = 8
+	check(not Autopilot.new(true).input_for(w).attack, "there the autopilot does not burst")
+	# The same spot with Seraphine under the partner brain: _navigate strips the burst.
+	var wa := World.from_level(P1.bridge(480, [["dummy", 660], ["dummy", 740]], 700.0), "seraphine", tt, 1, -1, {}, {"seraphine": 3})
+	wa.frame = w.frame
+	var sa := wa.controlled()
+	sa.sunburst_frames = 8
+	for f: Fighter in wa.fighters:
+		if f.kind == "dummy":
+			f.awake = true
+		if f.kind == "orion":
+			wa.control(f.id)
+	var ai_burst := false
+	for e: Dictionary in wa.step(InputFrame.neutral()):
+		ai_burst = ai_burst or (e.case == "swing" and e.id == sa.id and e.get("slot", "") == "sunburst")
+	check(not ai_burst, "there the partner brain's burst is stripped too")
+	var bursts := false
+	for e: Dictionary in w.step(InputFrame.make(0.0, false, false, true)):
+		bursts = bursts or (e.case == "swing" and e.get("slot", "") == "sunburst")
+	check(bursts, "a player's press still bursts")
+
+	for kind: String in ["seraphine", "nimue"]:
+		for st in [0, 3]:
+			var drops := 0
+			var runs := 0
+			for dummy_x in [720.0, 780.0]:
+				for seed in [1, 2]:
+					for period in [420, 600]:
+						var wl := World.from_level(P1.bridge(period, [["dummy", dummy_x]], 540.0, 480.0), kind, tt, seed, -1, {}, {kind: st, "orion": st})
+						var aid := wl.controlled_id
+						for f: Fighter in wl.fighters:
+							if f.kind == "orion":
+								wl.control(f.id)
+						runs += 1
+						var below := false
+						for i in period * 6:
+							wl.step(InputFrame.neutral())
+							var f := wl.fighter(aid)
+							var under := f.pos.y < -20.0
+							if under and not below and f.pos.x > 600.0 and f.pos.x < 900.0:
+								drops += 1
+							below = under
+			check(drops == 0, "AI %s at step %d fights on the bridge without dropping through (%d over %d runs)" % [kind, st, drops, runs])
