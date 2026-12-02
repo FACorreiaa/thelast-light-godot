@@ -458,6 +458,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		Fighter.St.DODGE:
 			var d := f.spec.dodge
 			f.vel.x = f.facing * d.speed
+			# Port-only: Shadowstep (Progression) remembers the first enemy this dodge passes through.
+			if f.step > 0 and f.passed_id < 0 and Progression.has(f, "shadowstep"):
+				f.passed_id = _overlapping_foe(f)
 			if f.step > 0 and inp.attack and Progression.has(f, "sunburst") \
 					and f.state_frame >= d.duration - int(Progression.load_default().ability(f.kind, "sunburst").late):
 				# Port-only: Sunburst (Progression). A fresh press late in the dodge bursts out of it.
@@ -537,6 +540,12 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			elif inp.attack and f.sunburst_frames > 0:
 				f.sunburst_frames = 0
 				_start_slot(f, "sunburst", inp, events)
+			elif f.attack_buffer > 0 and f.backstab_frames > 0 and _backstab_ready(f):
+				var foe := fighter(f.backstab_for)
+				f.backstab_frames = 0
+				f.backstab_for = -1
+				_start_slot(f, "shadowstep", inp, events)
+				f.facing = 1.0 if foe.pos.x >= f.pos.x else -1.0
 			elif f.attack_buffer > 0 and not f.spec.attacks.is_empty():
 				var idx := mini(f.next_attack, f.spec.attacks.size() - 1) if f.spec.boss or f.spec.chooses_attacks else 0
 				_start_attack(f, idx, inp, events)
@@ -655,9 +664,43 @@ func _end_dodge(f: Fighter, events: Array) -> void:
 		events.append({"case": "guarded", "id": f.id})
 	else:
 		f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+	# Port-only: Shadowstep (Progression). Through an enemy and out behind it: its back is open for a while.
+	if f.passed_id >= 0:
+		var foe := fighter(f.passed_id)
+		f.passed_id = -1
+		if foe != null and foe.is_alive() and (foe.pos.x - f.pos.x) * f.facing < 0.0:
+			f.backstab_for = foe.id
+			f.backstab_frames = int(Progression.load_default().ability(f.kind, "shadowstep").window)
+			events.append({"case": "shadowed", "id": f.id, "target": foe.id})
 	# Port-only: Sunburst (Progression) stays open for a fresh press just after the dodge.
 	if f.step > 0 and Progression.has(f, "sunburst"):
 		f.sunburst_frames = int(Progression.load_default().ability(f.kind, "sunburst").after)
+
+
+## Port-only: the first living enemy whose body `f`'s overlaps (Shadowstep); -1 for none.
+func _overlapping_foe(f: Fighter) -> int:
+	var me := f.hurtbox()
+	for g in fighters:
+		if g.team != f.team and g.is_alive() and not g.spec.is_decoy and g.hurtbox().intersects(me):
+			return g.id
+	return -1
+
+
+## Port-only: whether Shadowstep's target is still there to strike; when it is not, the window closes and the press
+## is a plain swing.
+func _backstab_ready(f: Fighter) -> bool:
+	var foe := fighter(f.backstab_for)
+	if foe != null and foe.is_alive():
+		return true
+	f.backstab_frames = 0
+	f.backstab_for = -1
+	return false
+
+
+## Port-only: whether `attacker`'s swing goes through `target`'s frontal shield (Shadowstep); never a boss's.
+static func _pierces(attacker: Fighter, target: Fighter) -> bool:
+	return attacker.slot != "" and not target.spec.boss \
+		and bool(Progression.load_default().ability(attacker.kind, attacker.slot).get("ignoresShield", false))
 
 
 ## Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends: the
@@ -1423,7 +1466,8 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		return
 
 	var from_front := (attacker.pos.x - target.pos.x) * target.facing >= 0.0
-	if not target.is_open() or (target.is_guarding() and from_front) or is_warded(target.id):
+	if not target.is_open() or (target.is_guarding() and from_front and not _pierces(attacker, target)) \
+			or is_warded(target.id):
 		events.append({"case": "blocked", "attacker": attacker.id, "target": target.id, "at": contact})
 		if target.spec.riposte >= 0 and target.is_guarding() and from_front and target.is_actionable():
 			var g := fighters[t].copy()

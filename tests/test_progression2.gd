@@ -22,6 +22,7 @@ func _init() -> void:
 	_binding_bolt()
 	_shelter()
 	_sunburst()
+	_shadowstep()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -213,3 +214,78 @@ func _sunburst() -> void:
 	check(_dodge_press(2, 12)[0] is int, "at step 2, no Sunburst (%s)" % [_dodge_press(2, 12)[0]])
 	var both := _dodge_press(3, 12, [["dummy", 470], ["dummy", 560]])
 	check(str(both[0]) == "sunburst" and (both[2] as Array).size() == 2, "a Sunburst hits enemies on both sides (%s)" % [both[2]])
+
+
+## Nimue (controlled, at `step`) dodges right through `kind` standing at `x`, then presses attack `press_after`
+## frames after the dodge (-1: never). Returns [world, foe id, shadowed?, her first swing after the dodge].
+func _through(step: int, kind := "forgedSoldier", x := 460.0, press_after := 4, kill := false) -> Array:
+	var w := World.from_level(P1.arena([[kind, x]]), "nimue", t, 1, -1, {}, {"nimue": step})
+	var foe: Fighter = null
+	for f: Fighter in w.fighters:
+		if f.kind == kind:
+			foe = f
+	foe.awake = true
+	foe.facing = -1.0
+	var id := w.controlled_id
+	var shadowed := false
+	var swing: Variant = null
+	var ended := -1
+	for i in 90:
+		var f := w.fighter(foe.id)
+		if f != null:
+			f.ai_cooldown = 100000
+		var me := w.fighter(id)
+		if ended < 0 and i > 0 and me.state != Fighter.St.DODGE:
+			ended = i
+			if kill and f != null:
+				f.hp = 0.0
+				f.enter(Fighter.St.DEAD)
+		var press := ended >= 0 and press_after >= 0 and i == ended + press_after
+		for e: Dictionary in w.step(InputFrame.make(0.0, false, false, press, i == 0)):
+			if e.case == "shadowed" and e.id == id:
+				shadowed = true
+			if e.case == "swing" and e.id == id and swing == null and ended >= 0:
+				swing = e.get("slot", e.index)
+		if swing != null:
+			break
+	return [w, foe.id, shadowed, swing]
+
+
+## The hero's current swing landing on fighter `fid` standing guard facing her: "hit" or "blocked".
+func _lands_on(w: World, fid: int, attack: Specs.AttackSpec) -> String:
+	var me := w.controlled()
+	var t_i := w.index_of(fid)
+	var foe := w.fighters[t_i]
+	foe.facing = 1.0 if me.pos.x > foe.pos.x else -1.0
+	foe.enter(Fighter.St.IDLE)
+	foe.invulnerable = 0
+	var ev: Array = []
+	w._land(attack, w.index_of(me.id), t_i, foe.pos.copy(), ev)
+	for e: Dictionary in ev:
+		if e.case in ["hit", "blocked"]:
+			return String(e.case)
+	return "none"
+
+
+func _shadowstep() -> void:
+	var r := _through(1)
+	var w: World = r[0]
+	check(r[2], "dodging through a soldier at step 1 opens Shadowstep")
+	check(str(r[3]) == "shadowstep", "attacking just after is a Shadowstep (%s)" % [r[3]])
+	var me := w.controlled()
+	var foe := w.fighter(r[1])
+	check(me.facing * (foe.pos.x - me.pos.x) > 0.0, "she turns to face it")
+	check(_lands_on(w, r[1], me.current_attack()) == "hit", "the Shadowstep is not stopped by its shield, even from the front")
+	w.controlled().slot = ""
+	check(_lands_on(w, r[1], me.spec.attacks[0]) == "blocked", "a kit swing from the front is (sanity)")
+	check(_through(1, "forgedSoldier", 460.0, 50)[3] is int, "50 frames after the dodge, a kit swing")
+	check(not _through(1, "forgedSoldier", 900.0)[2], "a dodge that passes nobody opens nothing")
+	check(_through(1, "forgedSoldier", 460.0, 4, true)[3] is int, "its target dead, the press is a kit swing")
+	var r0 := _through(0)
+	check(not r0[2] and r0[3] is int, "at step 0, nothing new (%s)" % [r0[3]])
+	var rb := _through(1, "lineWarden", 460.0)
+	if str(rb[3]) == "shadowstep":
+		var wb: World = rb[0]
+		check(_lands_on(wb, rb[1], wb.controlled().current_attack()) == "blocked", "a boss's shield stops a Shadowstep")
+	else:
+		check(rb[2], "dodging through the Line Warden opens Shadowstep (%s)" % [rb[3]])
