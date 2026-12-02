@@ -420,6 +420,15 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
+	# Port-only: the slice-2 ability clocks (Progression).
+	if f.shelter_frames > 0:
+		f.shelter_frames -= 1
+	if f.sunburst_frames > 0:
+		f.sunburst_frames -= 1
+	if f.backstab_frames > 0:
+		f.backstab_frames -= 1
+		if f.backstab_frames == 0:
+			f.backstab_for = -1
 
 	match f.state:
 		Fighter.St.DEAD:
@@ -1170,6 +1179,9 @@ func _update_strikes(events: Array) -> void:
 			if f.state == Fighter.St.GUARD_STANCE:
 				events.append({"case": "absorbed", "by": f.id, "attacker": boss_id, "at": f.hurtbox().center()})
 				continue
+			# Port-only: a strike that hurts is taken by Shelter's ward; one that only slows leaves it.
+			if s.damage > 0.0 and _sheltered(t, events):
+				continue
 			if s.slow_frames > 0:
 				fighters[t].slow_frames = s.slow_frames
 				events.append({"case": "slowed", "id": f.id})
@@ -1258,6 +1270,15 @@ func _resolve_specials(events: Array) -> void:
 							continue
 						g.hp += gained
 						events.append({"case": "healed", "id": g.id, "amount": gained})
+				# Port-only: Light Listens: Shelter (Progression). Everyone the heal reaches, hurt or not, is warded
+				# against the next enemy hit.
+				if me.step > 0 and Progression.has(me, "shelter"):
+					var frames := int(Progression.load_default().ability(me.kind, "shelter").frames)
+					for g in fighters:
+						if g.team == me.team and g.is_alive() and g.awake and not g.spec.is_decoy \
+								and absf(g.pos.x - me.pos.x) <= reach and absf(g.pos.y - me.pos.y) <= 220.0:
+							g.shelter_frames = frames
+							events.append({"case": "warded", "id": g.id, "by": me.id})
 			"decoy":
 				fighters[i].special_cooldown = int(sp["cooldown"])
 				new_decoys.append([i, int(sp["frames"])])
@@ -1398,6 +1419,9 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 			fighters[t] = g
 		return
 
+	if attacker.team == "enemy" and _sheltered(t, events):
+		return
+
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
 	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0), attacker.id, contact,
@@ -1407,6 +1431,16 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	if attack.slow_frames > 0 and fighters[t].is_alive() and not (attacker.slot != "" and target.spec.boss):
 		fighters[t].slow_frames = attack.slow_frames
 		events.append({"case": "slowed", "id": target.id})
+
+
+## Port-only: Shelter's ward (Progression) takes a hit that would land: used up, and the hit is gone. Called only
+## for enemy hits past every other defence; hazards and falls never ask it.
+func _sheltered(t: int, events: Array) -> bool:
+	if fighters[t].shelter_frames <= 0:
+		return false
+	fighters[t].shelter_frames = 0
+	events.append({"case": "sheltered", "id": fighters[t].id})
+	return true
 
 
 func _hurt(t: int, base: float, attacker_id: int, contact: Vec2, push: float, hitstun: int, events: Array) -> void:
@@ -1494,6 +1528,8 @@ func _explode(id: int, events: Array) -> void:
 			continue
 		if target.state == Fighter.St.GUARD_STANCE:
 			events.append({"case": "absorbed", "by": target.id, "attacker": id, "at": box.center()})
+			continue
+		if _sheltered(t, events):
 			continue
 		var push := 1.0 if target.pos.x >= centre.x else -1.0
 		_hurt(t, sd.damage, id, box.center(), push * 300.0, 18, events)

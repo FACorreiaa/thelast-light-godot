@@ -20,6 +20,7 @@ func _init() -> void:
 	t = Tuning.load_default()
 	_data()
 	_binding_bolt()
+	_shelter()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -76,3 +77,102 @@ func _binding_bolt() -> void:
 	var rb := _bolt(1, "mason", 600.0)
 	check((rb[2] as Array).has(rb[3]) and not (rb[1] as Array).has(rb[3]),
 		"a boss is hit by Binding Bolt but not slowed (hit %s, slowed %s)" % [rb[2], rb[1]])
+
+
+## Seraphine (controlled) and Orion in an arena at `step`; Seraphine casts her heal. Returns [world, warded events].
+func _healed(step: int, enemies: Array = []) -> Array:
+	var w := World.from_level(P1.arena(enemies, true), "seraphine", t, 1, -1, {}, {"seraphine": step, "orion": step})
+	for f: Fighter in w.fighters:
+		if f.kind == "orion":
+			f.pos.x = w.controlled().pos.x - 60.0
+		if f.team == "enemy":
+			f.awake = false
+			f.ai_cooldown = 100000
+	var warded: Array = []
+	for i in 3:
+		for e: Dictionary in w.step(InputFrame.make(0.0, false, false, false, false, i == 0)):
+			if e.case == "warded":
+				warded.append(e)
+	return [w, warded]
+
+
+## A forged soldier beside the controlled hero, its slash about to land; returns its id.
+func _slash(w: World, lands_in := 1) -> int:
+	var me := w.controlled()
+	var s := w.fighter(w.spawn("forgedSoldier", me.pos.x + 60.0, 0.0, -1.0))
+	s.awake = true
+	s.enter_attack(0)
+	s.state_frame = s.current_attack().windup - lands_in
+	return s.id
+
+
+## Steps `frames` frames with `inp` on the first; returns the case names that concern the controlled hero.
+func _run(w: World, frames: int, inp: InputFrame = null) -> Array:
+	var out: Array = []
+	var id := w.controlled_id
+	for i in frames:
+		for e: Dictionary in w.step(inp if i == 0 and inp != null else InputFrame.neutral()):
+			if e.get("id", e.get("target", e.get("by", -2))) == id:
+				out.append(String(e.case))
+	return out
+
+
+func _shelter() -> void:
+	var r := _healed(2)
+	var w: World = r[0]
+	var ok := true
+	for f: Fighter in w.fighters:
+		if f.team == "hero":
+			ok = ok and f.shelter_frames > 170
+	check(ok and (r[1] as Array).size() == 2, "at step 2 the heal wards both heroes at full health (%d warded)" % (r[1] as Array).size())
+	check(_healed(1)[1].is_empty() and _healed(1)[0].controlled().shelter_frames == 0, "at step 1 it wards nobody")
+
+	# A slash that would land is cancelled, once.
+	var me := w.controlled()
+	var hp := me.hp
+	_slash(w)
+	var cases := _run(w, 8)
+	check(w.controlled().hp == hp and cases.has("sheltered") and w.controlled().shelter_frames == 0,
+		"the ward takes a slash that would land, and is gone (%s)" % [cases])
+	w.controlled().invulnerable = 0
+	_slash(w)
+	_run(w, 8)
+	check(w.controlled().hp < hp, "the next slash hurts")
+
+	# A parried slash, or one passed through in a dodge, keeps the ward.
+	var rp := _healed(2)
+	var wp: World = rp[0]
+	_slash(wp)
+	var pc := _run(wp, 6, InputFrame.make(0.0, false, false, true))
+	check(pc.has("parried") and not pc.has("sheltered") and wp.controlled().shelter_frames > 0, "a parried slash keeps the ward (%s)" % [pc])
+	var rd := _healed(2)
+	var wd: World = rd[0]
+	_slash(wd, 3)
+	var dc := _run(wd, 6, InputFrame.make(0.0, false, false, false, true))
+	check(dc.has("evaded") and not dc.has("sheltered") and wd.controlled().shelter_frames > 0, "an evaded slash keeps the ward (%s)" % [dc])
+
+	# An explosion is cancelled; a hazard is not.
+	var re := _healed(2)
+	var we: World = re[0]
+	var m := we.controlled()
+	var drone := we.fighter(we.spawn("scrapDrone", m.pos.x + 30.0, 0.0, -1.0))
+	drone.awake = true
+	drone.enter(Fighter.St.FUSE)
+	var ev: Array = []
+	var before := m.hp
+	we._explode(drone.id, ev)
+	check(we.controlled().hp == before and ev.any(func(e: Dictionary) -> bool: return e.case == "sheltered"), "an explosion is cancelled by the ward")
+	var rh := _healed(2)
+	var wh: World = rh[0]
+	var hm := wh.controlled()
+	var hpb := hm.hp
+	wh.level.hazards.append(Level.Hazard.from_data({"box": {"minX": hm.pos.x - 40.0, "minY": 0.0, "maxX": hm.pos.x + 40.0, "maxY": 150.0},
+		"damage": 12.0, "period": 2, "onFrames": 2, "phase": 0, "warning": 0}))
+	var hc := _run(wh, 6)
+	check(wh.controlled().hp < hpb and wh.controlled().shelter_frames > 0, "a hazard hurts through the ward, which stays (%s)" % [hc])
+
+	# It lasts 180 frames.
+	var rt := _healed(2)
+	var wt: World = rt[0]
+	_run(wt, 180)
+	check(wt.controlled().shelter_frames == 0, "the ward runs out (%d)" % wt.controlled().shelter_frames)
