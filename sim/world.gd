@@ -458,7 +458,13 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		Fighter.St.DODGE:
 			var d := f.spec.dodge
 			f.vel.x = f.facing * d.speed
-			if f.interpose_for >= 0 and not _interpose_ahead(f):
+			if f.step > 0 and inp.attack and Progression.has(f, "sunburst") \
+					and f.state_frame >= d.duration - int(Progression.load_default().ability(f.kind, "sunburst").late):
+				# Port-only: Sunburst (Progression). A fresh press late in the dodge bursts out of it.
+				f.dodge_cooldown = d.cooldown
+				f.vel.x = 0.0
+				_start_slot(f, "sunburst", inp, events)
+			elif f.interpose_for >= 0 and not _interpose_ahead(f):
 				# Port-only: Interpose (Progression) stops at the partner's side, however close it started; refused
 				# there, it runs on as a whole plain dodge.
 				if _interpose_refused(f):
@@ -528,6 +534,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
 				f.riposte_frames = 0
 				_start_slot(f, "riposte", inp, events)
+			elif inp.attack and f.sunburst_frames > 0:
+				f.sunburst_frames = 0
+				_start_slot(f, "sunburst", inp, events)
 			elif f.attack_buffer > 0 and not f.spec.attacks.is_empty():
 				var idx := mini(f.next_attack, f.spec.attacks.size() - 1) if f.spec.boss or f.spec.chooses_attacks else 0
 				_start_attack(f, idx, inp, events)
@@ -646,6 +655,9 @@ func _end_dodge(f: Fighter, events: Array) -> void:
 		events.append({"case": "guarded", "id": f.id})
 	else:
 		f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+	# Port-only: Sunburst (Progression) stays open for a fresh press just after the dodge.
+	if f.step > 0 and Progression.has(f, "sunburst"):
+		f.sunburst_frames = int(Progression.load_default().ability(f.kind, "sunburst").after)
 
 
 ## Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends: the

@@ -21,6 +21,7 @@ func _init() -> void:
 	_data()
 	_binding_bolt()
 	_shelter()
+	_sunburst()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -176,3 +177,39 @@ func _shelter() -> void:
 	var wt: World = rt[0]
 	_run(wt, 180)
 	check(wt.controlled().shelter_frames == 0, "the ward runs out (%d)" % wt.controlled().shelter_frames)
+
+
+## Seraphine dodges at frame 0 and presses attack once at frame `at`; returns [her first swing (slot or index) or
+## null, the frame it came, hit target ids during a Sunburst].
+func _dodge_press(step: int, at: int, enemies: Array = []) -> Array:
+	var tt := Tuning.load_default()
+	tt.dummy.immortal = false
+	tt.dummy.max_hp = 100000.0
+	var w := World.from_level(P1.arena(enemies), "seraphine", tt, 1, -1, {}, {"seraphine": step})
+	var id := w.controlled_id
+	var got: Variant = null
+	var when := -1
+	var hits: Array = []
+	var bursting := false
+	for i in 50:
+		var inp := InputFrame.make(0.0, false, false, i == at, i == 0)
+		for e: Dictionary in w.step(inp):
+			if e.case == "swing" and e.id == id and got == null:
+				got = e.get("slot", e.index)
+				when = i
+				bursting = str(got) == "sunburst"
+			if bursting and e.case == "hit" and e.attacker == id and not hits.has(e.target):
+				hits.append(e.target)
+	return [got, when, hits]
+
+
+func _sunburst() -> void:
+	check(str(_dodge_press(3, 12)[0]) == "sunburst", "attack late in a dodge at step 3 is a Sunburst (%s)" % [_dodge_press(3, 12)[0]])
+	check(str(_dodge_press(3, 21)[0]) == "sunburst", "attack just after the dodge is a Sunburst (%s)" % [_dodge_press(3, 21)[0]])
+	check(_dodge_press(3, 31)[0] is int, "15 frames after, a kit swing (%s)" % [_dodge_press(3, 31)[0]])
+	var early := _dodge_press(3, 6)
+	check(str(early[0]) != "sunburst" and (early[0] == null or int(early[1]) >= 16),
+		"a press early in the dodge cuts nothing short and is no Sunburst (%s at %d)" % [early[0], early[1]])
+	check(_dodge_press(2, 12)[0] is int, "at step 2, no Sunburst (%s)" % [_dodge_press(2, 12)[0]])
+	var both := _dodge_press(3, 12, [["dummy", 470], ["dummy", 560]])
+	check(str(both[0]) == "sunburst" and (both[2] as Array).size() == 2, "a Sunburst hits enemies on both sides (%s)" % [both[2]])
