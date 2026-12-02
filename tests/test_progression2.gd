@@ -24,6 +24,7 @@ func _init() -> void:
 	_sunburst()
 	_shadowstep()
 	_flare()
+	_switchback()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -367,3 +368,72 @@ func _flare() -> void:
 		if f.spec.is_decoy:
 			own = f.owner
 	check(own == -1, "and below step 2 the decoy carries no owner (%d)" % own)
+
+
+## Nimue (at `step`) places a decoy at `at` on `level` and is moved to `to`. Returns [world, decoy id].
+func _placed(step: int, level: Level, at := 400.0, to := 600.0) -> Array:
+	var w := World.from_level(level, "nimue", t, 1, -1, {}, {"nimue": step})
+	w.controlled().pos.x = at
+	w.step(InputFrame.make(0.0, false, false, false, false, true))
+	w.step(InputFrame.neutral())
+	var did := -1
+	for f: Fighter in w.fighters:
+		if f.spec.is_decoy:
+			did = f.id
+	w.controlled().pos.x = to
+	w.step(InputFrame.neutral())
+	return [w, did]
+
+
+## Presses special once and steps a few frames; returns [switched events, decoys placed].
+func _press_special(w: World) -> Array:
+	var sw: Array = []
+	var placed := 0
+	for i in 4:
+		for e: Dictionary in w.step(InputFrame.make(0.0, false, false, false, false, i == 0)):
+			if e.case == "switched":
+				sw.append(e)
+			if e.case == "decoyPlaced":
+				placed += 1
+	return [sw, placed]
+
+
+func _switchback() -> void:
+	var r := _placed(3, P1.arena())
+	var w: World = r[0]
+	var d0 := w.fighter(r[1])
+	check(d0 != null and w.controlled().special_cooldown > 0, "a decoy stands and the cooldown runs")
+	var got := _press_special(w)
+	var me := w.controlled()
+	var d := w.fighter(r[1])
+	check((got[0] as Array).size() == 1 and absf(me.pos.x - 400.0) < 2.0 and d != null and absf(d.pos.x - 600.0) < 2.0,
+		"at step 3, special swaps Nimue and her decoy (%d, me %.0f, decoy %.0f)" % [(got[0] as Array).size(), me.pos.x, d.pos.x if d != null else -1.0])
+	var again := _press_special(w)
+	check((again[0] as Array).is_empty() and int(again[1]) == 0 and absf(w.controlled().pos.x - 400.0) < 2.0,
+		"once per decoy: a second press does nothing")
+
+	# Refused: the decoy in the air, or on eclipse ground about to go. Nothing happens.
+	var ra := _placed(3, P1.arena())
+	var wa: World = ra[0]
+	var da := wa.fighter(ra[1])
+	da.on_ground = false
+	da.pos.y = 120.0
+	var cd := wa.controlled().special_cooldown
+	var air := _press_special(wa)
+	check((air[0] as Array).is_empty() and int(air[1]) == 0 and absf(wa.controlled().pos.x - 600.0) < 2.0
+		and wa.fighter(ra[1]) != null and wa.controlled().special_cooldown < cd,
+		"a decoy in the air: refused, nothing changes")
+	var re := _placed(3, P1.bridge(480), 700.0, 400.0)
+	var we: World = re[0]
+	for fr in 960:
+		we.frame = fr
+		if we.eclipse_swap_in() == 30 and we.eclipse_solid(we.platforms[1]):
+			break
+	var ecl := _press_special(we)
+	check((ecl[0] as Array).is_empty() and int(ecl[1]) == 0 and absf(we.controlled().pos.x - 400.0) < 2.0,
+		"a decoy on eclipse ground about to go: refused")
+
+	# At step 2 the press is today's: nothing while the cooldown runs.
+	var r2 := _placed(2, P1.arena())
+	var two := _press_special(r2[0])
+	check((two[0] as Array).is_empty() and int(two[1]) == 0, "at step 2 there is no Switchback")

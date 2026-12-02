@@ -517,7 +517,12 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			# Momentum is for the hand on the stick. Brains steer in small corrections and get exact speed.
 			var change: float = rate / Tuning.FRAMES_PER_SECOND if f.id == controlled_id else INF
 			f.vel.x += Sw.max_d(-change, Sw.min_d(change, target - f.vel.x))
-			if f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
+			if f.step > 0 and f.special_buffer > 0 and Progression.has(f, "switchback") and standing_decoy(f) >= 0:
+				# Port-only: Switchback (Progression). Special while her decoy stands swaps them, cooldown or not;
+				# the world does it with the decoys.
+				f.special_buffer = 0
+				f.wants_switch = true
+			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
 				match String(sp["case"]):
@@ -1304,6 +1309,10 @@ func command_pick(me: Fighter) -> int:
 
 ## Seraphine's heal and Nimue's decoy, and the decoys' clocks.
 func _resolve_specials(events: Array) -> void:
+	for i in fighters.size():
+		if fighters[i].wants_switch:
+			fighters[i].wants_switch = false
+			_switchback(i, events)
 	var new_decoys: Array = []
 	for i in fighters.size():
 		if not fighters[i].wants_special:
@@ -1353,6 +1362,8 @@ func _resolve_specials(events: Array) -> void:
 			if me.step > 0 and Progression.has(me, "flare"):
 				fighters[di].owner = me.id
 				fighters[di].flare = true
+				if Progression.has(me, "switchback"):
+					events.append({"case": "switchReady", "by": me.id})
 		events.append({"case": "decoyPlaced", "id": id, "at": me.pos.copy()})
 	for di in fighters.size():
 		var d := fighters[di]
@@ -1494,6 +1505,40 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	if attack.slow_frames > 0 and fighters[t].is_alive() and not (attacker.slot != "" and target.spec.boss):
 		fighters[t].slow_frames = attack.slow_frames
 		events.append({"case": "slowed", "id": target.id})
+
+
+## Port-only: the index of `f`'s own standing decoy that has not been swapped with yet (Switchback); -1 for none.
+func standing_decoy(f: Fighter) -> int:
+	for i in fighters.size():
+		var d := fighters[i]
+		if d.spec.is_decoy and d.is_alive() and d.owner == f.id and not d.swapped:
+			return i
+	return -1
+
+
+## Port-only: Switchback (Progression). The hero at `i` and her decoy trade places, once per decoy. Refused, with
+## nothing changed, when the decoy is in the air or on eclipse ground that is gone, going, or due to form there.
+func _switchback(i: int, events: Array) -> void:
+	var di := standing_decoy(fighters[i])
+	if di < 0:
+		return
+	var d := fighters[di]
+	var me := fighters[i]
+	var probe := me.copy()
+	probe.pos = d.pos.copy()
+	probe.on_ground = true
+	if not d.on_ground or eclipse_clear(probe) != 0.0 or eclipse_escape(probe) != 0.0:
+		return
+	var from := me.pos.copy()
+	var was_grounded := me.on_ground
+	me.pos = d.pos.copy()
+	me.vel.x = 0.0
+	me.on_ground = true
+	d.pos = from
+	d.vel.x = 0.0
+	d.on_ground = was_grounded
+	d.swapped = true
+	events.append({"case": "switched", "id": me.id, "decoy": d.id, "from": from, "to": me.pos.copy()})
 
 
 ## Port-only: Lantern Trick: Flare (Progression). The decoy at `di` bursts, once: every non-boss enemy within reach
