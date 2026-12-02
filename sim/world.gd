@@ -446,17 +446,11 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		Fighter.St.DODGE:
 			var d := f.spec.dodge
 			f.vel.x = f.facing * d.speed
-			if f.state_frame >= d.duration:
-				f.dodge_cooldown = d.cooldown
-				f.vel.x = 0.0
-				if f.interpose_for >= 0:
-					# Port-only: Interpose (Progression) ends in Adapt's guard at the partner's side.
-					var sp := f.spec.special
-					f.special_cooldown = int(sp["cooldown"])
-					f.enter(Fighter.St.GUARD_STANCE, int(sp["window"]))
-					events.append({"case": "guarded", "id": f.id})
-				else:
-					f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+			if f.interpose_for >= 0 and not _interpose_ahead(f):
+				# Port-only: Interpose (Progression) stops at the partner's side, however close it started.
+				_end_dodge(f, events)
+			elif f.state_frame >= d.duration:
+				_end_dodge(f, events)
 		Fighter.St.ATTACK:
 			var i := f.attack_index
 			var a := f.current_attack()
@@ -587,6 +581,18 @@ static func _finisher_id(f: Fighter) -> String:
 	return ""
 
 
+## Port-only: the swing a press would chain `f`'s current one into (the ATTACK branch's order), or null.
+func _next_link(f: Fighter) -> Specs.AttackSpec:
+	if f.spec.boss or f.slot != "":
+		return null
+	if f.riposte_frames > 0:
+		return Progression.load_default().slot(f.kind, "riposte")
+	if f.attack_index + 1 < f.spec.attacks.size():
+		return f.spec.attacks[f.attack_index + 1]
+	var fin := _finisher_id(f)
+	return Progression.load_default().slot(f.kind, fin) if fin != "" else null
+
+
 func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 	if absf(inp.move_x) > 0.01:
 		f.facing = 1.0 if inp.move_x > 0.0 else -1.0
@@ -606,6 +612,34 @@ func _interpose_target(f: Fighter) -> int:
 			if dx * f.facing > 0.0 and absf(dx) <= reach:
 				return g.id
 	return -1
+
+
+func _end_dodge(f: Fighter, events: Array) -> void:
+	f.dodge_cooldown = f.spec.dodge.cooldown
+	f.vel.x = 0.0
+	# Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends:
+	# the dodge stays plain and Adapt stays ready.
+	if f.interpose_for >= 0 and (not f.on_ground or eclipse_clear(f) != 0.0
+			or eclipse_escape(f, float(f.spec.special["window"])) != 0.0):
+		f.interpose_for = -1
+	if f.interpose_for >= 0:
+		# Port-only: Interpose (Progression) ends in Adapt's guard at the partner's side.
+		var sp := f.spec.special
+		f.special_cooldown = int(sp["cooldown"])
+		f.enter(Fighter.St.GUARD_STANCE, int(sp["window"]))
+		events.append({"case": "guarded", "id": f.id})
+	else:
+		f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+
+
+## Port-only: whether an Interpose dodge still has ground to cover to its partner. A partner gone or fallen
+## drops the Interpose, and the dodge runs on as a plain one.
+func _interpose_ahead(f: Fighter) -> bool:
+	var g := fighter(f.interpose_for)
+	if g == null or not g.is_alive():
+		f.interpose_for = -1
+		return true
+	return (g.pos.x - f.pos.x) * f.facing > (f.spec.width + g.spec.width) / 2.0
 
 
 ## Port-only: index of a hero guarding for `target_id` (Interpose) close enough to take its hits; -1 for none.
@@ -717,6 +751,14 @@ func _navigate(f: Fighter, inp: InputFrame, leader: Fighter) -> void:
 		if eclipse_air_unsafe(f, inp.move_x):
 			inp.move_x = 0.0
 		return
+	# Port-only: once a finisher is unlocked (Progression) the brain carries a started chain, which keeps the
+	# partner swinging in place; on eclipse ground, the next link is not pressed when it would outlast the ground.
+	if level != null and level.eclipse_period > 0 and f.step > 0 and f.on_ground and f.state == Fighter.St.ATTACK:
+		var next := _next_link(f)
+		var a := f.current_attack()
+		if next != null and eclipse_escape(f, float(a.total() - f.state_frame + next.total())) != 0.0:
+			inp.attack = false
+			f.attack_buffer = 0
 	if level == null or not f.on_ground or not f.is_actionable():
 		return
 	var half := f.spec.width / 2.0
@@ -1258,8 +1300,10 @@ func _resolve_hits(events: Array) -> void:
 			var contact := Vec2.new(
 				(Sw.max_d(box.min_x, hb.min_x) + Sw.min_d(box.max_x, hb.max_x)) / 2.0,
 				(Sw.max_d(box.min_y, hb.min_y) + Sw.min_d(box.max_y, hb.max_y)) / 2.0)
-			# Port-only: a hero guarding for this one (Interpose) takes the hit instead, once.
-			var guard := _interposer(tf.id, tf.pos.x) if tf.team == "hero" and tf.step > 0 else -1
+			# Port-only: a hero guarding for this one (Interpose) takes the hit instead, once; not one the target
+			# evades, is invulnerable to or parries itself.
+			var guard := _interposer(tf.id, tf.pos.x) \
+				if tf.team == "hero" and tf.step > 0 and not _meets_hit_itself(tf, fighters[a]) else -1
 			if guard >= 0 and guard != a:
 				fighters[a].hit_ids[fighters[guard].id] = true
 				_land(attack, a, guard, contact, events)
@@ -1268,6 +1312,13 @@ func _resolve_hits(events: Array) -> void:
 			# A parry staggers the attacker and ends its swing.
 			if fighters[a].hitbox() == null:
 				break
+
+
+## Port-only: whether `target` deals with `attacker`'s hit on its own, in _land's order: a dodge's i-frames,
+## invulnerability, or a parry.
+static func _meets_hit_itself(target: Fighter, attacker: Fighter) -> bool:
+	return target.is_dodge_invulnerable() or target.invulnerable > 0 \
+		or (target.is_parrying() and attacker.team == "enemy")
 
 
 func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Array) -> void:

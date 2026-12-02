@@ -45,6 +45,10 @@ func _init() -> void:
 	_counter()
 	_interpose()
 	_partner_finishers()
+	_parry_kept()
+	_dodge_stops()
+	_eclipse_interpose()
+	_eclipse_chain()
 	print("progression: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -430,3 +434,180 @@ func _partner_finishers() -> void:
 			check(finishers > 0, "AI Orion at step 1 reaches Follow-Through (%d)" % finishers)
 		else:
 			check(finishers == 0, "AI Orion at step 0 has none")
+
+
+static func _eplat(x0: float, x1: float, top: float, eclipse := 0) -> Dictionary:
+	return {"box": {"minX": x0, "minY": top - 40.0, "maxX": x1, "maxY": top}, "oneWay": false,
+		"travel": {"x": 0.0, "y": 0.0}, "period": 0, "eclipse": eclipse}
+
+
+## Floor, an eclipse bridge from 600 to 900 (none when `period` is 0), floor; Orion placed, `enemies` as in arena.
+static func bridge(period: int, enemies: Array = [], start := 400.0, partner_x := 300.0) -> Level:
+	var placed: Array = []
+	for e: Array in enemies:
+		placed.append({"kind": e[0], "pos": {"x": float(e[1]), "y": 0.0}})
+	return Level.from_data({
+		"name": "Progression eclipse test", "width": 2600.0, "start": {"x": start, "y": 0.0},
+		"platforms": [_eplat(-200, 600, 0), _eplat(600, 900, 0, 1 if period > 0 else 0), _eplat(900, 2600, 0)],
+		"hazards": [], "levers": [], "plates": [], "gates": [], "checkpoints": [], "pickups": [], "enemies": placed,
+		"partner": {"kind": "orion", "pos": {"x": partner_x, "y": 0.0}}, "boss": null, "twin": null,
+		"scenes": [], "exitX": 2400.0, "killY": -260.0, "eclipsePeriod": period, "eclipseWarning": 40})
+
+
+## Review fix: the lead's own parry is not taken by an interposing Orion, so Riposte still opens.
+func _parry_kept() -> void:
+	for odx in [-50.0, -140.0]:
+		var r := _dodge_to_lead(3, 120.0)
+		var w: World = r[0]
+		var o: Fighter = r[1]
+		var c: Fighter = r[2]
+		w.fighters[w.index_of(o.id)].pos.x = c.pos.x + odx
+		w.control(c.id)
+		var sid := w.spawn("forgedSoldier", c.pos.x + 60.0, 0.0, -1.0)
+		var s := w.fighter(sid)
+		s.awake = true
+		s.enter_attack(0)
+		s.state_frame = s.current_attack().windup - 1
+		var parried := false
+		var absorbed := false
+		for i in 6:
+			for e: Dictionary in w.step(InputFrame.make(0.0, false, false, true)):
+				parried = parried or (e.case == "parried" and e.by == c.id)
+				absorbed = absorbed or (e.case == "absorbed" and e.by == o.id)
+		check(parried and not absorbed and w.fighter(c.id).riposte_frames > 0,
+			"Caelen's parry with Orion guarding %+.0f px away is his own, and opens Riposte (parried %s, absorbed %s)" % [odx, parried, absorbed])
+
+
+## Review fix: Interpose ends at the partner's side, however close it starts; the AI's then takes the slash.
+func _dodge_stops() -> void:
+	var redirect := float(Progression.load_default().ability("orion", "interpose").redirect)
+	for gap in [30.0, 45.0, 120.0]:
+		var r := _dodge_to_lead(3, gap)
+		var o: Fighter = r[1]
+		var c: Fighter = r[2]
+		check(o.state == Fighter.St.GUARD_STANCE and absf(o.pos.x - c.pos.x) <= redirect,
+			"from %.0f px, the Interpose guard is at Caelen's side (%+.0f px, %s)" % [gap, o.pos.x - c.pos.x, Fighter.STATE_NAMES[o.state]])
+	for gap in [30.0, 45.0, 100.0]:
+		var w := World.from_level(bridge(0), "caelen", t, 1, -1, {}, {"caelen": 3, "orion": 3})
+		var c := w.controlled()
+		var o: Fighter = null
+		for f: Fighter in w.fighters:
+			if f.kind == "orion":
+				o = f
+		c.pos.x = 400.0
+		o.pos.x = 400.0 - gap
+		var sid := w.spawn("forgedSoldier", 460.0, 0.0, -1.0)
+		var s := w.fighter(sid)
+		s.awake = true
+		s.enter_attack(0)
+		s.state_frame = s.current_attack().windup - 20
+		var hp := c.hp
+		var absorbed := 0
+		for i in 40:
+			for e: Dictionary in w.step(InputFrame.neutral()):
+				if e.case == "absorbed" and e.by == o.id:
+					absorbed += 1
+		check(absorbed == 1 and w.fighter(c.id).hp == hp,
+			"AI Orion %.0f px away interposes and takes the slash (absorbed %d, lead hp %.0f -> %.0f)" % [gap, absorbed, hp, w.fighter(c.id).hp])
+
+
+## Review fix: Interpose never leaves Orion guarding on eclipse ground that goes before the guard ends, for the
+## AI partner and for the player.
+func _eclipse_interpose() -> void:
+	var runs := 0
+	var drops := 0
+	var detail: Array = []
+	for ox in [560.0, 640.0, 700.0]:
+		for lands in [20, 28]:
+			for left in range(45, 112, 6):
+				var w := World.from_level(bridge(480), "caelen", t, 1, -1, {}, {"caelen": 3, "orion": 3})
+				var found := false
+				for fr in 960:
+					w.frame = fr
+					if w.eclipse_swap_in() == left and w.eclipse_solid(w.platforms[1]):
+						found = true
+						break
+				if not found:
+					continue
+				var c := w.controlled()
+				var o: Fighter = null
+				for f: Fighter in w.fighters:
+					if f.kind == "orion":
+						o = f
+				o.pos.x = ox
+				c.pos.x = ox + 120.0
+				var s := w.fighter(w.spawn("forgedSoldier", c.pos.x + 60.0, 0.0, -1.0))
+				s.awake = true
+				s.enter_attack(0)
+				s.state_frame = maxi(s.current_attack().windup - lands, 0)
+				runs += 1
+				var hurt := false
+				var below := false
+				for i in 150:
+					for e: Dictionary in w.step(InputFrame.neutral()):
+						if e.case == "hit" and e.target == o.id:
+							hurt = true
+					var f := w.fighter(o.id)
+					var under := f.pos.y < -20.0
+					if under and not below and not hurt and f.pos.x > 600.0 and f.pos.x < 900.0:
+						drops += 1
+						if detail.size() < 3:
+							detail.append("orion %.0f lands %d left %d" % [ox, lands, left])
+					below = under
+	check(runs > 20 and drops == 0, "AI Orion's Interpose never strands him on going eclipse ground (%d drops over %d runs %s)" % [drops, runs, detail])
+	# The player's Orion, dodging toward Caelen with the bridge about to go: a plain dodge, Adapt kept.
+	var w := World.from_level(bridge(480), "caelen", t, 1, -1, {}, {"caelen": 3, "orion": 3})
+	for fr in 960:
+		w.frame = fr
+		if w.eclipse_swap_in() == 40 and w.eclipse_solid(w.platforms[1]):
+			break
+	var c := w.controlled()
+	var o: Fighter = null
+	for f: Fighter in w.fighters:
+		if f.kind == "orion":
+			o = f
+	w.control(o.id)
+	o.pos.x = 700.0
+	c.pos.x = 820.0
+	var guarded := false
+	w.step(InputFrame.make(1.0, false, false, false, true))
+	for i in 20:
+		for e: Dictionary in w.step(InputFrame.neutral()):
+			guarded = guarded or (e.case == "guarded" and e.id == o.id)
+	check(not guarded and w.fighter(o.id).special_cooldown == 0,
+		"the player's Interpose with the bridge about to go is a plain dodge, Adapt kept (guarded %s, cooldown %d)" % [guarded, w.fighter(o.id).special_cooldown])
+
+
+## Review fix: the AI partner's carried chain (Follow-Through, Full Arc) never drops it through eclipse ground.
+func _eclipse_chain() -> void:
+	var tt := Tuning.load_default()
+	tt.dummy.immortal = false
+	tt.dummy.max_hp = 100000.0
+	for cfg: Array in [["orion", 0], ["orion", 1], ["orion", 3], ["caelen", 3]]:
+		var ai: String = cfg[0]
+		var drops := 0
+		var runs := 0
+		var swings := 0
+		for dummy_x in [720.0, 780.0]:
+			for seed in [1, 2]:
+				for period in [420, 600]:
+					var w := World.from_level(bridge(period, [["dummy", dummy_x]], 540.0, 480.0), "caelen", tt, seed, -1, {},
+						{"caelen": cfg[1], "orion": cfg[1]})
+					var aid := -1
+					for f: Fighter in w.fighters:
+						if f.team == "hero" and f.kind != ai:
+							w.control(f.id)
+						elif f.kind == ai:
+							aid = f.id
+					runs += 1
+					var below := false
+					for i in period * 8:
+						for e: Dictionary in w.step(InputFrame.neutral()):
+							if e.case == "swing" and e.id == aid and e.has("slot"):
+								swings += 1
+						var f := w.fighter(aid)
+						var under := f.pos.y < -20.0
+						if under and not below and f.pos.x > 600.0 and f.pos.x < 900.0:
+							drops += 1
+						below = under
+		check((swings > 0 or cfg[1] == 0) and drops == 0, "AI %s at step %d chains on the bridge without dropping through (%d drops over %d runs, %d ability swings)" % [ai, cfg[1], drops, runs, swings])
