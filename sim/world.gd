@@ -56,6 +56,8 @@ var wave_delay: int = 0
 var switch_cooldown: int = 0
 var rng: SeededRandom
 var next_id: int = 1
+## Port-only: each hero kind's step on its ability track (Progression). Empty is step 0 for all.
+var steps: Dictionary = {}
 
 
 ## The training room: one flat floor across the arena.
@@ -87,17 +89,22 @@ static func feel_slice(seed: int, p_tuning: Tuning) -> World:
 
 
 ## Stage 2: the same room with Orion at Caelen's side. The player can switch between them.
-static func partner_slice(seed: int, p_tuning: Tuning) -> World:
+static func partner_slice(seed: int, p_tuning: Tuning, p_steps: Dictionary = {}) -> World:
 	var w := feel_slice(seed, p_tuning)
+	w.steps = p_steps
+	for f in w.fighters:
+		if f.team == "hero":
+			f.step = int(p_steps.get(f.kind, 0))
 	w.spawn("orion", 290.0, 0.0, 1.0)
 	return w
 
 
 ## A world built from level data. `from_checkpoint` and `p_collected` carry progress across a retry.
 static func from_level(p_level: Level, hero: String, p_tuning: Tuning, seed: int,
-		from_checkpoint: int = -1, p_collected: Dictionary = {}) -> World:
+		from_checkpoint: int = -1, p_collected: Dictionary = {}, p_steps: Dictionary = {}) -> World:
 	var w := World.new()
 	w.tuning = p_tuning
+	w.steps = p_steps
 	w.level = p_level
 	w.arena_lo = 0.0
 	w.arena_hi = p_level.width
@@ -195,6 +202,8 @@ func spawn(kind: String, x: float, y: float = 0.0, p_facing: Variant = null, p_s
 	var f := Fighter.make(id, kind, Fighter.team_of(kind), spec, Vec2.new(x, y), facing)
 	if f.spec.lifetime > 0:
 		f.expires = f.spec.lifetime
+	if f.team == "hero":
+		f.step = int(steps.get(kind, 0))
 	fighters.append(f)
 	return id
 
@@ -406,6 +415,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		f.special_cooldown -= 1
 	if f.marked_frames > 0:
 		f.marked_frames -= 1
+		# Port-only: Break Guard's broken shield (Progression) goes with the mark.
+		if f.marked_frames == 0:
+			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
 
@@ -437,13 +449,18 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		Fighter.St.DODGE:
 			var d := f.spec.dodge
 			f.vel.x = f.facing * d.speed
-			if f.state_frame >= d.duration:
-				f.dodge_cooldown = d.cooldown
-				f.vel.x = 0.0
-				f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+			if f.interpose_for >= 0 and not _interpose_ahead(f):
+				# Port-only: Interpose (Progression) stops at the partner's side, however close it started; refused
+				# there, it runs on as a whole plain dodge.
+				if _interpose_refused(f):
+					f.interpose_for = -1
+				else:
+					_end_dodge(f, events)
+			elif f.state_frame >= d.duration:
+				_end_dodge(f, events)
 		Fighter.St.ATTACK:
 			var i := f.attack_index
-			var a := f.spec.attacks[i]
+			var a := f.current_attack()
 			if f.on_ground:
 				var moving := f.state_frame < a.windup + a.active and not (a.holds_still and f.state_frame < a.windup)
 				f.vel.x = f.facing * a.lunge if moving else 0.0
@@ -451,9 +468,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.vel.x = 0.0
 			if f.state_frame == a.windup and not a.is_strike():
 				f.pending_effect = i
-			if not f.spec.boss and f.state_frame >= a.chain_from() and f.attack_buffer > 0 \
-					and i + 1 < f.spec.attacks.size() and f.on_ground:
-				_start_attack(f, i + 1, inp, events)
+			if not f.spec.boss and f.state_frame >= a.chain_from() and f.attack_buffer > 0 and f.on_ground \
+					and f.slot == "" and (f.riposte_frames > 0 or i + 1 < f.spec.attacks.size() or _finisher_id(f) != ""):
+				# Port-only: just after a parry, a Riposte; past the kit's last swing, an unlocked finisher
+				# (Progression). Ability swings never chain.
+				if f.riposte_frames > 0:
+					f.riposte_frames = 0
+					_start_slot(f, "riposte", inp, events)
+				elif i + 1 < f.spec.attacks.size():
+					_start_attack(f, i + 1, inp, events)
+				else:
+					_start_slot(f, _finisher_id(f), inp, events)
 			elif f.state_frame >= a.windup + a.active and _can_dodge(f):
 				_start_dodge(f, inp, events)
 			elif f.state_frame >= a.total():
@@ -491,6 +516,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						f.wants_special = true
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
+			elif f.attack_buffer > 0 and f.riposte_frames > 0:
+				f.riposte_frames = 0
+				_start_slot(f, "riposte", inp, events)
 			elif f.attack_buffer > 0 and not f.spec.attacks.is_empty():
 				var idx := mini(f.next_attack, f.spec.attacks.size() - 1) if f.spec.boss or f.spec.chooses_attacks else 0
 				_start_attack(f, idx, inp, events)
@@ -514,6 +542,8 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		f.dodge_buffer -= 1
 	if f.special_buffer > 0:
 		f.special_buffer -= 1
+	if f.riposte_frames > 0:
+		f.riposte_frames -= 1
 	return explodes
 
 
@@ -531,12 +561,109 @@ func _start_attack(f: Fighter, index: int, inp: InputFrame, events: Array) -> vo
 	events.append({"case": "swing", "id": f.id, "index": index})
 
 
+## Port-only: starts ability `id`'s own swing (Progression), drawn like the kit swing its `pose` names.
+func _start_slot(f: Fighter, id: String, inp: InputFrame, events: Array) -> void:
+	var p := Progression.load_default()
+	var pose := int(p.ability(f.kind, id).get("pose", 0))
+	if absf(inp.move_x) > 0.01:
+		f.facing = 1.0 if inp.move_x > 0.0 else -1.0
+	f.attack_buffer = 0
+	f.hit_ids = {}
+	f.swing_scale = 1.0
+	f.enter_attack(pose)
+	f.slot = id
+	f.slot_attack = p.slot(f.kind, id)
+	events.append({"case": "swing", "id": f.id, "index": pose, "slot": id})
+
+
+## Port-only: the unlocked swing that ends `f`'s chain, or "".
+static func _finisher_id(f: Fighter) -> String:
+	if f.step <= 0:
+		return ""
+	match f.kind:
+		"caelen":
+			return "full_arc" if Progression.has(f, "full_arc") else ""
+		"orion":
+			return "follow_through" if Progression.has(f, "follow_through") else ""
+	return ""
+
+
+## Port-only: the swing a press would chain `f`'s current one into (the ATTACK branch's order), or null.
+func _next_link(f: Fighter) -> Specs.AttackSpec:
+	if f.spec.boss or f.slot != "":
+		return null
+	if f.riposte_frames > 0:
+		return Progression.load_default().slot(f.kind, "riposte")
+	if f.attack_index + 1 < f.spec.attacks.size():
+		return f.spec.attacks[f.attack_index + 1]
+	var fin := _finisher_id(f)
+	return Progression.load_default().slot(f.kind, fin) if fin != "" else null
+
+
 func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 	if absf(inp.move_x) > 0.01:
 		f.facing = 1.0 if inp.move_x > 0.0 else -1.0
 	f.dodge_buffer = 0
 	f.enter(Fighter.St.DODGE)
+	if f.step > 0 and f.special_cooldown == 0 and Progression.has(f, "interpose"):
+		f.interpose_for = _interpose_target(f)
 	events.append({"case": "dodged", "id": f.id})
+
+
+## Port-only: the living hero `f` is dodging toward, within Interpose's reach (Progression); -1 for none.
+func _interpose_target(f: Fighter) -> int:
+	var reach := float(Progression.load_default().ability(f.kind, "interpose").reach)
+	for g in fighters:
+		if g.id != f.id and g.team == f.team and g.is_alive() and not g.spec.is_decoy:
+			var dx := g.pos.x - f.pos.x
+			# At about the same height: a partner on a ledge above or below cannot be guarded from here.
+			if dx * f.facing > 0.0 and absf(dx) <= reach and absf(g.pos.y - f.pos.y) <= INTERPOSE_HEIGHT:
+				return g.id
+	return -1
+
+
+func _end_dodge(f: Fighter, events: Array) -> void:
+	f.dodge_cooldown = f.spec.dodge.cooldown
+	f.vel.x = 0.0
+	if f.interpose_for >= 0 and _interpose_refused(f):
+		f.interpose_for = -1
+	if f.interpose_for >= 0:
+		# Port-only: Interpose (Progression) ends in Adapt's guard at the partner's side.
+		var sp := f.spec.special
+		f.special_cooldown = int(sp["cooldown"])
+		f.enter(Fighter.St.GUARD_STANCE, int(sp["window"]))
+		events.append({"case": "guarded", "id": f.id})
+	else:
+		f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+
+
+## Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends: the
+## dodge stays plain and Adapt stays ready.
+func _interpose_refused(f: Fighter) -> bool:
+	return not f.on_ground or eclipse_clear(f) != 0.0 or eclipse_escape(f, float(f.spec.special["window"])) != 0.0
+
+
+## Port-only: whether an Interpose dodge still has ground to cover to its partner. A partner gone or fallen
+## drops the Interpose, and the dodge runs on as a plain one.
+func _interpose_ahead(f: Fighter) -> bool:
+	var g := fighter(f.interpose_for)
+	if g == null or not g.is_alive():
+		f.interpose_for = -1
+		return true
+	return (g.pos.x - f.pos.x) * f.facing > (f.spec.width + g.spec.width) / 2.0
+
+
+## Port-only: index of a hero guarding for `target_id` (Interpose) close enough to take its hits; -1 for none.
+## Keyed on the interposer's own track (only a hero at step 3 ever has `interpose_for` set), and at about the
+## target's height.
+func _interposer(target_id: int, target_x: float, target_y: float) -> int:
+	for i in fighters.size():
+		var g := fighters[i]
+		if g.interpose_for == target_id and g.state == Fighter.St.GUARD_STANCE and g.is_alive():
+			var redirect := float(Progression.load_default().ability(g.kind, "interpose").redirect)
+			if absf(g.pos.x - target_x) <= redirect and absf(g.pos.y - target_y) <= INTERPOSE_HEIGHT:
+				return i
+	return -1
 
 
 func _integrate(f: Fighter, inp: InputFrame, events: Array) -> void:
@@ -637,6 +764,14 @@ func _navigate(f: Fighter, inp: InputFrame, leader: Fighter) -> void:
 		if eclipse_air_unsafe(f, inp.move_x):
 			inp.move_x = 0.0
 		return
+	# Port-only: once a finisher is unlocked (Progression) the brain carries a started chain, which keeps the
+	# partner swinging in place; on eclipse ground, the next link is not pressed when it would outlast the ground.
+	if level != null and level.eclipse_period > 0 and f.step > 0 and f.on_ground and f.state == Fighter.St.ATTACK:
+		var next := _next_link(f)
+		var a := f.current_attack()
+		if next != null and eclipse_escape(f, float(a.total() - f.state_frame + next.total())) != 0.0:
+			inp.attack = false
+			f.attack_buffer = 0
 	if level == null or not f.on_ground or not f.is_actionable():
 		return
 	var half := f.spec.width / 2.0
@@ -1061,32 +1196,41 @@ func _resolve_commands(events: Array) -> void:
 		if me.spec.special.get("case", "") != "command":
 			continue
 		var sp := me.spec.special
-		var reach := float(sp["range"])
-		var near: Array[int] = []
-		for t in fighters.size():
-			var f := fighters[t]
-			if f.team != me.team and f.is_alive() and not f.spec.immortal and absf(f.pos.x - me.pos.x) <= reach \
-					and absf(f.pos.y - me.pos.y) <= 220.0:
-				near.append(t)
-		var ahead: Array[int] = []
-		for t in near:
-			if (fighters[t].pos.x - me.pos.x) * me.facing >= 0.0:
-				ahead.append(t)
-		var pool := near if ahead.is_empty() else ahead
-		var pick := -1
-		for t in pool:
-			if pick < 0 or absf(fighters[t].pos.x - me.pos.x) < absf(fighters[pick].pos.x - me.pos.x):
-				pick = t
+		var pick := command_pick(me)
 		# With nobody to mark the ability is not spent.
 		if pick < 0:
 			continue
 		for t in fighters.size():
 			if fighters[t].team != me.team:
 				fighters[t].marked_frames = 0
+				fighters[t].mark_breaks_guard = false
 		fighters[pick].marked_frames = int(sp["frames"])
+		# Port-only: Break Guard (Progression). A boss keeps its shield: there, the shield is the fight.
+		fighters[pick].mark_breaks_guard = me.step > 0 and Progression.has(me, "break_guard") and not fighters[pick].spec.boss
 		fighters[pick].mark_scale = float(sp["damageScale"])
 		fighters[i].special_cooldown = int(sp["cooldown"])
 		events.append({"case": "commanded", "by": me.id, "target": fighters[pick].id})
+
+
+## The index of the fighter `me`'s Command would mark now: the nearest foe in range, ahead if any is; -1 for none.
+func command_pick(me: Fighter) -> int:
+	var reach := float(me.spec.special["range"])
+	var near: Array[int] = []
+	for t in fighters.size():
+		var f := fighters[t]
+		if f.team != me.team and f.is_alive() and not f.spec.immortal and absf(f.pos.x - me.pos.x) <= reach \
+				and absf(f.pos.y - me.pos.y) <= 220.0:
+			near.append(t)
+	var ahead: Array[int] = []
+	for t in near:
+		if (fighters[t].pos.x - me.pos.x) * me.facing >= 0.0:
+			ahead.append(t)
+	var pool := near if ahead.is_empty() else ahead
+	var pick := -1
+	for t in pool:
+		if pick < 0 or absf(fighters[t].pos.x - me.pos.x) < absf(fighters[pick].pos.x - me.pos.x):
+			pick = t
+	return pick
 
 
 ## Seraphine's heal and Nimue's decoy, and the decoys' clocks.
@@ -1175,10 +1319,25 @@ func _resolve_hits(events: Array) -> void:
 			var contact := Vec2.new(
 				(Sw.max_d(box.min_x, hb.min_x) + Sw.min_d(box.max_x, hb.max_x)) / 2.0,
 				(Sw.max_d(box.min_y, hb.min_y) + Sw.min_d(box.max_y, hb.max_y)) / 2.0)
-			_land(attack, a, t, contact, events)
+			# Port-only: a hero guarding for this one (Interpose) takes the hit instead, once; not one the target
+			# evades, is invulnerable to or parries itself.
+			var guard := _interposer(tf.id, tf.pos.x, tf.pos.y) \
+				if tf.team == "hero" and not _meets_hit_itself(tf, fighters[a]) else -1
+			if guard >= 0 and guard != a:
+				fighters[a].hit_ids[fighters[guard].id] = true
+				_land(attack, a, guard, contact, events)
+			else:
+				_land(attack, a, t, contact, events)
 			# A parry staggers the attacker and ends its swing.
 			if fighters[a].hitbox() == null:
 				break
+
+
+## Port-only: whether `target` deals with `attacker`'s hit on its own, in _land's order: a dodge's i-frames,
+## invulnerability, or a parry.
+static func _meets_hit_itself(target: Fighter, attacker: Fighter) -> bool:
+	return target.is_dodge_invulnerable() or target.invulnerable > 0 \
+		or (target.is_parrying() and attacker.team == "enemy")
 
 
 func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Array) -> void:
@@ -1201,12 +1360,21 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		me.hit_ids = {}
 		me.attack_buffer = 0
 		me.enter_attack(me.spec.attacks.size() - 1)
+		# Port-only: once Orion's track has started (Progression), the counter is a slot of its own, so it never
+		# chains into Follow-Through; with Answer for Both it cuts both ways.
+		if me.step > 0 and not me.spec.attacks.is_empty():
+			me.slot = "counter"
+			me.slot_attack = Progression.load_default().slot(me.kind, "answer_for_both") \
+				if Progression.has(me, "answer_for_both") else me.spec.attacks[me.spec.attacks.size() - 1]
 		me.swing_scale = float(sp["counterScale"])
-		me.invulnerable = maxi(me.invulnerable, me.spec.attacks[me.spec.attacks.size() - 1].total() if not me.spec.attacks.is_empty() else 0)
+		me.invulnerable = maxi(me.invulnerable, me.current_attack().total() if not me.spec.attacks.is_empty() else 0)
 		fighters[t] = me
 		hit_stop = maxi(hit_stop, tuning.parry_hit_stop)
 		events.append({"case": "absorbed", "by": target.id, "attacker": attacker.id, "at": contact})
-		events.append({"case": "swing", "id": target.id, "index": target.spec.attacks.size() - 1})
+		if me.slot != "":
+			events.append({"case": "swing", "id": target.id, "index": target.spec.attacks.size() - 1, "slot": me.slot})
+		else:
+			events.append({"case": "swing", "id": target.id, "index": target.spec.attacks.size() - 1})
 		return
 
 	if target.is_parrying() and attacker.team == "enemy":
@@ -1214,6 +1382,9 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		fighters[a].vel.x = -attacker.facing * 120.0
 		hit_stop = maxi(hit_stop, tuning.parry_hit_stop)
 		events.append({"case": "parried", "by": target.id, "attacker": attacker.id, "at": contact})
+		# Port-only: Caelen's Riposte (Progression) opens a window for a heavy counter-cut.
+		if target.step > 0 and Progression.has(target, "riposte"):
+			fighters[t].riposte_frames = int(Progression.load_default().ability(target.kind, "riposte").window)
 		return
 
 	var from_front := (attacker.pos.x - target.pos.x) * target.facing >= 0.0
@@ -1657,6 +1828,8 @@ const ECLIPSE_DROP := 200.0
 ## Frames of slack eclipse_blocks wants before a swap: enough to cross and, if a swing starts on the way, for
 ## eclipse_escape (which allows 12 frames less) to still get clear.
 const ECLIPSE_MARGIN := 48.0
+## Port-only: how far above or below its partner Interpose (Progression) still reaches them.
+const INTERPOSE_HEIGHT := 40.0
 ## The highest step up eclipse_blocks treats as something to jump onto; anything taller is a wall.
 const ECLIPSE_STEP := 110.0
 ## Frames a jump onto a step takes, added to the crossing time.

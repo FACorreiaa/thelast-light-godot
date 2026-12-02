@@ -69,6 +69,9 @@ func _input_for(world: World) -> InputFrame:
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
+	# Port-only: just after a parry with Riposte unlocked (Progression), cut back at once.
+	if me.riposte_frames > 0:
+		return InputFrame.make(0.0, false, _jump_held > 0, true)
 	var boss := world.boss()
 	if boss != null:
 		# A sworn pair has to fall together: wear down whichever has more left, so neither lies down long alone.
@@ -495,6 +498,18 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"command":
+			# Port-only: with Break Guard (Progression), mark a shielded enemy in front so its shield stops counting.
+			if me.step <= 0 or not Progression.has(me, "break_guard"):
+				return null
+			# Only when the enemy Command would mark is a shielded one in front, not yet marked.
+			var pick := world.command_pick(me)
+			if pick < 0:
+				return null
+			var f := world.fighters[pick]
+			if f.spec.frontal_block and not f.spec.boss and f.marked_frames == 0 and (f.pos.x - me.pos.x) * me.facing >= 0.0:
+				return InputFrame.make(0.0, false, false, false, false, true)
+			return null
 		_:
 			return null
 

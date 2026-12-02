@@ -62,6 +62,18 @@ var dodge_buffer: int = 0
 ## Set of ids already hit by the current swing (keys only).
 var hit_ids: Dictionary = {}
 var since_hit: int = 0
+## Port-only: how far along its ability track this hero is (Progression); 0 for everyone else.
+var step: int = 0
+## Port-only: the ability swing in progress (Progression), by id, or "" for a swing from the kit's own list.
+## `attack_index` then names the kit swing it is drawn like.
+var slot: String = ""
+var slot_attack: Specs.AttackSpec = null
+## Port-only: frames left in which an attack press is a Riposte (Caelen, after a parry).
+var riposte_frames: int = 0
+## Port-only: while marked, this fighter's shield does not stop the heroes (Caelen's Break Guard).
+var mark_breaks_guard: bool = false
+## Port-only: the hero this one dodged to guard (Orion's Interpose), through the dodge and the guard after; -1 for none.
+var interpose_for: int = -1
 
 
 static func make(p_id: int, p_kind: String, p_team: String, p_spec: Specs.FighterSpec, p_pos: Vec2,
@@ -125,6 +137,12 @@ func copy() -> Fighter:
 	f.dodge_buffer = dodge_buffer
 	f.hit_ids = hit_ids.duplicate()
 	f.since_hit = since_hit
+	f.step = step
+	f.slot = slot
+	f.slot_attack = slot_attack
+	f.riposte_frames = riposte_frames
+	f.mark_breaks_guard = mark_breaks_guard
+	f.interpose_for = interpose_for
 	return f
 
 
@@ -142,7 +160,9 @@ func hurtbox() -> Box:
 
 ## The swing in progress, or null.
 func current_attack() -> Specs.AttackSpec:
-	return spec.attacks[attack_index] if state == St.ATTACK else null
+	if state != St.ATTACK:
+		return null
+	return slot_attack if slot_attack != null else spec.attacks[attack_index]
 
 
 func attack_phase() -> Phase:
@@ -180,6 +200,8 @@ func is_parrying() -> bool:
 func is_guarding() -> bool:
 	if not spec.frontal_block:
 		return false
+	if mark_breaks_guard and marked_frames > 0:
+		return false
 	if state == St.IDLE or state == St.RUN:
 		return true
 	if spec.guards_while_swinging and state == St.ATTACK:
@@ -200,6 +222,10 @@ func enter(new_state: St, duration: int = 0) -> void:
 	state = new_state
 	state_frame = 0
 	state_duration = duration
+	slot = ""
+	slot_attack = null
+	if new_state != St.GUARD_STANCE:
+		interpose_for = -1
 
 
 func enter_attack(index: int) -> void:
@@ -209,6 +235,8 @@ func enter_attack(index: int) -> void:
 
 func state_canon() -> Variant:
 	if state == St.ATTACK:
+		if slot != "":
+			return {"case": "attack", "_0": attack_index, "slot": slot}
 		return {"case": "attack", "_0": attack_index}
 	return STATE_NAMES[state]
 
@@ -229,7 +257,21 @@ func to_canon() -> Dictionary:
 		"patrolFrames": patrol_frames, "strandedFrames": stranded_frames, "lastSafe": last_safe,
 		"attackBuffer": attack_buffer, "jumpBuffer": jump_buffer, "dodgeBuffer": dodge_buffer,
 		"hitIDs": Canon.int_set(hit_ids), "sinceHit": since_hit,
-	}
+	}.merged(_port_canon())
+
+
+## Port-only state, written only when it differs from its default, so a step-0 run hashes as it always has.
+func _port_canon() -> Dictionary:
+	var out := {}
+	if step != 0:
+		out["step"] = step
+	if riposte_frames != 0:
+		out["riposteFrames"] = riposte_frames
+	if mark_breaks_guard:
+		out["markBreaksGuard"] = true
+	if interpose_for >= 0:
+		out["interposeFor"] = interpose_for
+	return out
 
 
 static func team_of(k: String) -> String:

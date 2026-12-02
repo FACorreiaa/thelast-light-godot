@@ -340,7 +340,9 @@ func _run() -> void:
 		key.pressed = false
 		Input.parse_input_event(key)
 		Input.flush_buffered_events()
-		check(app.scene.current_level() == level_before, "a press after the epilogue does not restart the level (%d, was %d)"
+		# The epilogue's own exit may already have run (it polls every 0.1 s) and moved Continue to the chapter's start;
+		# the bug this guards against rebuilt the run's first level.
+		check(app.scene.current_level() in [level_before, int(last.start)], "a press after the epilogue does not restart the level (%d, was %d)"
 			% [app.scene.current_level(), level_before])
 		await create_timer(0.3).timeout
 	check(app.screen == GameApp.Screen.TITLE and app.scene.current_level() == int(last.start), "after the end, Continue is the last chapter again")
@@ -358,7 +360,123 @@ func _run() -> void:
 	check(again.scene.mode == GameScene.Mode.ROOM and again.screen == GameApp.Screen.PLAYING, "the training room plays")
 	again.queue_free()
 	await _frames(2)
+	await _progression()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
+
+
+## Hero progression in the app: steps are earned at the Chapter 1-3 bosses, saved per lead, migrated from old saves,
+## reset by a New Game, and kept across a restart.
+func _progression() -> void:
+	check(GameScene.effective_step(0, "heart", -1) == 3 and GameScene.effective_step(3, "awakening", -1) == 3
+		and GameScene.effective_step(3, "heart", 0) == 0, "effective steps: chapter floor, earned kept, --steps wins")
+	var app := await _launch()
+	app.begin("caelen")
+	await _frames(2)
+	check(app.scene.earned_step == 0, "a new run starts at step 0")
+	var results: Array = []
+	app.scene.level_completed.connect(func(r: Dictionary) -> void: results.append(r))
+	var protocol := GameScene.route("caelen").find("protocol")
+	app.scene.play_level(protocol)
+	app.scene._complete_level()
+	check(app.scene.earned_step == 1, "beating the Protocol earns step 1 (%d)" % app.scene.earned_step)
+	var names: Array = (results[-1].get("unlocks", []) as Array).map(func(u: Dictionary) -> String: return u.name) if not results.is_empty() else []
+	check(names == ["Riposte", "Follow-Through"], "the results list the lead's unlock, then Orion's: %s" % [names])
+	await create_timer(1.6).timeout
+	var texts: Array = []
+	for l: Label in app.menu_root.find_children("*", "Label", true, false):
+		texts.append(l.text)
+	check(texts.has("NEW ABILITY") and texts.has("Riposte") and texts.has("Follow-Through"), "the results screen shows the NEW ABILITY cards")
+	# The first parry at step 1 shows Riposte's hint once.
+	app.scene.play_level(protocol)
+	app.screen = GameApp.Screen.PLAYING
+	var me: Fighter = app.scene.world.controlled()
+	var parried := [{"case": "parried", "by": me.id, "attacker": -1, "at": me.pos.copy()}]
+	app.scene.hud.hint.text = ""
+	app.scene._react(parried)
+	check(app.scene.hud.hint.text == "Attack now: Riposte" and app.scene.seen.has("caelen.riposte"), "the first parry shows Riposte's hint (%s)" % app.scene.hud.hint.text)
+	app.scene.hud.hint.text = ""
+	app.scene._react(parried)
+	check(app.scene.hud.hint.text == "", "and only once")
+	app.scene.play_level(protocol)
+	app.scene._complete_level()
+	check((results[-1].get("unlocks", []) as Array).is_empty(), "replaying the Protocol unlocks nothing new")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(int(cfg.get_value("progress", "steps_caelen", -1)) == 1, "the step is saved for the lead")
+	# Review Focus 2: a restart keeps the earned step, on a level whose chapter would give less (Chapter 1: 0).
+	app.scene.play_level(GameScene.route("caelen").find("awakening"))
+	check(app.scene.world.controlled().step == 1, "a Chapter 1 level replays at the earned step (%d)" % app.scene.world.controlled().step)
+	for fresh in [false, true]:
+		app.scene._restart(fresh)
+		check(app.scene.world.controlled().step == 1 and app.scene.world.fighter(_orion_id(app.scene.world)).step == 1,
+			"a restart (fresh %s) keeps the step for both heroes" % fresh)
+	# Hints follow the hero in hand and the swing's slot: Orion's counter is not a Follow-Through moment, the
+	# counter cuts both ways only on a counter, and a boss mark teaches nothing about shields.
+	app.scene.play_level(GameScene.route("caelen").find("heart"))
+	var hw: World = app.scene.world
+	var lead: Fighter = hw.controlled()
+	hw.control(_orion_id(hw))
+	var orion: Fighter = hw.controlled()
+	app.scene.seen.clear()
+	app.scene.hud.hint.text = ""
+	app.scene._react([{"case": "swing", "id": orion.id, "index": 1, "slot": "counter"}])
+	check(app.scene.hud.hint.text == "Your counter cuts both ways", "Orion's counter shows Answer for Both's hint, not Follow-Through's (%s)" % app.scene.hud.hint.text)
+	app.scene.hud.hint.text = ""
+	app.scene._react([{"case": "swing", "id": orion.id, "index": 1}])
+	check(app.scene.hud.hint.text == "Attack again: Follow-Through", "his kit's second swing shows Follow-Through's (%s)" % app.scene.hud.hint.text)
+	app.scene.hud.hint.text = ""
+	app.scene._react([{"case": "absorbed", "by": orion.id, "attacker": -1, "at": orion.pos.copy()}])
+	check(app.scene.hud.hint.text == "", "an absorb alone shows nothing (%s)" % app.scene.hud.hint.text)
+	hw.control(lead.id)
+	app.scene.hud.hint.text = ""
+	app.scene._react([{"case": "commanded", "by": lead.id, "target": hw.boss().id}])
+	check(app.scene.hud.hint.text == "" and not app.scene.seen.has("caelen.break_guard"), "marking a boss shows no Break Guard hint (%s)" % app.scene.hud.hint.text)
+	app.scene.steps_override = 0
+	app.scene._restart(false)
+	check(app.scene.world.controlled().step == 0, "--steps overrides it")
+	app.scene.steps_override = -1
+	# A New Game resets the lead's step.
+	app.begin("caelen")
+	await _frames(2)
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(app.scene.earned_step == 0 and int(cfg.get_value("progress", "steps_caelen", -1)) == 0, "a New Game resets the step")
+	# Jumping to Chapter 3 from the chapter list and beating its boss: only the step-3 abilities are new.
+	var end3 := -1
+	for i in GameScene.route("caelen").size():
+		var c: Dictionary = app.scene.chapter_at(i)
+		if int(c.number) == 3 and i + 1 == int(c.start) + (c.names as Array).size():
+			end3 = i
+	app.scene.play_level(end3)
+	app.scene._complete_level()
+	var jumped: Array = (results[-1].get("unlocks", []) as Array).map(func(u: Dictionary) -> String: return u.name)
+	check(app.scene.earned_step == 3 and jumped == ["Full Arc", "Interpose"], "a jump to Chapter 3's boss shows only step 3's cards: %s" % [jumped])
+	# Another lead's saved steps survive this lead's saves.
+	cfg.load(SaveDir.path("progress.cfg"))
+	cfg.set_value("progress", "steps_seraphine", 2)
+	cfg.save(SaveDir.path("progress.cfg"))
+	app.scene._save_progress()
+	cfg = ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(int(cfg.get_value("progress", "steps_seraphine", -1)) == 2 and int(cfg.get_value("progress", "steps_caelen", -1)) == 3,
+		"saving one lead keeps the other's steps")
+	app.queue_free()
+	await _frames(2)
+	# Review Focus 3: an old save on a Chapter 4 level, with no steps key, plays at step 3.
+	var old := ConfigFile.new()
+	old.set_value("progress", "lead", "caelen")
+	old.set_value("progress", "level", "masons_span")
+	old.save(SaveDir.path("progress.cfg"))
+	var later := await _launch()
+	check(later.scene.earned_step == 3, "an old Chapter 4 save migrates to step 3 (%d)" % later.scene.earned_step)
+	later.queue_free()
+	await _frames(2)
+
+
+static func _orion_id(w: World) -> int:
+	for f: Fighter in w.fighters:
+		if f.kind == "orion":
+			return f.id
+	return -1
