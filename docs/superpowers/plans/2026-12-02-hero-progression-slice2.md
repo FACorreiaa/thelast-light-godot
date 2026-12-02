@@ -26,6 +26,9 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - Slice 1's step goldens (cinder_vault and oracles_terrace with Caelen, heart, corona_stair) may move only if a
     shared branch changes; a move is re-recorded in its own commit, saying why.
 - Every new branch in the sim, the partner brain and the autopilot is gated on the step **before** any RNG draw.
+- Tasks 1–6 touch nothing of Caelen's or Orion's: a moved Caelen step golden in them is a leak, not a re-record.
+- Bosses keep their fight (slice 1's Break Guard precedent): Shadowstep does not pierce a boss's shield, Binding
+  Bolt does not slow a boss, Flare does not stagger one.
 - No new `InputFrame` field.
 - `spec.attacks` is never extended; new swings are named slots.
 - No new key in an event that exists at step 0. New event cases fire only at step > 0.
@@ -60,7 +63,8 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
    - Killed by the hit: one burst.
    - A replaced decoy (a new one placed) bursts as it fades.
    - Pinned in Task 5.
-4. **Shadowstep's target gone** (dead, or no longer behind her when she presses): the press is a plain swing.
+4. **Shadowstep's target gone** (dead when she presses): the press is a plain swing. A living target is faced
+   wherever it is.
    Pinned in Task 4.
 5. **On eclipse ground, an AI lead does not start Sunburst, Shadowstep or Binding Bolt** when the swing would
    outlast the ground. The player still can. Pinned in Task 7.
@@ -95,13 +99,15 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
     - `switchback`, step 3. Hint: `switchReady`, `by`, "Special while your decoy stands: Switchback".
   - Card texts are the design table's.
 - Produces: `_finisher_id` returns `"binding_bolt"` for Seraphine when `has(f, "binding_bolt")`. Her chain is 2
-  swings, so the finisher follows swing 1.
+  swings, so the finisher follows swing 1. In `_land`, a slot's `slow_frames` skips a boss target (the kit's own
+  slows, none of them heroes', are unchanged).
 
 - [ ] **Step 1: Write the failing tests.**
   - `_data`: every hero has 3 abilities with steps 1, 2, 3.
   - `_binding_bolt`, at step 1: swing 0, then swing 1, then attack during swing 1's chain window. The third swing
     event is slot `"binding_bolt"`. The enemy it hits gets `slow_frames == 120` and emits `slowed`. At step 0 there
-    is no third swing.
+    is no third swing. Against a boss-kind target (`lineWarden` placed in the arena), Binding Bolt hits but does not
+    slow.
 - [ ] **Step 2: Run** `$G --headless --path . -s tests/test_progression.gd`. Expected: FAIL (no seraphine key, no finisher).
 - [ ] **Step 3: Implement the data and the `_finisher_id` case.**
 - [ ] **Step 4: Run progression and both replays.**
@@ -122,10 +128,11 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
     - if `fighters[t].shelter_frames > 0`: set it to 0, emit `{"case": "sheltered", "id": id}`, return true;
     - otherwise return false.
   - Called only after the evade, invulnerability, parry, Adapt-guard and Interpose checks have passed:
-    - in `_land`, for an enemy attacker on a hero target, before the block test;
-    - in `_update_strikes`, before the slow and damage;
+    - in `_land`, for an enemy attacker on a hero target, after the block test (only a hit that would land);
+    - in `_update_strikes`, before the slow and damage, for a strike with damage > 0 (a slow-only strike slows and
+      leaves the ward);
     - in `_explode`, before `_hurt`.
-  - Hazards (`_level_rules`) and `_fall` never call it.
+  - Hazards (`_level_rules`), `_fall` and dazzle (`_dazzle`, not a hit) never call it.
   - `shelter_frames` counts down once per frame in `_update`.
 
 - [ ] **Step 1: Write the failing tests.**
@@ -150,11 +157,12 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
 **Interfaces:**
 - Produces:
   - `Fighter.sunburst_frames: int = 0`; canon `sunburstFrames`.
-  - In DODGE: an attack buffered at `state_frame >= duration - late` starts slot `sunburst` when
-    `has(f, "sunburst")`. That ends the dodge and sets `dodge_cooldown`, as `_end_dodge` does, without its idle
-    entry.
+  - Only a **fresh** press (`inp.attack` this frame) inside the window fires it; a press buffered from earlier in
+    the dodge (the buffer is 10 frames, the late window opens at frame 10 of 16) gives today's plain swing.
+  - In DODGE: a fresh press at `state_frame >= duration - late` starts slot `sunburst` when `has(f, "sunburst")`.
+    That ends the dodge and sets `dodge_cooldown`, as `_end_dodge` does, without its idle entry.
   - `_end_dodge` sets `sunburst_frames = after` (10) when `has(f, "sunburst")`.
-  - In the idle branch, after the Riposte case: `attack_buffer > 0 and sunburst_frames > 0` → clear it, then
+  - In the idle branch, after the Riposte case: a fresh press with `sunburst_frames > 0` → clear it, then
     `_start_slot(f, "sunburst", ...)`.
   - `sunburst_frames` counts down in `_update`.
 
@@ -162,9 +170,8 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - Step 3 Seraphine, attack pressed at dodge frame 12 of 16 → swing slot `sunburst`.
   - Pressed 5 frames after the dodge → `sunburst`.
   - Pressed 15 frames after → a kit swing (an int index).
-  - Pressed at dodge frame 4 → no Sunburst during the dodge, and the buffered press does not outlive the buffer.
-    Assert the first swing is not `sunburst` when the press is at frame 2 and the buffer is shorter than 8 frames;
-    read `tuning.attack_buffer` and skip the frame-4 case if the buffer is longer, saying so in the message.
+  - Pressed only at dodge frame 6 (then neutral) → the dodge runs its full 16 frames, and the swing that follows is
+    a kit swing, not `sunburst`.
   - An enemy on each side within 70 px is hit by one Sunburst; `hit` events for both.
   - At step 2: a kit swing after the dodge.
 - [ ] **Step 2: Run; FAIL.**
@@ -187,10 +194,10 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - `_end_dodge`: if that enemy is alive and now behind her (`(e.x - f.x) * f.facing < 0`), set
     `backstab_for = id`, `backstab_frames = window` (40) and emit `{"case": "shadowed", "id": f.id, "target": id}`.
   - Idle branch, after the Sunburst case: `attack_buffer > 0 and backstab_frames > 0`.
-    - If the target is alive and within `window` frames: face it, then start slot `shadowstep`.
+    - If the target is alive: face it, wherever it is, then start slot `shadowstep`.
     - Otherwise clear the window and fall through to the plain swing.
   - `_land`: the block test skips the frontal shield when `attacker.slot == "shadowstep"`
-    (`Progression.ability(...).ignoresShield`). Wards (`is_warded`) still block.
+    (`Progression.ability(...).ignoresShield`) and the target is not a boss. Wards (`is_warded`) still block.
 
 - [ ] **Step 1: Write the failing tests.**
   - Step 1 Nimue dodges through a forged soldier (frontal shield, standing, facing her): a `shadowed` event; attack
@@ -199,6 +206,7 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - A dodge that passes no enemy: no window.
   - The soldier killed before the press (set hp 0, DEAD): a kit swing (Review Focus 4).
   - At step 0, the same dodge-and-attack is a kit swing that the shield blocks.
+  - Against a frontal-block boss (`lineWarden`), the Shadowstep swing is blocked.
 - [ ] **Step 2: Run; FAIL.**
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run progression and replays.**
@@ -214,8 +222,9 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
     - `owner: int = -1` (canon `owner`);
     - `flare: bool = false` (canon `flare`), true when `has(placer, "flare")`.
   - `func _flare(d: Fighter, events: Array) -> void`:
-    - every living, awake, non-boss enemy whose position is within `reach` (140) in x and 220 in y enters
-      STAGGERED for `stagger` (60) frames, pushed away;
+    - every living, awake, non-boss enemy whose position is within `reach` (140) in x and 220 in y, and is not in
+      FUSE, DEAD or PHASE_SHIFT (staggering a lit drone would cancel its explosion), enters STAGGERED for `stagger`
+      (60) frames, pushed away;
     - emit `{"case": "flared", "id": d.id, "by": d.owner, "at": centre, "radius": reach}`;
     - set `d.flare = false`.
   - Called:
@@ -229,6 +238,8 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - A decoy killed outright (hp set to 1 before the strike): one `flared`.
   - An untouched decoy expiring: one `flared` at expiry.
   - At step 1: no `flared`, and the decoy has `owner == -1` (canon unchanged).
+  - The strike path is the real one: the soldier's swing resolved by `w.step`, so `_flare` runs inside
+    `_resolve_hits` and staggers the attacker mid-loop; a lit scrapDrone in reach stays in FUSE and explodes.
 - [ ] **Step 2: Run; FAIL.**
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run progression and replays.**
@@ -286,17 +297,20 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - The autopilot, in `_input_for` after the Riposte press, presses:
     - special when `shelter_wanted` or `switchback_wanted`;
     - attack when `backstab_frames > 0`;
-    - attack when the Sunburst window is open (late dodge frames or `sunburst_frames > 0`) and 2+ awake enemies are
-      within 120 px.
+    - attack when the Sunburst window is open (late dodge frames or `sunburst_frames > 0`), she is on the ground,
+      and 2+ awake enemies are within 120 px;
+    - dodge toward a shielded, non-boss, guarding enemy within 100 px in front, when `has(me, "shadowstep")` and
+      the dodge is ready (the spec's "dodges through a shielded enemy, then attacks").
   - Partner brain, before any random draw (Seraphine or Nimue led by AI after a hero switch):
     - attack when `backstab_frames > 0`;
     - attack when the Sunburst window is open and 2+ foes are within 120 px.
-  - Step loop: after `Brains.think` for an AI hero at step > 0, `inp.special = true` when `shelter_wanted` or
-    `switchback_wanted`.
+  - Step loop: after `Brains.think` for an AI hero at step > 0, and **before** `_navigate` (so its stripping still
+    applies), `inp.special = true` when `shelter_wanted` or `switchback_wanted`.
   - `_next_link(f)` also returns the `sunburst` slot (DODGE in the late frames, or `sunburst_frames > 0`) and the
-    `shadowstep` slot (`backstab_frames > 0`). `_navigate`'s guard covers them, and so does a matching guard in the
-    autopilot's `input_for` eclipse block: drop the attack when `eclipse_escape(me, extra)` with that swing's
-    `total()` is non-zero.
+    `shadowstep` slot (`backstab_frames > 0`). `_navigate`'s guard widens from ATTACK to any state where
+    `_next_link` is non-null (the remainder counts only in ATTACK). A matching guard goes in the autopilot's
+    `input_for` eclipse block: drop the attack when `eclipse_escape(me, extra)` with that swing's `total()` is
+    non-zero.
 
 - [ ] **Step 1: Write the failing tests.**
   - `shelter_wanted` true with a slash 10 frames out on an unwarded Caelen; false with no telegraph, or with
@@ -305,6 +319,8 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - The autopilot on Nimue after a Shadowstep-opening dodge presses attack.
   - Eclipse: an autopilot Seraphine at step 3 on the `bridge` arena with the swap 20 frames away and the Sunburst
     window open does not press attack. A player press still bursts.
+  - Eclipse, AI-led: Seraphine and Nimue at step 3 under the partner brain (the player on Orion) fighting a sturdy
+    dummy on the `bridge` (slice 1's `_eclipse_chain` shape): 0 drops, as at step 0.
   - Below step 2, `shelter_wanted` and `switchback_wanted` are false, and the partner brain's outputs and RNG state
     at step 0 equal step 1 outside a Shadowstep or Sunburst window.
 - [ ] **Step 2: Run; FAIL.**
@@ -312,7 +328,7 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
 - [ ] **Step 4: Measure use.**
   - Run a throwaway probe (`tests/_use.gd`, deleted after) on cinder_vault, oracles_terrace, corona_stair and heart
     for Seraphine and Nimue at their chapter step, seeds 1–2, sturdy heroes.
-  - Every ability fires at least once over the set, or the gap is recorded as a ruling.
+  - Every ability (4–9) fires at least once over the set. A gap is a bot bug to fix here, not a ruling.
 - [ ] **Step 5: Run progression, eclipse, replays and `test_levels`.**
   - Swift 64/64; step-0 Godot goldens unchanged.
   - eclipse and levels all pass.
@@ -327,9 +343,13 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - Delete any seed-3 traces the recorder adds and drop them from `runs.json`.
   - Replay golden_godot: all match.
 - [ ] **Step 3: Commit the goldens alone** "Goldens: Seraphine and Nimue at their chapter step on the Chapter 2-4 boss levels".
-- [ ] **Step 4: Run** `tools/balance.gd -- --seeds=10` into the new report.
-  - Header: tool, sha, the retune rule.
-  - Commit "Balance report: progression slice 2". Nothing is retuned.
+- [ ] **Step 4: Prove the goldens pin abilities 4–9.** With a throwaway probe (traces hold only hashes), replay the
+  new runs' inputs and count each ability's event; each of 4–9 fires in at least one recorded run. A gap goes back
+  to Task 7's bots.
+- [ ] **Step 5: Balance.** `tools/balance.gd` also flags `worse?` when a step row loses a win or its lowest HP
+  falls below half of step 0's (Seraphine's ward-casting spends her heal). Run it once, after the final review's
+  fix pass (Task 10), into `docs/balance/2026-12-02-progression-slice2.md`: header with tool, sha, both rules.
+  Commit "Balance report: progression slice 2". Nothing is retuned.
 
 ### Task 9: Showing it: hints, effects, flow
 
@@ -368,7 +388,9 @@ notes under the table. Slice 1's plan (`2026-11-26-hero-progression-slice1.md`) 
   - Push `feat/progression-slice2`.
 - [ ] **Step 3: Final whole-branch review on Fable, against this plan's Review Focus.**
   - One fix pass, each fix with a failing test first, and replays after each sim commit.
+  - Then Task 8 Step 5 (balance).
   - Report rulings and deferred minors.
 - [ ] **Step 4: Open the PR, watch CI, and merge (merge commit) when green.**
   - The creator asked for this: "Ill play when everything is done and merged on main".
 - [ ] **Step 5: Memory.** Update `lastlight-godot-port.md` and its index line.
+- Not in this plan (still the creator's): slice 1's retune rows, the shockwave redirect, the Interpose hint scope.
