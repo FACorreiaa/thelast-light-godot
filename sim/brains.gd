@@ -1009,8 +1009,10 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 					and rng.double_half_open(0.0, 1.0) < tuning.partner_guard_chance:
 				return InputFrame.make(-away * FACING_NUDGE, false, false, false, false, true)
 			if rng.double_half_open(0.0, 1.0) < tuning.partner_dodge_chance:
-				# Against a shield it dodges through, to come out behind it.
-				return InputFrame.make(-away if foe.spec.frontal_block else away, false, false, false, true)
+				# Against a shield it dodges through, to come out behind it (port-only: not one Break Guard has
+				# broken, which has no behind).
+				var shield := foe.spec.frontal_block and not (foe.mark_breaks_guard and foe.marked_frames > 0)
+				return InputFrame.make(-away if shield else away, false, false, false, true)
 	if not threatened:
 		me.ai_aux = 0
 

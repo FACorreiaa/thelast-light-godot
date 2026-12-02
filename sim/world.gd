@@ -415,6 +415,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		f.special_cooldown -= 1
 	if f.marked_frames > 0:
 		f.marked_frames -= 1
+		# Port-only: Break Guard's broken shield (Progression) goes with the mark.
+		if f.marked_frames == 0:
+			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
 
@@ -651,12 +654,14 @@ func _interpose_ahead(f: Fighter) -> bool:
 
 
 ## Port-only: index of a hero guarding for `target_id` (Interpose) close enough to take its hits; -1 for none.
-func _interposer(target_id: int, target_x: float) -> int:
+## Keyed on the interposer's own track (only a hero at step 3 ever has `interpose_for` set), and at about the
+## target's height.
+func _interposer(target_id: int, target_x: float, target_y: float) -> int:
 	for i in fighters.size():
 		var g := fighters[i]
 		if g.interpose_for == target_id and g.state == Fighter.St.GUARD_STANCE and g.is_alive():
 			var redirect := float(Progression.load_default().ability(g.kind, "interpose").redirect)
-			if absf(g.pos.x - target_x) <= redirect:
+			if absf(g.pos.x - target_x) <= redirect and absf(g.pos.y - target_y) <= INTERPOSE_HEIGHT:
 				return i
 	return -1
 
@@ -1191,22 +1196,7 @@ func _resolve_commands(events: Array) -> void:
 		if me.spec.special.get("case", "") != "command":
 			continue
 		var sp := me.spec.special
-		var reach := float(sp["range"])
-		var near: Array[int] = []
-		for t in fighters.size():
-			var f := fighters[t]
-			if f.team != me.team and f.is_alive() and not f.spec.immortal and absf(f.pos.x - me.pos.x) <= reach \
-					and absf(f.pos.y - me.pos.y) <= 220.0:
-				near.append(t)
-		var ahead: Array[int] = []
-		for t in near:
-			if (fighters[t].pos.x - me.pos.x) * me.facing >= 0.0:
-				ahead.append(t)
-		var pool := near if ahead.is_empty() else ahead
-		var pick := -1
-		for t in pool:
-			if pick < 0 or absf(fighters[t].pos.x - me.pos.x) < absf(fighters[pick].pos.x - me.pos.x):
-				pick = t
+		var pick := command_pick(me)
 		# With nobody to mark the ability is not spent.
 		if pick < 0:
 			continue
@@ -1220,6 +1210,27 @@ func _resolve_commands(events: Array) -> void:
 		fighters[pick].mark_scale = float(sp["damageScale"])
 		fighters[i].special_cooldown = int(sp["cooldown"])
 		events.append({"case": "commanded", "by": me.id, "target": fighters[pick].id})
+
+
+## The index of the fighter `me`'s Command would mark now: the nearest foe in range, ahead if any is; -1 for none.
+func command_pick(me: Fighter) -> int:
+	var reach := float(me.spec.special["range"])
+	var near: Array[int] = []
+	for t in fighters.size():
+		var f := fighters[t]
+		if f.team != me.team and f.is_alive() and not f.spec.immortal and absf(f.pos.x - me.pos.x) <= reach \
+				and absf(f.pos.y - me.pos.y) <= 220.0:
+			near.append(t)
+	var ahead: Array[int] = []
+	for t in near:
+		if (fighters[t].pos.x - me.pos.x) * me.facing >= 0.0:
+			ahead.append(t)
+	var pool := near if ahead.is_empty() else ahead
+	var pick := -1
+	for t in pool:
+		if pick < 0 or absf(fighters[t].pos.x - me.pos.x) < absf(fighters[pick].pos.x - me.pos.x):
+			pick = t
+	return pick
 
 
 ## Seraphine's heal and Nimue's decoy, and the decoys' clocks.
@@ -1310,8 +1321,8 @@ func _resolve_hits(events: Array) -> void:
 				(Sw.max_d(box.min_y, hb.min_y) + Sw.min_d(box.max_y, hb.max_y)) / 2.0)
 			# Port-only: a hero guarding for this one (Interpose) takes the hit instead, once; not one the target
 			# evades, is invulnerable to or parries itself.
-			var guard := _interposer(tf.id, tf.pos.x) \
-				if tf.team == "hero" and tf.step > 0 and not _meets_hit_itself(tf, fighters[a]) else -1
+			var guard := _interposer(tf.id, tf.pos.x, tf.pos.y) \
+				if tf.team == "hero" and not _meets_hit_itself(tf, fighters[a]) else -1
 			if guard >= 0 and guard != a:
 				fighters[a].hit_ids[fighters[guard].id] = true
 				_land(attack, a, guard, contact, events)

@@ -50,6 +50,7 @@ func _init() -> void:
 	_eclipse_interpose()
 	_eclipse_chain()
 	_refused_travel()
+	_minors()
 	print("progression: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -226,7 +227,8 @@ func _break_guard() -> void:
 			w.step(InputFrame.neutral())
 		var after := w.fighters[w.index_of(s.id)]
 		after.enter(Fighter.St.IDLE)
-		check(after.marked_frames == 0 and after.is_guarding(), "when the mark runs out the soldier guards again")
+		check(after.marked_frames == 0 and after.is_guarding() and not after.mark_breaks_guard,
+			"when the mark runs out the soldier guards again, and the broken-guard flag is gone")
 		check(_frontal_hit(w, w.index_of(s.id)) == "blocked", "and a frontal hit is blocked again")
 	var m1 := _marked("forgedSoldier", 1)
 	if m1[1] >= 0:
@@ -422,14 +424,19 @@ func _interpose() -> void:
 	foe.state_frame = foe.current_attack().windup - 8
 	var late := Brains.partner(orion.copy(), foes, allies, t, SeededRandom.new(7))
 	check(not (late.dodge and late.move_x > 0.0), "too late to arrive in time, it does not interpose")
-	var outs: Array = []
-	for st in [0, 2]:
-		var me := orion.copy()
-		me.step = st
-		var rng := SeededRandom.new(7)
-		var inp := Brains.partner(me, foes, allies, t, rng)
-		outs.append([rng.state, inp.move_x, inp.dodge, inp.special])
-	check(outs[0] == outs[1], "below step 3 the partner brain is unchanged, random draws included: %s" % [outs])
+	# Below step 3 the Interpose block draws nothing: outside a chain, step 2 thinks as step 0 does; inside one,
+	# step 2 as step 1 (both carry it).
+	for in_chain in [false, true]:
+		var outs: Array = []
+		for st in ([1, 2] if in_chain else [0, 2]):
+			var me := orion.copy()
+			me.step = st
+			if in_chain:
+				me.enter_attack(0)
+			var rng := SeededRandom.new(7)
+			var inp := Brains.partner(me, foes, allies, t, rng)
+			outs.append([rng.state, inp.move_x, inp.dodge, inp.special, inp.attack])
+		check(outs[0] == outs[1], "below step 3 the Interpose block draws nothing (in a chain %s): %s" % [in_chain, outs])
 
 
 ## The AI partner finishes its chain once a finisher is unlocked; at step 0 it fights as today.
@@ -670,3 +677,101 @@ func _refused_travel() -> void:
 		"a partner 160 px above is not interposed for (%.0f vs %.0f, guarded %s)" % [high[0], high_plain[0], high[1]])
 	var near: Array = _player_dodge(3, 400)
 	check(near[1] and float(near[0]) < float(plain[0]), "with time to spare it still stops and guards (%.0f, guarded %s)" % [near[0], near[1]])
+
+
+## Review minors.
+func _minors() -> void:
+	# Answer for Both is Orion's counter (his kit's last swing) cutting both ways: pin that.
+	var orion_spec: Specs.FighterSpec = t.orion
+	var last: Specs.AttackSpec = orion_spec.attacks[orion_spec.attacks.size() - 1]
+	var afb := Progression.load_default().slot("orion", "answer_for_both")
+	var same := true
+	for k in ["windup", "active", "recovery", "damage", "reach", "height", "y_offset", "knockback", "lunge", "hitstun",
+			"hit_stop", "holds_still", "slow_frames"]:
+		same = same and afb.get(k) == last.get(k)
+	check(same and afb.both_sides and not last.both_sides, "Answer for Both is the counter swing, cutting both ways")
+
+	# The AI partner does not dodge through a shield Break Guard has broken: there is nothing to get behind.
+	var w := World.from_level(arena([["forgedSoldier", 470]]), "caelen", t, 1, -1, {}, {"caelen": 2})
+	var me := w.controlled().copy()
+	var foe: Fighter = null
+	for f: Fighter in w.fighters:
+		if f.kind == "forgedSoldier":
+			foe = f.copy()
+	foe.awake = true
+	foe.facing = -1.0
+	foe.pos.x = me.pos.x + 60.0
+	foe.enter_attack(0)
+	foe.state_frame = foe.current_attack().windup - 4
+	var foes: Array[Fighter] = [foe]
+	var allies: Array[Fighter] = [me]
+	var seed := -1
+	for sd in range(1, 400):
+		var got := Brains.partner(me.copy(), foes, allies, t, SeededRandom.new(sd))
+		if got.dodge:
+			seed = sd
+			break
+	check(seed > 0, "some seed makes the partner dodge the slash")
+	if seed > 0:
+		var through := Brains.partner(me.copy(), foes, allies, t, SeededRandom.new(seed))
+		foe.marked_frames = 60
+		foe.mark_breaks_guard = true
+		var broken := Brains.partner(me.copy(), foes, allies, t, SeededRandom.new(seed))
+		check(through.move_x > 0.0 and broken.move_x < 0.0,
+			"it dodges through a shield, and away from a broken one (%.1f, %.1f)" % [through.move_x, broken.move_x])
+
+	# The autopilot spends Command only when the enemy it would mark is shielded.
+	for case: Array in [[["scrapDrone", 450], ["forgedSoldier", 520]], [["forgedSoldier", 450], ["scrapDrone", 520]]]:
+		var wa := World.from_level(arena(case), "caelen", t, 1, -1, {}, {"caelen": 2})
+		var c := wa.controlled()
+		c.facing = 1.0
+		for f: Fighter in wa.fighters:
+			if f.team == "enemy":
+				f.awake = false
+		var press := Autopilot.new(true)._kit_special(c, wa)
+		var shielded_near := String(case[0][0]) == "forgedSoldier"
+		check((press != null and press.special) == shielded_near,
+			"the autopilot marks only when the nearest enemy ahead is shielded (%s first: %s)" % [case[0][0], press != null])
+
+	# The redirect follows the interposer's track, not the lead's, and needs about the same height.
+	var r := _dodge_to_lead(3, 120.0)
+	var wr: World = r[0]
+	var o: Fighter = r[1]
+	var cl: Fighter = r[2]
+	cl.step = 0
+	wr.fighters[wr.index_of(o.id)].pos.x = cl.pos.x - 50.0
+	wr.control(cl.id)
+	var s := wr.fighter(wr.spawn("forgedSoldier", cl.pos.x + 60.0, 0.0, -1.0))
+	s.awake = true
+	s.enter_attack(0)
+	s.state_frame = s.current_attack().windup - 1
+	var hp := cl.hp
+	for i in 12:
+		wr.step(InputFrame.neutral())
+	check(wr.fighter(cl.id).hp == hp, "a lead at step 0 is still guarded by an interposing Orion (hp %.0f -> %.0f)" % [hp, wr.fighter(cl.id).hp])
+	var r2 := _dodge_to_lead(3, 120.0)
+	var w2: World = r2[0]
+	var c2: Fighter = r2[2]
+	check(w2._interposer(c2.id, c2.pos.x, c2.pos.y) >= 0 and w2._interposer(c2.id, c2.pos.x, c2.pos.y + 100.0) < 0,
+		"a lead 100 px up in the air is out of the guard's reach")
+	# Orion airborne: a plain dodge, Adapt kept.
+	var wa2 := World.from_level(arena([], true), "caelen", t, 1, -1, {}, {"caelen": 3, "orion": 3})
+	var ca := wa2.controlled()
+	var oa: Fighter = null
+	for f: Fighter in wa2.fighters:
+		if f.kind == "orion":
+			oa = f
+	wa2.control(oa.id)
+	ca.pos.x = 400.0
+	oa.pos.x = 330.0
+	oa.pos.y = 30.0
+	oa.on_ground = false
+	oa.enter(Fighter.St.AIR)
+	var dodged := false
+	var guarded := false
+	wa2.step(InputFrame.make(1.0, false, false, false, true))
+	for i in 24:
+		for e: Dictionary in wa2.step(InputFrame.neutral()):
+			dodged = dodged or (e.case == "dodged" and e.id == oa.id)
+			guarded = guarded or (e.case == "guarded" and e.id == oa.id)
+	check(not guarded and wa2.fighter(oa.id).special_cooldown == 0, "an Interpose from the air does not guard (dodged %s, guarded %s)" % [dodged, guarded])
