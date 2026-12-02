@@ -69,6 +69,9 @@ func _input_for(world: World) -> InputFrame:
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
+	# Port-only: just after a parry with Riposte unlocked (Progression), cut back at once.
+	if me.riposte_frames > 0:
+		return InputFrame.make(0.0, false, _jump_held > 0, true)
 	var boss := world.boss()
 	if boss != null:
 		# A sworn pair has to fall together: wear down whichever has more left, so neither lies down long alone.

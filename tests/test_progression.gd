@@ -170,11 +170,29 @@ func _riposte() -> void:
 	if w != null:
 		check(str(_next_swing(w, 60)) == "riposte", "at step 1, attacking after a parry is a Riposte")
 	var w0 := _parried(0)
+	check(w0 != null, "the forced slash is parried (step 0)")
 	if w0 != null:
 		check(_next_swing(w0, 60) is int, "at step 0 it is the next swing of the chain")
 	var late := _parried(1)
+	check(late != null, "the forced slash is parried (late press)")
 	if late != null:
 		check(_next_swing(late, 120, 60) is int, "60 frames after the parry, the window is gone")
+	# The bots cut back too: the autopilot leading, and the partner brain.
+	var wa := _parried(1)
+	check(wa != null, "the forced slash is parried (autopilot)")
+	if wa != null:
+		var pilot := Autopilot.new(true)
+		var got: Variant = null
+		for i in 20:
+			for e: Dictionary in wa.step(pilot.input_for(wa)):
+				if e.case == "swing" and e.id == wa.controlled_id and got == null:
+					got = e.get("slot", e.index)
+		check(str(got) == "riposte", "the autopilot answers a parry with Riposte (%s)" % [got])
+	var me := World.from_level(arena(), "caelen", t, 1, -1, {}, {"caelen": 1}).controlled().copy()
+	me.riposte_frames = 30
+	var foes: Array[Fighter] = []
+	var allies: Array[Fighter] = [me]
+	check(Brains.partner(me, foes, allies, t, SeededRandom.new(7)).attack, "the partner brain answers a parry with an attack")
 
 
 ## Caelen marks the enemy of `kind` in front of him with Command; returns [world, that enemy's index].

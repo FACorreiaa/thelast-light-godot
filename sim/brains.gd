@@ -982,6 +982,10 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 						and absf(foe.pos.x - leader.pos.x) < leader.spec.width / 2.0 + foe.spec.width / 2.0 + swing.reach + 30.0:
 					return InputFrame.make(1.0 if ldx > 0.0 else -1.0, false, false, false, true)
 
+	# Port-only: just after a parry with Riposte unlocked (Progression), cut back at once; before any random draw.
+	if me.riposte_frames > 0 and me.is_actionable():
+		return InputFrame.make(0.0, false, false, true)
+
 	# Threats first.
 	var threatened := false
 	for foe: Fighter in foes:
