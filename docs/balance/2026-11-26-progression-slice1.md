@@ -1,6 +1,6 @@
 # Balance: progression slice 1 (Caelen + Orion), 2026-11-26, rerun after the review fixes
 
-`tools/balance.gd -- --seeds=10` at 29dd9b7. Real health and damage, autopilot fighting. "Lowest HP" is the lead's health at the end of the closest win. Seraphine and Nimue have no abilities yet (slice 2), so their step rows only carry Orion's. "retune?" marks a lowest HP more than double step 0's: proposals for the creator, nothing retuned.
+`tools/balance.gd -- --seeds=10` at dc5474a. Real health and damage, autopilot fighting. "Lowest HP" is the lead's health at the end of the closest win. Seraphine and Nimue have no abilities yet (slice 2), so their step rows only carry Orion's. "retune?" marks a lowest HP more than double step 0's: proposals for the creator, nothing retuned.
 
 | Level | Lead | Step | Wins | Lowest HP | Mean frames | Flag |
 |---|---|---|---|---|---|---|
