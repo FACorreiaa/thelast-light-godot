@@ -1,6 +1,6 @@
-# Balance: progression slice 1 (Caelen + Orion), 2026-11-26
+# Balance: progression slice 1 (Caelen + Orion), 2026-11-26, rerun after the review fixes
 
-`tools/balance.gd -- --seeds=10` at a076659. Real health and damage, autopilot fighting. "Lowest HP" is the lead's health at the end of the closest win. Seraphine and Nimue have no abilities yet (slice 2), so their step rows only carry Orion's. "retune?" marks a lowest HP more than double step 0's: proposals for the creator, nothing retuned.
+`tools/balance.gd -- --seeds=10` at 29dd9b7. Real health and damage, autopilot fighting. "Lowest HP" is the lead's health at the end of the closest win. Seraphine and Nimue have no abilities yet (slice 2), so their step rows only carry Orion's. "retune?" marks a lowest HP more than double step 0's: proposals for the creator, nothing retuned.
 
 | Level | Lead | Step | Wins | Lowest HP | Mean frames | Flag |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@
 | cinder_vault | nimue | 0 | 10/10 | 69 | 2154 |  |
 | cinder_vault | nimue | 1 | 10/10 | 69 | 1646 |  |
 | cloister_gate | caelen | 0 | 10/10 | 11 | 1596 |  |
-| cloister_gate | caelen | 2 | 10/10 | 41 | 1213 | retune? |
+| cloister_gate | caelen | 2 | 10/10 | 40 | 1140 | retune? |
 | cloister_gate | seraphine | 0 | 9/10 | 13 | 1815 |  |
 | cloister_gate | seraphine | 2 | 10/10 | 45 | 1494 | retune? |
 | cloister_gate | nimue | 0 | 10/10 | 0 | 1483 |  |
@@ -35,14 +35,14 @@
 | oracles_terrace | nimue | 0 | 10/10 | 70 | 2133 |  |
 | oracles_terrace | nimue | 2 | 10/10 | 74 | 1809 |  |
 | masons_span | caelen | 0 | 10/10 | 40 | 1372 |  |
-| masons_span | caelen | 3 | 10/10 | 50 | 1047 |  |
+| masons_span | caelen | 3 | 10/10 | 66 | 1041 |  |
 | masons_span | seraphine | 0 | 10/10 | 48 | 1644 |  |
-| masons_span | seraphine | 3 | 10/10 | 46 | 1290 |  |
+| masons_span | seraphine | 3 | 10/10 | 74 | 1274 |  |
 | masons_span | nimue | 0 | 10/10 | 19 | 1468 |  |
-| masons_span | nimue | 3 | 10/10 | 45 | 1125 | retune? |
+| masons_span | nimue | 3 | 10/10 | 53 | 1225 | retune? |
 | heart | caelen | 0 | 10/10 | 44 | 1997 |  |
-| heart | caelen | 3 | 10/10 | 84 | 1622 |  |
+| heart | caelen | 3 | 10/10 | 84 | 1577 |  |
 | heart | seraphine | 0 | 10/10 | 64 | 2403 |  |
-| heart | seraphine | 3 | 10/10 | 50 | 1945 |  |
+| heart | seraphine | 3 | 10/10 | 68 | 1919 |  |
 | heart | nimue | 0 | 10/10 | 21 | 2209 |  |
-| heart | nimue | 3 | 10/10 | 29 | 1762 |  |
+| heart | nimue | 3 | 10/10 | 45 | 1746 | retune? |
