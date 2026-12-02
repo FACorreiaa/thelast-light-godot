@@ -161,5 +161,149 @@
         "text": "Dodge toward your partner to guard them"
       }
     }
+  ],
+  "seraphine": [
+    {
+      "id": "binding_bolt",
+      "step": 1,
+      "name": "Binding Bolt",
+      "card": "A last bolt ends your chain and slows what it hits.",
+      "button": "attack",
+      "pose": 1,
+      "slot": {
+        "windup": 10,
+        "active": 3,
+        "recovery": 20,
+        "damage": 16.0,
+        "reach": 300.0,
+        "height": 26.0,
+        "yOffset": 44.0,
+        "knockback": 160.0,
+        "lunge": 0.0,
+        "hitstun": 18,
+        "hitStop": 4,
+        "holdsStill": false,
+        "slowFrames": 120,
+        "bothSides": false,
+        "effect": {
+          "case": "strike"
+        }
+      },
+      "hint": {
+        "event": "swing",
+        "field": "id",
+        "index": 1,
+        "text": "Attack again: Binding Bolt"
+      }
+    },
+    {
+      "id": "shelter",
+      "step": 2,
+      "name": "Light Listens: Shelter",
+      "card": "Your heal also shields both of you from the next hit.",
+      "button": "special",
+      "frames": 180,
+      "hint": {
+        "event": "warded",
+        "field": "by",
+        "text": "Your heal also shields from the next hit"
+      }
+    },
+    {
+      "id": "sunburst",
+      "step": 3,
+      "name": "Sunburst",
+      "card": "Attack out of a dodge to blast light all around you.",
+      "button": "attack",
+      "pose": 0,
+      "late": 6,
+      "after": 10,
+      "slot": {
+        "windup": 3,
+        "active": 4,
+        "recovery": 16,
+        "damage": 12.0,
+        "reach": 70.0,
+        "height": 80.0,
+        "yOffset": 4.0,
+        "knockback": 420.0,
+        "lunge": 0.0,
+        "hitstun": 22,
+        "hitStop": 5,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": true,
+        "effect": {
+          "case": "strike"
+        }
+      },
+      "hint": {
+        "event": "dodged",
+        "field": "id",
+        "text": "Attack as a dodge ends: Sunburst"
+      }
+    }
+  ],
+  "nimue": [
+    {
+      "id": "shadowstep",
+      "step": 1,
+      "name": "Shadowstep",
+      "card": "Dodge through an enemy, then strike its back.",
+      "button": "attack",
+      "pose": 2,
+      "window": 40,
+      "ignoresShield": true,
+      "slot": {
+        "windup": 3,
+        "active": 3,
+        "recovery": 14,
+        "damage": 22.0,
+        "reach": 90.0,
+        "height": 30.0,
+        "yOffset": 42.0,
+        "knockback": 200.0,
+        "lunge": 20.0,
+        "hitstun": 24,
+        "hitStop": 6,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": {
+          "case": "strike"
+        }
+      },
+      "hint": {
+        "event": "shadowed",
+        "field": "id",
+        "text": "Attack now: Shadowstep"
+      }
+    },
+    {
+      "id": "flare",
+      "step": 2,
+      "name": "Lantern Trick: Flare",
+      "card": "Your decoy bursts when it is struck or fades.",
+      "button": "special",
+      "reach": 140,
+      "stagger": 60,
+      "hint": {
+        "event": "flared",
+        "field": "by",
+        "text": "Your decoy bursts when struck or when it fades"
+      }
+    },
+    {
+      "id": "switchback",
+      "step": 3,
+      "name": "Switchback",
+      "card": "Special while your decoy stands: swap places with it.",
+      "button": "special",
+      "hint": {
+        "event": "switchReady",
+        "field": "by",
+        "text": "Special while your decoy stands: Switchback"
+      }
+    }
   ]
 }

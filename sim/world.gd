@@ -585,6 +585,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "full_arc" if Progression.has(f, "full_arc") else ""
 		"orion":
 			return "follow_through" if Progression.has(f, "follow_through") else ""
+		"seraphine":
+			return "binding_bolt" if Progression.has(f, "binding_bolt") else ""
 	return ""
 
 
@@ -1401,7 +1403,8 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)
-	if attack.slow_frames > 0 and fighters[t].is_alive():
+	# Port-only: an ability swing's slow (Binding Bolt) leaves a boss its pace; the fight is the boss's.
+	if attack.slow_frames > 0 and fighters[t].is_alive() and not (attacker.slot != "" and target.spec.boss):
 		fighters[t].slow_frames = attack.slow_frames
 		events.append({"case": "slowed", "id": target.id})
 
