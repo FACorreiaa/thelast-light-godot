@@ -42,6 +42,7 @@
       "hint": {
         "event": "commanded",
         "field": "by",
+        "notBoss": true,
         "text": "Marked enemies cannot block"
       }
     },
@@ -140,8 +141,9 @@
         }
       },
       "hint": {
-        "event": "absorbed",
-        "field": "by",
+        "event": "swing",
+        "field": "id",
+        "slot": "counter",
         "text": "Your counter cuts both ways"
       }
     },

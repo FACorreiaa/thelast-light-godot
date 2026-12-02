@@ -1063,7 +1063,8 @@ func _grant_steps() -> Array:
 	var n := int(c.number)
 	if not ends_chapter or n > 3 or earned_step >= n:
 		return []
-	var old := earned_step
+	# A step reached by jumping ahead (the chapter list) was already in play there: only this boss's step is new.
+	var old := maxi(earned_step, n - 1)
 	earned_step = n
 	var out: Array = []
 	var p := Progression.load_default()
@@ -1194,6 +1195,12 @@ func _ability_hint(e: Dictionary) -> void:
 		if h.is_empty() or String(h.event) != String(e.case) or not Progression.has(me, String(a.id)):
 			continue
 		if int(e.get(String(h.field), -1)) != me.id or (h.has("index") and int(e.get("index", -1)) != int(h.index)):
+			continue
+		# A swing's moment is its slot: a kit swing has none, so Orion's counter is not a Follow-Through moment.
+		if String(e.case) == "swing" and String(e.get("slot", "")) != String(h.get("slot", "")):
+			continue
+		var target := world.fighter(int(e.get("target", -1)))
+		if h.get("notBoss", false) and target != null and target.spec.boss:
 			continue
 		var key := "%s.%s" % [me.kind, a.id]
 		if seen.has(key):
