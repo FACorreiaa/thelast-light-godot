@@ -323,6 +323,7 @@ func step(input: InputFrame) -> Array:
 		fighters[i] = f
 
 	_hold_back(snapshot)
+	_shoulder(events)
 	_resolve_commands(events)
 	_resolve_specials(events)
 	_fade_summons(events)
@@ -466,8 +467,13 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.enter(Fighter.St.AIR)
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
+			elif f.attack_buffer > 0 and Progression.has(f, "answering_light"):
+				# Answering Light (Progression): the wall is thrown the way it faces, whatever the stick says.
+				_start_slot(f, "answering_light", InputFrame.neutral(), events)
 			elif f.state_frame >= f.state_duration:
 				f.enter(Fighter.St.IDLE)
+			elif inp.move_x * f.facing > 0.1 and Progression.has(f, "advance") and _can_advance(f):
+				f.vel.x = f.facing * float(Progression.load_default().ability(f.kind, "advance").speed)
 		Fighter.St.FUSE:
 			var sd := f.spec.self_destruct
 			f.vel.x = inp.move_x * f.spec.run_speed * sd.speed_factor
@@ -735,6 +741,8 @@ func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 	f.enter(Fighter.St.DODGE)
 	# Port-only: Shadowstep (Progression) counts only enemies this dodge passes; a dodge cut short forgets.
 	f.passed_id = -1
+	if Progression.has(f, "shoulder"):
+		f.hit_ids = {}
 	if f.step > 0 and f.special_cooldown == 0 and Progression.has(f, "interpose"):
 		f.interpose_for = _interpose_target(f)
 	events.append({"case": "dodged", "id": f.id})
@@ -1544,6 +1552,39 @@ func _hold_back(before: Array[Fighter]) -> void:
 			if (from_x - wall_x(before[i])) * h.facing >= 0.0 and (e.pos.x - line) * h.facing < 0.0:
 				e.pos.x = line if (from_x - line) * h.facing >= 0.0 else from_x
 				e.vel.x = 0.0
+
+
+## Whether a holding `f` may take the next step forward (Advance): not off a ledge, nor onto eclipse ground that is gone
+## or going, nor into an enemy on the wall's line, which it would otherwise push.
+func _can_advance(f: Fighter) -> bool:
+	var edge := f.pos.x + f.facing * (f.spec.width / 2.0 + 6.0)
+	if not has_ground(edge, f.pos.y):
+		return false
+	if level != null and level.eclipse_period > 0 and _eclipse_edge_unsafe(f, edge):
+		return false
+	for e in fighters:
+		var ahead := (e.pos.x - wall_x(f)) * f.facing
+		if e.team != f.team and e.is_alive() and ahead >= 0.0 and ahead < 3.0 and _at_wall_height(f, e):
+			return false
+	return true
+
+
+## Port-only: Shoulder Through (Progression). Whoever a dodge meets in its safe frames is knocked off their feet, once a
+## dodge; bosses and what is rooted or armored are not.
+func _shoulder(events: Array) -> void:
+	for f in fighters:
+		if f.state != Fighter.St.DODGE or not f.is_dodge_invulnerable() or not Progression.has(f, "shoulder"):
+			continue
+		var me := f.hurtbox()
+		var a := Progression.load_default().ability(f.kind, "shoulder")
+		for e in fighters:
+			if e.team == f.team or not e.is_alive() or e.spec.boss or e.spec.rooted or e.spec.armored \
+					or f.hit_ids.has(e.id) or not e.hurtbox().intersects(me):
+				continue
+			f.hit_ids[e.id] = true
+			e.enter(Fighter.St.STAGGERED, int(a.stagger))
+			e.vel.x = f.facing * float(a.push)
+			events.append({"case": "shouldered", "id": f.id, "target": e.id, "at": e.hurtbox().center()})
 
 
 # MARK: Hits

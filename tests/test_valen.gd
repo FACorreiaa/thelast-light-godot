@@ -25,6 +25,10 @@ func _init() -> void:
 	_wall_order()
 	_lure()
 	_orion_behind()
+	_track()
+	_shoulder()
+	_advance()
+	_answering_light()
 	print("valen: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -491,3 +495,177 @@ func _orion_behind() -> void:
 		var inp := Brains.partner(o, foes, allies, t, SeededRandom.new(seed))
 		acted = acted or inp.dodge or inp.special
 	check(acted, "he still answers a swing from behind")
+
+
+func _track() -> void:
+	var p := Progression.load_default()
+	var got: Array = p.abilities("valen").map(func(a: Dictionary) -> Array: return [int(a.step), a.id, a.name, a.card])
+	check(got == [
+		[1, "shoulder", "Shoulder Through", "Dodge into an enemy to knock it off its feet."],
+		[2, "advance", "Hold the Line: Advance", "Walk forward while you hold the line."],
+		[3, "answering_light", "Answering Light", "Attack while holding to throw the wall forward."]], "his track: %s" % [got])
+
+
+## Valen dodges right through a `kind` standing 60 ahead. Returns [shoulders, the enemy, its pos before, world].
+func _dodge_into(step: int, kind: String, spec: Specs.FighterSpec = null, dx := 60.0) -> Array:
+	var w := _arena(step, -200.0)
+	var id := w.spawn(kind, 400.0 + dx, 0.0, -1.0, spec)
+	w.fighter(id).awake = true
+	w.fighter(id).ai_cooldown = 100000
+	var n := 0
+	var longest := 0
+	for i in 16:
+		for e: Dictionary in w.step(InputFrame.make(1.0 if i == 0 else 0.0, false, false, false, i == 0)):
+			if e.case == "shouldered":
+				n += 1
+		if w.fighter(id).state == Fighter.St.STAGGERED:
+			longest = maxi(longest, w.fighter(id).state_duration)
+	return [n, w.fighter(id), longest, w]
+
+
+func _shoulder() -> void:
+	for kind: String in ["forgedSoldier", "ratborn", "solarGuard", "zealot"]:
+		var r := _dodge_into(1, kind)
+		check(r[0] == 1 and r[2] == 40, "%s is knocked off its feet, once, for 40 frames (%d, %d)" % [kind, r[0], r[2]])
+		check((r[1] as Fighter).pos.x > 462.0, "%s is pushed the way he went (%.0f)" % [kind, (r[1] as Fighter).pos.x])
+		var r0 := _dodge_into(0, kind)
+		check(r0[0] == 0 and r0[2] == 0, "%s is not, at step 0" % kind)
+	for kind: String in ["lineWarden", "mason", "heart", "theProtocol"]:
+		var r := _dodge_into(1, kind)
+		check(r[0] == 0 and r[2] == 0, "%s, a boss, shrugs it off" % kind)
+	for field: String in ["armored", "rooted"]:
+		var spec: Specs.FighterSpec = Tuning.load_default().forged_soldier
+		spec.set(field, true)
+		check(_dodge_into(1, "forgedSoldier", spec)[0] == 0, "an %s enemy shrugs it off" % field)
+	# Only the safe frames count: one reached after them is left alone.
+	check(_dodge_into(1, "forgedSoldier", null, 138.0)[0] == 0, "not once the safe frames are over")
+	# Each dodge starts over.
+	var r := _dodge_into(1, "forgedSoldier")
+	var w1: World = r[3]
+	var foe: Fighter = r[1]
+	for i in 60:
+		foe.ai_cooldown = 100000
+		w1.step(InputFrame.neutral())
+	foe.pos.x = w1.controlled().pos.x + 60.0
+	var again := 0
+	for i in 16:
+		again += w1.step(InputFrame.make(1.0 if i == 0 else 0.0, false, false, false, i == 0)).filter(
+			func(e: Dictionary) -> bool: return e.case == "shouldered").size()
+	check(again == 1, "the next dodge knocks it again (%d)" % again)
+	# Two in the way are both knocked.
+	var w := _arena(1, -200.0)
+	for x: float in [440.0, 455.0]:
+		var f := w.fighter(w.spawn("ratborn", x, 0.0, -1.0))
+		f.awake = true
+		f.ai_cooldown = 100000
+	var ids := {}
+	for i in 16:
+		for e: Dictionary in w.step(InputFrame.make(1.0 if i == 0 else 0.0, false, false, false, i == 0)):
+			if e.case == "shouldered":
+				ids[e.target] = int(ids.get(e.target, 0)) + 1
+	check(ids.size() == 2 and ids.values() == [1, 1], "two in the way are knocked once each (%s)" % [ids])
+
+
+## Holds right for `frames` with the stick at `stick`; returns how far he went.
+func _walk(w: World, stick: float, frames := 60) -> float:
+	_hold(w)
+	var x := w.controlled().pos.x
+	for i in frames:
+		w.step(InputFrame.make(stick))
+		check_quiet(w.controlled().state == Fighter.St.HOLD_LINE and w.controlled().facing == 1.0, "he keeps holding, facing front")
+	return w.controlled().pos.x - x
+
+
+func _advance() -> void:
+	check(absf(_walk(_arena(2), 1.0) - 90.0) < 1.0, "with Advance he walks forward at 90")
+	check(_walk(_arena(1), 1.0) == 0.0, "without it he does not move")
+	check(_walk(_arena(2), -1.0) == 0.0, "he never backs up")
+	check(_walk(_arena(2), 0.0) == 0.0, "and stands when the stick is let go")
+	# A ledge.
+	var d: Dictionary = {"name": "Ledge", "width": 2000.0, "start": {"x": 400.0, "y": 0.0}, "platforms": [P1._plat(-200, 450, 0)],
+		"hazards": [], "levers": [], "plates": [], "gates": [], "checkpoints": [], "pickups": [], "enemies": [],
+		"partner": null, "boss": null, "twin": null, "scenes": [], "exitX": 1900.0, "killY": -260.0}
+	var w := World.from_level(Level.from_data(d), "valen", t, 1, -1, {}, {"valen": 2})
+	w.step(InputFrame.neutral())
+	w.controlled().facing = 1.0
+	_walk(w, 1.0, 100)
+	check(w.controlled().on_ground and w.controlled().pos.x <= 450.0, "he stops at a ledge (%.0f)" % w.controlled().pos.x)
+	# Eclipse ground that is about to go.
+	for left: int in [10, 200]:
+		w = World.from_level(P1.bridge(480), "valen", t, 1, -1, {}, {"valen": 2})
+		while not (w.eclipse_swap_in() == left and w.eclipse_solid(w.platforms[1])):
+			w.frame += 1
+		w.step(InputFrame.neutral())
+		w.controlled().pos.x = 570.0
+		w.controlled().facing = 1.0
+		_hold(w)
+		for i in 8:
+			w.step(InputFrame.make(1.0))
+		var gone := w.controlled().pos.x - 570.0
+		check(gone < 6.0 if left == 10 else gone > 10.0, "with %d frames left he %s the bridge (%.1f)" % [left, "does not step onto" if left == 10 else "walks onto", gone])
+	# An enemy on the line: he stops, it is not pushed.
+	w = _arena(2)
+	var id := w.spawn("dummy", 440.0, 0.0, -1.0)
+	_walk(w, 1.0)
+	var at := w.fighter(id).pos.x
+	check(at == 440.0 and World.wall_x(w.controlled()) <= at and World.wall_x(w.controlled()) > at - 4.0,
+		"he stops at an enemy instead of pushing it (wall %.1f, it %.1f)" % [World.wall_x(w.controlled()), at])
+	# One flying over the wall does not stop him.
+	w = _arena(2)
+	w.spawn("sentryCore", 430.0, 300.0, -1.0)
+	w.fighters[-1].awake = false
+	check(absf(_walk(w, 1.0) - 90.0) < 1.0, "one above the wall does not stop him")
+
+
+## He attacks 10 frames into a hold with `kind` at `dx`. Returns [world, its id, events].
+func _answer(step: int, kind: String, dx: float, spec: Specs.FighterSpec = null, stick := 0.0) -> Array:
+	var w := _arena(step, -200.0)
+	var id := w.spawn(kind, 400.0 + dx, 0.0, -1.0 if dx > 0.0 else 1.0, spec)
+	w.fighter(id).ai_cooldown = 100000
+	w.fighter(id).awake = false
+	_hold(w)
+	var ev: Array = []
+	for i in 40:
+		ev.append_array(w.step(InputFrame.make(stick if i == 10 else 0.0, false, false, i == 10)))
+	return [w, id, ev]
+
+
+func _answering_light() -> void:
+	var slot := Progression.load_default().slot("valen", "answering_light")
+	check(slot != null and slot.reach == 200.0 and slot.damage == 24.0 and slot.hitstun == 45 and not slot.both_sides, "the slot's numbers")
+	if slot == null:
+		return
+	var r := _answer(3, "dummy", 180.0)
+	var swings: Array = (r[2] as Array).filter(func(e: Dictionary) -> bool: return e.case == "swing" and e.id == r[0].controlled_id)
+	check(swings.size() == 1 and swings[0].get("slot", "") == "answering_light", "attack while holding throws the wall (%s)" % [swings])
+	var hits: Array = (r[2] as Array).filter(func(e: Dictionary) -> bool: return e.case == "hit" and e.target == r[1])
+	check(hits.size() == 1 and hits[0].damage == 24.0, "and hits for 24 (%s)" % [hits])
+	check(r[0].controlled().state != Fighter.St.HOLD_LINE, "and ends the hold")
+	check(not _has(_answer(3, "dummy", 320.0)[2], "hit"), "not beyond its reach")
+	check(not _has(_answer(3, "dummy", -100.0)[2], "hit"), "nor behind him")
+	var turned := _answer(3, "dummy", 180.0, null, -1.0)
+	check(turned[0].controlled().facing == 1.0 and _has(turned[2], "hit"), "the stick does not turn it")
+	for step in [0, 1, 2]:
+		var low := _answer(step, "dummy", 180.0)
+		check(not _has(low[2], "swing") and low[0].controlled().state == Fighter.St.HOLD_LINE, "at step %d an attack press does nothing" % step)
+	# Shields and armor stop it like any swing.
+	var guard := Tuning.load_default().forged_soldier
+	var sh := _answer(3, "forgedSoldier", 120.0, guard)
+	check(_has(sh[2], "blocked") and not _has(sh[2], "hit"), "a shield stops it")
+	var plated: Specs.FighterSpec = Tuning.load_default().ratborn
+	plated.armored = true
+	var ar := _answer(3, "ratborn", 120.0, plated)
+	check(_has(ar[2], "blocked") and not _has(ar[2], "hit"), "armor stops it")
+	# A ward (a Dogma Frame's) as well.
+	var w := _arena(3, -200.0)
+	var id := w.spawn("ratborn", 520.0, 0.0, -1.0)
+	var frame := w.spawn("dogmaFrame", 700.0, 0.0, -1.0)
+	for k: int in [id, frame]:
+		w.fighter(k).ai_cooldown = 100000
+		w.fighter(k).awake = k == frame
+	check(w.is_warded(id), "(it is warded)")
+	_hold(w)
+	var ev: Array = []
+	for i in 30:
+		ev.append_array(w.step(InputFrame.make(0.0, false, false, i == 5)))
+	check(_has(ev, "blocked") and w.fighter(id).hp == w.fighter(id).spec.max_hp, "a ward stops it")

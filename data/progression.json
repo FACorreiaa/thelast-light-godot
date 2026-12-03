@@ -305,5 +305,66 @@
         "text": "Special while your decoy stands: Switchback"
       }
     }
+  ],
+  "valen": [
+    {
+      "id": "shoulder",
+      "step": 1,
+      "name": "Shoulder Through",
+      "card": "Dodge into an enemy to knock it off its feet.",
+      "button": "dodge",
+      "stagger": 40,
+      "push": 320.0,
+      "hint": {
+        "event": "shouldered",
+        "field": "id",
+        "text": "Dodge into enemies to knock them down"
+      }
+    },
+    {
+      "id": "advance",
+      "step": 2,
+      "name": "Hold the Line: Advance",
+      "card": "Walk forward while you hold the line.",
+      "button": "special",
+      "speed": 90.0,
+      "hint": {
+        "event": "walled",
+        "field": "by",
+        "text": "Walk forward while you hold the line"
+      }
+    },
+    {
+      "id": "answering_light",
+      "step": 3,
+      "name": "Answering Light",
+      "card": "Attack while holding to throw the wall forward.",
+      "button": "attack",
+      "pose": 1,
+      "slot": {
+        "windup": 5,
+        "active": 5,
+        "recovery": 20,
+        "damage": 24.0,
+        "reach": 200.0,
+        "height": 110.0,
+        "yOffset": 0.0,
+        "knockback": 460.0,
+        "lunge": 0.0,
+        "hitstun": 45,
+        "hitStop": 7,
+        "holdsStill": true,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": {
+          "case": "strike"
+        }
+      },
+      "hint": {
+        "event": "heldLine",
+        "field": "id",
+        "text": "Attack now: Answering Light"
+      }
+    }
   ]
 }

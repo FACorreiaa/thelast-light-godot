@@ -351,12 +351,14 @@ func _plate_blocking(id: int, level: Level, world: World, lead_x: float) -> bool
 	return false
 
 
-## Port-only: the plate is down only because the lead, run by the AI, is walking over it: it will come up again.
+## Port-only: the plate is down only because the lead, run by the AI, is walking over it: it will come up again. Only a
+## lead slower than any Swift had (Valen) is caught on it at every hand-over, and the two would trade places for ever.
 func _passing_over(pl: Level.Plate, me: Fighter, world: World) -> bool:
 	for f: Fighter in world.fighters:
-		if f.id != me.id and f.team == "hero" and f.holding and world.plate_under(f) == pl:
-			return false
-	return world.plate_under(me) != pl
+		if f.id != me.id and f.team == "hero" and not f.holding and f.spec.run_speed < World.SLOW_RUN \
+				and world.plate_under(f) == pl:
+			return true
+	return false
 
 
 # Swift `InputFrame(switchHero: world.frame % 20 == 0)`.
