@@ -62,7 +62,7 @@ replaced. The Cities' own brokers and gangs profit from scarcity.
 **Dissent inside:** Mutual-aid networks against criminal monopolies; free-market brokers against those who want
 essentials held in common.
 
-**Story seed:** Jax finds proof a convoy was diverted from a starving district. But the missing cargo was also
+**Story seed:** Xaj finds proof a convoy was diverted from a starving district. But the missing cargo was also
 meant to hold back an approaching threat.
 
 ## Shared clues (PROPOSED, each ambiguous)

@@ -22,7 +22,7 @@ history.
 - Eight heroes with names, titles, factions, roles, quotes and looks from the roster art.
 - Twelve enemies, three bosses and the Eclipse Engine, by faction.
 - An AI tied to the Foundry pursues a terrible salvation and believes it is right.
-- Seraphine keeps her name; Jax's name has a market clash and needs review before release.
+- Seraphine keeps her name; Jax, whose name had a market clash, is now Xaj (DEC-022).
 
 ## Contradictions and gaps
 
@@ -108,7 +108,7 @@ AI's final solution, a world without life.
 ### Also noted
 
 - **The Last Oracle and Seraphine's title "The Oracle"** are deliberately left open (Open Question 9).
-- **Jax** shares a name with a well-known game character. That's a publishing issue for a name review, not a
-  retcon.
+- **Jax** shared a name with a well-known game character. Resolved: he is **Xaj** (DEC-022). A publishing rename,
+  not a retcon; the roster art and older documents still say Jax.
 - **Gameplay vs lore:** the game's Protocol has phases named Judgement, Ascension and Execution, and the Dogma
   Frame projects a protective ward. These are design choices, not lore, until the creator says otherwise.

@@ -1,4 +1,4 @@
-# Jax, The Broker
+# Xaj, The Broker
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@
 
 ## In the games
 
-Not in the first release (plan). **Name under review:** shares a name with a well-known game character; a new name is pending (DRAFT-004).
+Not in the first release (plan). Named **Xaj** by the creator (DEC-022, 2026-12-03); called Jax before that, in the roster art and older documents. Renamed because a League of Legends champion is called Jax.
 
 ## Personality (PROPOSED)
 
@@ -48,4 +48,3 @@ UNKNOWN.
 
 - Who owns his debts?
 - Whose safety would he bargain away?
-- His final name.

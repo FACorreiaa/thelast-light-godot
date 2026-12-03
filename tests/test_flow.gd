@@ -478,7 +478,7 @@ func _progression() -> void:
 
 ## Slice 2: Seraphine's and Nimue's unlocks, hints and effects in the app.
 func _progression2() -> void:
-	var unlocks := {"seraphine": ["Binding Bolt", "Follow-Through"], "nimue": ["Shadowstep", "Follow-Through"]}
+	var unlocks := {"seraphine": ["Binding Bolt", "Follow-Through"], "nimue": ["Slip Behind", "Follow-Through"]}
 	for lead: String in ["seraphine", "nimue"]:
 		var app := await _launch()
 		app.begin(lead)
@@ -503,7 +503,7 @@ func _progression2() -> void:
 	app.scene.seen.clear()
 	app.scene.hud.hint.text = ""
 	app.scene._react(shadowed)
-	check(app.scene.hud.hint.text == "Attack now: Shadowstep", "Nimue's first Shadowstep window shows its hint (%s)" % app.scene.hud.hint.text)
+	check(app.scene.hud.hint.text == "Attack now: Slip Behind", "Nimue's first Slip Behind window shows its hint (%s)" % app.scene.hud.hint.text)
 	app.scene.hud.hint.text = ""
 	app.scene._react(shadowed)
 	check(app.scene.hud.hint.text == "", "and only once")

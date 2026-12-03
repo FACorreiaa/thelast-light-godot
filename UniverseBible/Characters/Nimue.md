@@ -52,11 +52,11 @@ UNKNOWN.
 
 ## Relationships (PROPOSED)
 
-- Jax: secrecy against leverage.
+- Xaj: secrecy against leverage.
 - Orion: now she's smuggling a machine out (cast sheet).
 
 ## Unanswered (UNKNOWN)
 
 - The source of her supernatural-looking powers. Is it magic? (see Systems/Magic.md)
 - Her allegiances.
-- Her history with Jax.
+- Her history with Xaj.

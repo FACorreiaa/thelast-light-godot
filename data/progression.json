@@ -248,7 +248,7 @@
     {
       "id": "shadowstep",
       "step": 1,
-      "name": "Shadowstep",
+      "name": "Slip Behind",
       "card": "Dodge through an enemy, then strike its back.",
       "button": "attack",
       "pose": 2,
@@ -276,7 +276,7 @@
       "hint": {
         "event": "shadowed",
         "field": "id",
-        "text": "Attack now: Shadowstep"
+        "text": "Attack now: Slip Behind"
       }
     },
     {
