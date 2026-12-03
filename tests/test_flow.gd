@@ -512,10 +512,13 @@ func _progression2() -> void:
 	var w: World = app.scene.world
 	me = w.controlled()
 	var at := me.pos.copy()
+	app.scene.unhandled.clear()
 	app.scene._react([{"case": "decoyBurst", "id": me.id, "by": me.id, "at": at, "radius": 140.0},
 		{"case": "switched", "id": me.id, "decoy": me.id, "from": at, "to": at},
 		{"case": "sheltered", "id": me.id}])
-	check(true, "decoyBurst, switched and sheltered draw without error")
+	app.scene._react([{"case": "shadowed", "id": me.id, "target": -1}, {"case": "warded", "id": me.id, "by": me.id},
+		{"case": "switchReady", "by": me.id}])
+	check(app.scene.unhandled.is_empty(), "every slice-2 event draws without error (missing: %s)" % [app.scene.unhandled])
 	app.queue_free()
 	await _frames(2)
 
