@@ -23,6 +23,8 @@ func _init() -> void:
 	_wall()
 	_charge()
 	_wall_order()
+	_lure()
+	_orion_behind()
 	print("valen: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -364,3 +366,128 @@ func _wall_order() -> void:
 	for i in 4:
 		w.step(InputFrame.neutral())
 	check(w.controlled().state == Fighter.St.HOLD_LINE, "and it starts right after")
+
+
+## Which way an enemy of `kind` at `x` heads: toward Valen at 400 or Orion at `orion_x`. Both are on its one side or
+## the other, so the sign tells.
+func _heads_for(kind: String, x: float, orion_x: float, holding: bool, y := 0.0) -> String:
+	var w := _arena()
+	_kind(w, "orion").pos.x = orion_x
+	if holding:
+		w.controlled().enter(Fighter.St.HOLD_LINE, 120)
+	var e := w.fighter(w.spawn(kind, x, y, 1.0))
+	e.awake = true
+	var foes: Array[Fighter] = [w.controlled(), _kind(w, "orion")]
+	var target := Brains._nearest(foes, e)
+	return target.kind
+
+
+func _lure() -> void:
+	for kind: String in ["forgedSoldier", "scrapDrone", "theProtocol", "mason"]:
+		check(_heads_for(kind, 600.0, 640.0, false) == "orion", "%s goes for the nearer Orion" % kind)
+		check(_heads_for(kind, 600.0, 640.0, true) == "valen", "%s turns on a holding Valen" % kind)
+	check(_heads_for("forgedSoldier", 719.0, 740.0, true) == "valen", "up to 320 away")
+	check(_heads_for("forgedSoldier", 722.0, 740.0, true) == "orion", "and no further")
+	check(_heads_for("forgedSoldier", 600.0, 640.0, true, 119.0) == "valen", "up to 120 above")
+	check(_heads_for("forgedSoldier", 600.0, 640.0, true, 122.0) == "orion", "and no higher")
+	# A real fight: the soldier between them walks to Valen while he holds, and back to Orion after.
+	var w := _arena()
+	var id := w.spawn("forgedSoldier", 620.0, 0.0, 1.0)
+	w.fighter(id).awake = true
+	_hold(w)
+	for i in 30:
+		w.fighter(id).ai_cooldown = 1000
+		_kind(w, "orion").pos.x = 720.0
+		w.step(InputFrame.neutral())
+	check(w.fighter(id).pos.x < 615.0, "a soldier walks to him (%.0f)" % w.fighter(id).pos.x)
+	w.controlled().enter(Fighter.St.IDLE)
+	var at := w.fighter(id).pos.x
+	for i in 30:
+		w.fighter(id).ai_cooldown = 1000
+		_kind(w, "orion").pos.x = at + 100.0
+		w.step(InputFrame.neutral())
+	check(w.fighter(id).pos.x > at, "and back to the nearer Orion when it ends")
+	# A swing already started is not turned.
+	w = _arena()
+	id = w.spawn("forgedSoldier", 620.0, 0.0, 1.0)
+	w.fighter(id).awake = true
+	w.fighter(id).enter_attack(0)
+	_hold(w)
+	for i in 5:
+		w.step(InputFrame.neutral())
+	check(w.fighter(id).facing == 1.0 and w.fighter(id).state == Fighter.St.ATTACK, "a swing already started is not turned")
+	# A lob lands under him, not under the nearer Orion.
+	for holding: bool in [false, true]:
+		w = _arena()
+		_kind(w, "orion").pos.x = 600.0
+		if holding:
+			w.controlled().enter(Fighter.St.HOLD_LINE, 120)
+		var g := w.fighter(w.spawn("lanternGunner", 680.0, 0.0, -1.0))
+		w._lobbed(g.spec.attacks[0].effect["_0"], g, [])
+		var x := w.strikes[0].box.center().x
+		check(x == (400.0 if holding else 600.0), "a lob lands under %s (%.0f)" % ["Valen while he holds" if holding else "the nearer hero", x])
+
+
+## An AI Orion falls in behind a holding Valen.
+func _orion_behind() -> void:
+	for side: float in [1.0, -1.0]:
+		var s := "facing %s" % ("right" if side > 0.0 else "left")
+		var w := _arena(3, 60.0 * side)
+		var id := w.spawn("forgedSoldier", 400.0 + 160.0 * side, 0.0, -side)
+		w.fighter(id).awake = true
+		_hold(w, side)
+		for i in 60:
+			w.fighter(id).ai_cooldown = 1000
+			w.step(InputFrame.neutral())
+		var o := _kind(w, "orion")
+		check(absf(o.pos.x - (400.0 - 60.0 * side)) <= 12.0, "%s: Orion steps about 60 behind him (%.0f)" % [s, o.pos.x])
+		check(o.facing == side, "%s: and faces the same way" % s)
+		# The soldier's swings come while they wait: he stays, and nobody is hurt.
+		var events: Array = []
+		for i in 40:
+			if i == 5:
+				w.fighter(id).pos.x = 400.0 + 70.0 * side
+				w.fighter(id).facing = -side
+				w.fighter(id).enter_attack(0)
+			events.append_array(w.step(InputFrame.neutral()))
+		check(_has(events, "walled") and not _has(events, "dodged") and not _has(events, "guarded") and not _has(events, "hit"),
+			"%s: and neither dodges, Interposes nor is hurt" % s)
+		w.controlled().enter(Fighter.St.IDLE)
+		_kind(w, "orion").ai_cooldown = 0
+		var swung := false
+		for i in 200:
+			for e: Dictionary in w.step(InputFrame.neutral()):
+				swung = swung or (e.case == "swing" and e.id == _kind(w, "orion").id)
+		check(swung, "%s: he fights again when the hold ends" % s)
+	# He finishes a swing already started.
+	var w2 := _arena(0, 60.0)
+	_hold(w2)
+	_kind(w2, "orion").enter_attack(0)
+	w2.step(InputFrame.neutral())
+	check(_kind(w2, "orion").state == Fighter.St.ATTACK, "he finishes the swing he had started")
+	# Out of reach, on another floor, or with Valen down, he does as he always did.
+	for c: Array in [["too far", -330.0, 0.0, true], ["on another floor", 60.0, 200.0, true], ["with Valen dead", 60.0, 0.0, false]]:
+		var here := Fighter.make(90, "orion", "hero", t.orion, Vec2.new(400.0 + c[1], c[2]), 1.0)
+		var v := Fighter.make(91, "valen", "hero", t.valen, Vec2.new(400.0, 0.0), 1.0)
+		v.enter(Fighter.St.HOLD_LINE, 120)
+		var foe := Fighter.make(92, "dummy", "enemy", t.dummy, Vec2.new(400.0 + c[1] - 86.0 if c[1] < 0.0 else 400.0 + c[1] + 130.0, c[2]), -1.0)
+		var foes: Array[Fighter] = [foe]
+		var allies: Array[Fighter] = [here]
+		if c[3]:
+			allies.append(v)
+		var inp := Brains.partner(here, foes, allies, t, SeededRandom.new(1))
+		check(inp.move_x * (foe.pos.x - here.pos.x) > 0.0, "%s, he goes for the enemy" % c[0])
+	# A threat from behind is still his to dodge or guard.
+	var acted := false
+	for seed in 30:
+		var o := Fighter.make(90, "orion", "hero", t.orion, Vec2.new(340.0, 0.0), 1.0)
+		var v := Fighter.make(91, "valen", "hero", t.valen, Vec2.new(400.0, 0.0), 1.0)
+		v.enter(Fighter.St.HOLD_LINE, 120)
+		var foe := Fighter.make(92, "forgedSoldier", "enemy", t.forged_soldier, Vec2.new(270.0, 0.0), 1.0)
+		foe.enter_attack(0)
+		foe.state_frame = foe.current_attack().windup - 3
+		var foes: Array[Fighter] = [foe]
+		var allies: Array[Fighter] = [o, v]
+		var inp := Brains.partner(o, foes, allies, t, SeededRandom.new(seed))
+		acted = acted or inp.dodge or inp.special
+	check(acted, "he still answers a swing from behind")

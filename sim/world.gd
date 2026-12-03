@@ -1282,6 +1282,10 @@ func _lobbed(lob: Dictionary, me: Fighter, events: Array) -> void:
 		if f.team != me.team and f.is_alive() and f.awake:
 			if target == null or absf(f.pos.x - me.pos.x) < absf(target.pos.x - me.pos.x):
 				target = f
+	# Port-only: a thrower close enough is drawn by the hero holding the line (Valen).
+	var holder := Brains.holding_near(fighters, me)
+	if holder != null and holder.awake:
+		target = holder
 	var reach := float(lob["range"])
 	var x := me.pos.x + me.facing * reach
 	var y := me.pos.y
@@ -2125,7 +2129,11 @@ func eclipse_blocks(f: Fighter, dir: float) -> bool:
 	var cross := (b.max_x - b.min_x + f.spec.width + Sw.max_d(nearest_ahead, 0.0)) / Sw.max_d(f.spec.run_speed, 1.0)
 	# Up a step or down a drop, the time in the air.
 	var climb := ECLIPSE_JUMP_FRAMES if absf(b.max_y - f.pos.y) > 40.0 else 0.0
-	return float(eclipse_swap_in()) < cross * Tuning.FRAMES_PER_SECOND + climb + ECLIPSE_MARGIN
+	return float(eclipse_swap_in()) < cross * Tuning.FRAMES_PER_SECOND + climb + _eclipse_slack(f)
+
+
+static func _eclipse_slack(f: Fighter) -> float:
+	return ECLIPSE_MARGIN if f.spec.run_speed >= SLOW_RUN else ECLIPSE_SLOW_MARGIN
 
 
 ## Port-only: true when `x`, just past `f`'s front, lies over eclipse ground that `f` is not already standing on
@@ -2167,6 +2175,10 @@ const ECLIPSE_DROP := 200.0
 ## Frames of slack eclipse_blocks wants before a swap: enough to cross and, if a swing starts on the way, for
 ## eclipse_escape (which allows 12 frames less) to still get clear.
 const ECLIPSE_MARGIN := 48.0
+## A hero slower than SLOW_RUN (Valen) needs longer to cross, so he gets by with less slack: with the full margin he
+## would wait for ever at a step the others take.
+const SLOW_RUN := 255.0
+const ECLIPSE_SLOW_MARGIN := 40.0
 ## Port-only: how far above or below its partner Interpose (Progression) still reaches them.
 const INTERPOSE_HEIGHT := 40.0
 ## The highest step up eclipse_blocks treats as something to jump onto; anything taller is a wall.
@@ -2213,7 +2225,7 @@ func eclipse_escape(f: Fighter, extra := 0.0) -> float:
 		if left_ok != right_ok:
 			dir = -1.0 if left_ok else 1.0
 		var frames := (to_left if dir < 0.0 else to_right) / Sw.max_d(f.spec.run_speed, 1.0) * Tuning.FRAMES_PER_SECOND
-		if left < frames + ECLIPSE_MARGIN - 12.0 + extra:
+		if left < frames + _eclipse_slack(f) - 12.0 + extra:
 			return dir
 	return 0.0
 

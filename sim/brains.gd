@@ -12,6 +12,8 @@ extends RefCounted
 const FACING_NUDGE := 0.02
 ## How far away a decoy still draws an enemy.
 const DECOY_LURE := 600.0
+## Port-only: how far behind a holding Valen his partner stands.
+const HOLD_BEHIND := 60.0
 
 # Attack indices, as the Swift `static let`s.
 const ACOLYTE_MEND := 0
@@ -152,6 +154,16 @@ static func _closest(list: Array[Fighter], me: Fighter) -> Fighter:
 	return best
 
 
+## Port-only: the hero holding the line (Valen) close enough to draw `me`, or null.
+static func holding_near(heroes: Array[Fighter], me: Fighter) -> Fighter:
+	for f: Fighter in heroes:
+		if f.state == Fighter.St.HOLD_LINE and f.team != me.team and f.is_alive() \
+				and absf(f.pos.x - me.pos.x) <= float(f.spec.special["lure"]) \
+				and absf(f.pos.y - me.pos.y) <= float(f.spec.special["lureHeight"]):
+			return f
+	return null
+
+
 static func _nearest(foes: Array[Fighter], me: Fighter) -> Fighter:
 	# A decoy in sight is too tempting to ignore.
 	var decoys: Array[Fighter] = []
@@ -161,6 +173,9 @@ static func _nearest(foes: Array[Fighter], me: Fighter) -> Fighter:
 	var decoy := _closest(decoys, me)
 	if decoy != null:
 		return decoy
+	var holder := holding_near(foes, me)
+	if holder != null:
+		return holder
 	return _closest(foes, me)
 
 
@@ -986,6 +1001,14 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 			break
 	var special_case: String = me.spec.special.get("case", "")
 
+	# Port-only: the leader holds the line (Valen) close by. What is beyond the wall is the wall's business; anything
+	# else is still a threat to answer.
+	var behind := leader != null and leader.state == Fighter.St.HOLD_LINE \
+		and absf(leader.pos.x - me.pos.x) <= float(leader.spec.special["lure"]) \
+		and absf(leader.pos.y - me.pos.y) <= float(leader.spec.special["lureHeight"])
+	if behind:
+		foes = foes.filter(func(f: Fighter) -> bool: return (f.pos.x - World.wall_x(leader)) * leader.facing < 0.0)
+
 	# Port-only: Interpose (Progression). A swing about to land on the lead: dodge to their side and guard. Decided
 	# before any random draw, so below step 3 the brain is unchanged.
 	if me.step >= 3 and special_case == "adapt" and leader != null and Progression.has(me, "interpose") \
@@ -1041,6 +1064,12 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 				return InputFrame.make(-away if shield else away, false, false, false, true)
 	if not threatened:
 		me.ai_aux = 0
+	if behind:
+		# Step in behind the wall and stay there, facing the way it faces.
+		var spot := leader.pos.x - leader.facing * HOLD_BEHIND - me.pos.x
+		if absf(spot) <= 10.0:
+			return _mv(leader.facing * FACING_NUDGE)
+		return _mv(Sw.max_d(-1.0, Sw.min_d(1.0, spot / 20.0)))
 
 	# Under AI, Seraphine heals when either of them is badly hurt.
 	if special_case == "heal" and me.special_cooldown == 0 and me.is_actionable():
