@@ -1,7 +1,7 @@
 # Valen, the Paladin: how he plays (design)
 
-Status: for the creator's approval (2026-12-03). Ability names and card text are PROPOSED (DRAFT-016). Every number
-is a starting value until measured.
+Status: **approved by the creator, 2026-12-03** (DEC-025), with the ability names and card text. Every number is a
+starting value until measured.
 
 ## Intent
 
@@ -114,7 +114,7 @@ eruptions and prophecy aim at every hero and do not change. It does not turn a s
 Answering Light (step 3); being regrouped or falling. The bot and the AI never start a hold on ground the eclipse is
 about to take.
 
-## His track (PROPOSED, DRAFT-016)
+## His track (approved, DEC-025)
 
 The shape every hero has: a new move, a special upgrade, a signature move. No stat bumps.
 
@@ -143,8 +143,7 @@ Code-drawn like the others: heavy plates, a cloak, a long sword, in the Dawnfait
 pane of warm light at his front edge that flashes where it is hit, and it must not look like Orion's guard or
 Seraphine's Shelter ring. The creator judges the pixels.
 
-**Canon:** WC-029 says the Light Seraphine calls on protects. That Valen can call on it as well is gameplay, not canon,
-until the creator says otherwise.
+**Canon:** Valen can call on the Light, as Seraphine does (WC-030), and it protects (WC-029).
 
 ## Reaching him before the story exists
 

@@ -13,6 +13,10 @@ A second Dawnfaith lead beside Seraphine, with Orion as his partner (DEC-024, 20
 the first release"). Not in the game yet. His moves are gameplay, not canon:
 `docs/superpowers/specs/2026-12-03-valen-kit-design.md`.
 
+## Decided (WORKING)
+
+- He can call on the Light, as Seraphine does (WC-030, DEC-025).
+
 ## Personality (PROPOSED)
 
 Gentle with everyone except machines. *(cast sheet)*
