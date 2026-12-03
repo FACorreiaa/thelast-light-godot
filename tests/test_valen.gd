@@ -29,6 +29,9 @@ func _init() -> void:
 	_shoulder()
 	_advance()
 	_answering_light()
+	_wants()
+	_holding_bot()
+	_ai_valen()
 	print("valen: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -669,3 +672,126 @@ func _answering_light() -> void:
 	for i in 30:
 		ev.append_array(w.step(InputFrame.make(0.0, false, false, i == 5)))
 	check(_has(ev, "blocked") and w.fighter(id).hp == w.fighter(id).spec.max_hp, "a ward stops it")
+
+
+## A soldier at `x` whose swing lands in `lands_in` frames.
+func _swinging(w: World, x: float, facing: float, lands_in := 8) -> Fighter:
+	var s := w.fighter(w.spawn("forgedSoldier", x, 0.0, facing))
+	s.awake = true
+	s.ai_cooldown = 100000
+	s.enter_attack(0)
+	s.state_frame = s.current_attack().windup - lands_in
+	return s
+
+
+func _idle(w: World, x: float) -> Fighter:
+	var s := w.fighter(w.spawn("ratborn", x, 0.0, 1.0 if x < 400.0 else -1.0))
+	s.awake = true
+	s.ai_cooldown = 100000
+	return s
+
+
+func _wants() -> void:
+	for side: float in [1.0, -1.0]:
+		var s := "right" if side > 0.0 else "left"
+		# Whichever way he faces: the hold starts the way the stick points.
+		for facing: float in [1.0, -1.0]:
+			var w := _arena(0, -80.0 * side)
+			w.controlled().facing = facing
+			_swinging(w, 400.0 + 80.0 * side, -side)
+			check(w.hold_wanted(w.controlled()) == side, "he wants to hold %s against a swing from there" % s)
+		var w2 := _arena(0, -80.0 * side)
+		check(w2.hold_wanted(w2.controlled()) == 0.0, "%s: not with nobody there" % s)
+		_idle(w2, 400.0 + 90.0 * side)
+		check(w2.hold_wanted(w2.controlled()) == 0.0, "%s: not for one idle enemy" % s)
+		_idle(w2, 400.0 + 130.0 * side)
+		check(w2.hold_wanted(w2.controlled()) == side, "%s: but for two close in front" % s)
+		_idle(w2, 400.0 - 70.0 * side)
+		check(w2.hold_wanted(w2.controlled()) == 0.0, "%s: not with one close behind as well" % s)
+		var far := _arena(0, -80.0 * side)
+		_swinging(far, 400.0 + 300.0 * side, -side)
+		check(far.hold_wanted(far.controlled()) == 0.0, "%s: not for a swing that cannot reach" % s)
+		var early := _arena(0, -80.0 * side)
+		_swinging(early, 400.0 + 80.0 * side, -side, 24)
+		check(early.hold_wanted(early.controlled()) == 0.0, "%s: not long before it lands" % s)
+		var out := _arena(0, 140.0 * side)
+		_swinging(out, 400.0 + 220.0 * side, -side)
+		check(out.hold_wanted(out.controlled()) == 0.0, "%s: not for Orion in front of him" % s)
+	var w := _arena()
+	_swinging(w, 480.0, -1.0)
+	w.controlled().special_cooldown = 5
+	check(w.hold_wanted(w.controlled()) == 0.0, "not on cooldown")
+	w.controlled().special_cooldown = 0
+	w.controlled().on_ground = false
+	check(w.hold_wanted(w.controlled()) == 0.0, "nor in the air")
+	w.controlled().on_ground = true
+	w.strikes.append(Strike.make(Box.new(360.0, -4.0, 440.0, 90.0), 30, 10, 5.0))
+	check(w.hold_wanted(w.controlled()) == 0.0, "nor under a strike already marked")
+	check(_kind(w, "orion") != null and w.hold_wanted(_kind(w, "orion")) == 0.0, "nor anyone else")
+	for left: int in [60, 230]:
+		w = World.from_level(P1.bridge(480), "valen", t, 1)
+		while not (w.eclipse_swap_in() == left and w.eclipse_solid(w.platforms[1])):
+			w.frame += 1
+		w.step(InputFrame.neutral())
+		w.controlled().pos.x = 750.0
+		_swinging(w, 830.0, -1.0)
+		check((w.hold_wanted(w.controlled()) == 0.0) == (left == 60), "on eclipse ground with %d frames left: %s" % [left, w.hold_wanted(w.controlled())])
+
+
+func _holding_bot() -> void:
+	# The autopilot starts it, the right way round.
+	var w := _arena()
+	w.controlled().facing = -1.0
+	_swinging(w, 480.0, -1.0)
+	var pilot := Autopilot.new(true)
+	var ev: Array = []
+	for i in 12:
+		ev.append_array(w.step(pilot.input_for(w)))
+	check(_has(ev, "heldLine") and _has(ev, "walled") and w.controlled().facing == 1.0, "the autopilot holds toward the swing, and it is stopped")
+	# And dodges out from under a strike, and from a swing behind him; not from one in front.
+	w = _arena()
+	_hold(w)
+	w.strikes.append(Strike.make(Box.new(350.0, -4.0, 450.0, 90.0), 12, 10, 5.0))
+	check(w.holding_input(w.controlled()).dodge, "he dodges out from under a strike about to land")
+	w = _arena()
+	_hold(w)
+	w.strikes.append(Strike.make(Box.new(350.0, -4.0, 450.0, 90.0), 50, 10, 5.0))
+	check(not w.holding_input(w.controlled()).dodge, "but not long before")
+	w = _arena()
+	_hold(w)
+	_swinging(w, 330.0, 1.0, 5)
+	check(w.holding_input(w.controlled()).dodge, "he dodges a swing from behind")
+	w = _arena()
+	_hold(w)
+	_swinging(w, 480.0, -1.0, 5)
+	check(not w.holding_input(w.controlled()).dodge, "and leaves one in front to the wall")
+	# Answering Light: two in reach, or a boss; only with the step.
+	for c: Array in [[3, ["ratborn", "ratborn"], true], [3, ["ratborn"], false], [3, ["lineWarden"], true], [2, ["ratborn", "ratborn"], false]]:
+		w = _arena(c[0])
+		_hold(w)
+		var x := 480.0
+		for k: String in c[1]:
+			var e := w.fighter(w.spawn(k, x, 0.0, 1.0))
+			e.awake = true
+			e.ai_cooldown = 100000
+			x += 60.0
+		w.controlled().state_frame = 60
+		check(w.holding_input(w.controlled()).attack == c[2], "step %d, %s: throws the wall %s" % c)
+	# Advance: forward while nobody is near.
+	w = _arena(2)
+	_hold(w)
+	check(w.holding_input(w.controlled()).move_x == 1.0, "with Advance he walks on")
+
+
+## The player has switched to Orion: the AI holds by the same rule, at step 0 too.
+func _ai_valen() -> void:
+	for step in [0, 3]:
+		var w := _arena(step, -80.0)
+		var v := w.controlled_id
+		w.control(_kind(w, "orion").id)
+		_swinging(w, 480.0, -1.0)
+		var ev: Array = []
+		for i in 30:
+			ev.append_array(w.step(InputFrame.neutral()))
+		check(_has(ev, "heldLine") and _has(ev, "walled"), "step %d: an AI-run Valen holds against the swing" % step)
+		check(not ev.any(func(e: Dictionary) -> bool: return e.case == "dodged" and e.id == v), "step %d: and does not dodge out of it" % step)

@@ -310,6 +310,13 @@ func step(input: InputFrame) -> Array:
 			# eclipse stripping still applies.
 			if f.team == "hero" and f.step > 0 and (shelter_wanted(f) or switchback_wanted(f)):
 				inp.special = true
+			# Valen under AI: when to hold, and what to do while holding. Step 0 included: the hold is his from the start.
+			if f.state == Fighter.St.HOLD_LINE:
+				inp = holding_input(f)
+			elif f.spec.special.get("case", "") == "hold":
+				var toward := hold_wanted(f)
+				if toward != 0.0:
+					inp = InputFrame.make(toward * Brains.FACING_NUDGE, false, false, false, false, true)
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -1552,6 +1559,81 @@ func _hold_back(before: Array[Fighter]) -> void:
 			if (from_x - wall_x(before[i])) * h.facing >= 0.0 and (e.pos.x - line) * h.facing < 0.0:
 				e.pos.x = line if (from_x - line) * h.facing >= 0.0 else from_x
 				e.vel.x = 0.0
+
+
+## Whether `e`'s swing is `frames` or less from landing and would reach `g`.
+static func _about_to_hit(e: Fighter, g: Fighter, frames: int) -> bool:
+	var a := e.current_attack()
+	if a == null or not a.is_strike() or e.attack_phase() != Fighter.Phase.WINDUP or a.windup - e.state_frame > frames:
+		return false
+	var dx := g.pos.x - e.pos.x
+	return (a.both_sides or dx * e.facing >= 0.0) \
+		and absf(dx) <= (e.spec.width + g.spec.width) / 2.0 + a.reach + a.lunge * float(a.windup + a.active) / Tuning.FRAMES_PER_SECOND \
+		and g.pos.y < e.pos.y + a.y_offset + a.height and g.pos.y + g.spec.height > e.pos.y + a.y_offset
+
+
+## Bots: the way `f` should hold the line now (-1 or 1), or 0 for not now. For a swing about to land on him, or on a hero
+## who would be behind the wall, or for two enemies close on one side; never with an enemy at his back, under a marked
+## strike, or on ground that would go first.
+func hold_wanted(f: Fighter) -> float:
+	if f.spec.special.get("case", "") != "hold" or f.special_cooldown != 0 or not f.is_actionable() or not f.on_ground:
+		return 0.0
+	if eclipse_clear(f) != 0.0 or eclipse_escape(f, float(f.spec.special["frames"])) != 0.0:
+		return 0.0
+	for s in strikes:
+		if not s.is_done() and s.box.min_x < f.pos.x + f.spec.width / 2.0 and s.box.max_x > f.pos.x - f.spec.width / 2.0:
+			return 0.0
+	for dir: float in [f.facing, -f.facing]:
+		var near := 0
+		var at_back := false
+		var coming := false
+		for e in fighters:
+			if e.team == f.team or not e.is_alive() or not e.awake or absf(e.pos.y - f.pos.y) > float(f.spec.special["lureHeight"]):
+				continue
+			var ahead := (e.pos.x - f.pos.x) * dir
+			if ahead < f.spec.width / 2.0:
+				at_back = at_back or ahead > -HOLD_BACK
+				continue
+			if ahead <= HOLD_CROWD:
+				near += 1
+			for g in fighters:
+				if g.team == f.team and g.is_alive() and g.awake and (g.id == f.id or (g.pos.x - f.pos.x) * dir < 0.0) \
+						and _about_to_hit(e, g, HOLD_LEAD):
+					coming = true
+		if not at_back and (coming or near >= 2):
+			return dir
+	return 0.0
+
+
+const HOLD_BACK := 110.0
+const HOLD_CROWD := 160.0
+const HOLD_LEAD := 12
+
+
+## Bots: what `f` does while holding. Out from under a strike, or from a swing at his back; the wall thrown at a boss or
+## two enemies in reach, late in the hold; otherwise forward, while nobody is near (Advance).
+func holding_input(f: Fighter) -> InputFrame:
+	var half := f.spec.width / 2.0
+	for s in strikes:
+		if not s.is_done() and s.warning - s.age <= HOLD_LEAD and s.box.min_x < f.pos.x + half and s.box.max_x > f.pos.x - half:
+			return InputFrame.make(1.0 if f.pos.x >= s.box.center().x else -1.0, false, false, false, true)
+	var slot := Progression.load_default().slot(f.kind, "answering_light") if Progression.has(f, "answering_light") else null
+	var in_reach := 0
+	var near := false
+	for e in fighters:
+		if e.team == f.team or not e.is_alive() or not e.awake:
+			continue
+		var ahead := (e.pos.x - wall_x(f)) * f.facing
+		if ahead < 0.0:
+			if _about_to_hit(e, f, 6):
+				return InputFrame.make(f.facing, false, false, false, true)
+			continue
+		near = near or ahead < HOLD_CROWD
+		if slot != null and ahead <= slot.reach and _at_wall_height(f, e):
+			in_reach += 2 if e.spec.boss else 1
+	if in_reach >= 2 and f.state_frame >= f.state_duration / 2:
+		return InputFrame.make(0.0, false, false, true)
+	return InputFrame.make(0.0 if near or not Progression.has(f, "advance") else f.facing)
 
 
 ## Whether a holding `f` may take the next step forward (Advance): not off a ledge, nor onto eclipse ground that is gone

@@ -69,6 +69,9 @@ func _input_for(world: World) -> InputFrame:
 	if _jump_held > 0:
 		_jump_held -= 1
 
+	# Port-only: Valen, holding the line.
+	if me.state == Fighter.St.HOLD_LINE:
+		return world.holding_input(me)
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
@@ -556,6 +559,9 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"hold":
+			var toward := world.hold_wanted(me)
+			return InputFrame.make(toward * 0.02, false, false, false, false, true) if toward != 0.0 else null
 		"command":
 			# Port-only: with Break Guard (Progression), mark a shielded enemy in front so its shield stops counting.
 			if me.step <= 0 or not Progression.has(me, "break_guard"):
