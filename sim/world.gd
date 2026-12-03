@@ -228,6 +228,9 @@ func step(input: InputFrame) -> Array:
 		_latch(fighters[ci], input)
 	if hit_stop > 0:
 		hit_stop -= 1
+		# Port-only: a press during hit-stop is still fresh for Sunburst (Progression) on the next simulated frame.
+		if ci >= 0 and input.attack and fighters[ci].step > 0 and Progression.has(fighters[ci], "sunburst"):
+			fighters[ci].stop_press = true
 		return []
 
 	var events: Array = []
@@ -303,6 +306,10 @@ func step(input: InputFrame) -> Array:
 				if s.team == f.team and s.is_alive() and not s.spec.is_decoy:
 					allies.append(s)
 			inp = Brains.think(f.spec.brain, f, foes, allies, tuning, rng)
+			# Port-only (Progression): the room-wide calls the partner brain cannot make, before _navigate so its
+			# eclipse stripping still applies.
+			if f.team == "hero" and f.step > 0 and (shelter_wanted(f) or switchback_wanted(f)):
+				inp.special = true
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -407,6 +414,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 	var explodes := false
 	f.state_frame += 1
 	f.since_hit += 1
+	# Port-only: a fresh press this frame, or one made during the hit-stop just ended (Sunburst, Progression).
+	var press := inp.attack or f.stop_press
+	f.stop_press = false
 	if f.dodge_cooldown > 0:
 		f.dodge_cooldown -= 1
 	if f.invulnerable > 0:
@@ -420,6 +430,15 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
+	# Port-only: the slice-2 ability clocks (Progression).
+	if f.shelter_frames > 0:
+		f.shelter_frames -= 1
+	if f.sunburst_frames > 0:
+		f.sunburst_frames -= 1
+	if f.backstab_frames > 0:
+		f.backstab_frames -= 1
+		if f.backstab_frames == 0:
+			f.backstab_for = -1
 
 	match f.state:
 		Fighter.St.DEAD:
@@ -449,7 +468,16 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 		Fighter.St.DODGE:
 			var d := f.spec.dodge
 			f.vel.x = f.facing * d.speed
-			if f.interpose_for >= 0 and not _interpose_ahead(f):
+			# Port-only: Shadowstep (Progression) remembers the first enemy this dodge passes through.
+			if f.step > 0 and f.passed_id < 0 and Progression.has(f, "shadowstep"):
+				f.passed_id = _overlapping_foe(f)
+			if f.step > 0 and press and Progression.has(f, "sunburst") \
+					and f.state_frame >= d.duration - int(Progression.load_default().ability(f.kind, "sunburst").late):
+				# Port-only: Sunburst (Progression). A fresh press late in the dodge bursts out of it.
+				f.dodge_cooldown = d.cooldown
+				f.vel.x = 0.0
+				_start_slot(f, "sunburst", inp, events)
+			elif f.interpose_for >= 0 and not _interpose_ahead(f):
 				# Port-only: Interpose (Progression) stops at the partner's side, however close it started; refused
 				# there, it runs on as a whole plain dodge.
 				if _interpose_refused(f):
@@ -499,7 +527,12 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			# Momentum is for the hand on the stick. Brains steer in small corrections and get exact speed.
 			var change: float = rate / Tuning.FRAMES_PER_SECOND if f.id == controlled_id else INF
 			f.vel.x += Sw.max_d(-change, Sw.min_d(change, target - f.vel.x))
-			if f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
+			if f.step > 0 and f.special_buffer > 0 and Progression.has(f, "switchback") and standing_decoy(f) >= 0:
+				# Port-only: Switchback (Progression). Special while her decoy stands swaps them, cooldown or not;
+				# the world does it with the decoys.
+				f.special_buffer = 0
+				f.wants_switch = true
+			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
 				match String(sp["case"]):
@@ -519,6 +552,15 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
 				f.riposte_frames = 0
 				_start_slot(f, "riposte", inp, events)
+			elif press and f.sunburst_frames > 0:
+				f.sunburst_frames = 0
+				_start_slot(f, "sunburst", inp, events)
+			elif f.attack_buffer > 0 and f.backstab_frames > 0 and _backstab_ready(f):
+				var foe := fighter(f.backstab_for)
+				f.backstab_frames = 0
+				f.backstab_for = -1
+				_start_slot(f, "shadowstep", inp, events)
+				f.facing = 1.0 if foe.pos.x >= f.pos.x else -1.0
 			elif f.attack_buffer > 0 and not f.spec.attacks.is_empty():
 				var idx := mini(f.next_attack, f.spec.attacks.size() - 1) if f.spec.boss or f.spec.chooses_attacks else 0
 				_start_attack(f, idx, inp, events)
@@ -585,6 +627,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "full_arc" if Progression.has(f, "full_arc") else ""
 		"orion":
 			return "follow_through" if Progression.has(f, "follow_through") else ""
+		"seraphine":
+			return "binding_bolt" if Progression.has(f, "binding_bolt") else ""
 	return ""
 
 
@@ -600,11 +644,80 @@ func _next_link(f: Fighter) -> Specs.AttackSpec:
 	return Progression.load_default().slot(f.kind, fin) if fin != "" else null
 
 
+## Port-only (Progression): on eclipse ground, whether an attack pressed now would start a next link (a chain's,
+## or an ability window's) that outlasts the ground under `f`.
+func link_outlasts_ground(f: Fighter) -> bool:
+	if level == null or level.eclipse_period <= 0 or f.step <= 0 or not f.on_ground:
+		return false
+	var next := _next_link(f) if f.state == Fighter.St.ATTACK else window_slot(f)
+	var rest := f.current_attack().total() - f.state_frame if f.state == Fighter.St.ATTACK else 0
+	return next != null and eclipse_escape(f, float(rest + next.total())) != 0.0
+
+
+## Port-only: the slot a fresh attack press would start out of an ability window (Sunburst, Shadowstep), or null.
+func window_slot(f: Fighter) -> Specs.AttackSpec:
+	if f.step <= 0:
+		return null
+	# Read before the step, whose clocks run first: a window with one frame left is gone when the press is read.
+	if f.backstab_frames > 1:
+		return Progression.load_default().slot(f.kind, "shadowstep")
+	if Brains.sunburst_open(f):
+		return Progression.load_default().slot(f.kind, "sunburst")
+	return null
+
+
+## Port-only (Progression, bots): Shelter is worth casting now. The heal is ready and a hero it would reach, not yet
+## warded, has an enemy strike about to land on them.
+func shelter_wanted(f: Fighter) -> bool:
+	if f.step <= 0 or not Progression.has(f, "shelter") or f.special_cooldown != 0 or not f.is_actionable():
+		return false
+	var reach := float(f.spec.special["range"])
+	for g in fighters:
+		if g.team != f.team or not g.is_alive() or not g.awake or g.spec.is_decoy or g.shelter_frames > 0 \
+				or absf(g.pos.x - f.pos.x) > reach or absf(g.pos.y - f.pos.y) > 220.0:
+			continue
+		for e in fighters:
+			var a := e.current_attack()
+			if e.team == f.team or not e.is_alive() or not e.awake or a == null or not a.is_strike() \
+					or e.attack_phase() != Fighter.Phase.WINDUP:
+				continue
+			if a.windup - e.state_frame <= 12 \
+					and absf(e.pos.x - g.pos.x) <= g.spec.width / 2.0 + e.spec.width / 2.0 + a.reach + 40.0:
+				return true
+	return false
+
+
+## Port-only (Progression, bots): Switchback is worth it now. Her decoy stands, unswapped, with an enemy between
+## them, or enemies close on both her sides.
+func switchback_wanted(f: Fighter) -> bool:
+	if f.step <= 0 or not Progression.has(f, "switchback"):
+		return false
+	var di := standing_decoy(f)
+	if di < 0 or _switch_refused(f, fighters[di]):
+		return false
+	var d := fighters[di]
+	var left := false
+	var right := false
+	for e in fighters:
+		if e.team == f.team or not e.is_alive() or not e.awake or e.spec.is_decoy:
+			continue
+		if absf(d.pos.x - f.pos.x) > 80.0 and (e.pos.x - f.pos.x) * (e.pos.x - d.pos.x) < 0.0:
+			return true
+		if absf(e.pos.x - f.pos.x) <= 150.0 and absf(e.pos.y - f.pos.y) <= 120.0:
+			if e.pos.x < f.pos.x:
+				left = true
+			else:
+				right = true
+	return left and right
+
+
 func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 	if absf(inp.move_x) > 0.01:
 		f.facing = 1.0 if inp.move_x > 0.0 else -1.0
 	f.dodge_buffer = 0
 	f.enter(Fighter.St.DODGE)
+	# Port-only: Shadowstep (Progression) counts only enemies this dodge passes; a dodge cut short forgets.
+	f.passed_id = -1
 	if f.step > 0 and f.special_cooldown == 0 and Progression.has(f, "interpose"):
 		f.interpose_for = _interpose_target(f)
 	events.append({"case": "dodged", "id": f.id})
@@ -635,6 +748,43 @@ func _end_dodge(f: Fighter, events: Array) -> void:
 		events.append({"case": "guarded", "id": f.id})
 	else:
 		f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+	# Port-only: Shadowstep (Progression). Through an enemy and out behind it: its back is open for a while.
+	if f.passed_id >= 0:
+		var foe := fighter(f.passed_id)
+		f.passed_id = -1
+		if foe != null and foe.is_alive() and (foe.pos.x - f.pos.x) * f.facing < 0.0:
+			f.backstab_for = foe.id
+			f.backstab_frames = int(Progression.load_default().ability(f.kind, "shadowstep").window)
+			events.append({"case": "shadowed", "id": f.id, "target": foe.id})
+	# Port-only: Sunburst (Progression) stays open for a fresh press just after the dodge.
+	if f.step > 0 and Progression.has(f, "sunburst"):
+		f.sunburst_frames = int(Progression.load_default().ability(f.kind, "sunburst").after)
+
+
+## Port-only: the first living enemy whose body `f`'s overlaps (Shadowstep); -1 for none.
+func _overlapping_foe(f: Fighter) -> int:
+	var me := f.hurtbox()
+	for g in fighters:
+		if g.team != f.team and g.is_alive() and not g.spec.is_decoy and g.hurtbox().intersects(me):
+			return g.id
+	return -1
+
+
+## Port-only: whether Shadowstep's target is still there to strike; when it is not, the window closes and the press
+## is a plain swing.
+func _backstab_ready(f: Fighter) -> bool:
+	var foe := fighter(f.backstab_for)
+	if foe != null and foe.is_alive():
+		return true
+	f.backstab_frames = 0
+	f.backstab_for = -1
+	return false
+
+
+## Port-only: whether `attacker`'s swing goes through `target`'s frontal shield (Shadowstep); never a boss's.
+static func _pierces(attacker: Fighter, target: Fighter) -> bool:
+	return attacker.slot != "" and not target.spec.boss \
+		and bool(Progression.load_default().ability(attacker.kind, attacker.slot).get("ignoresShield", false))
 
 
 ## Port-only: no Interpose guard in the air, or on eclipse ground that goes (or should form) before it ends: the
@@ -766,12 +916,9 @@ func _navigate(f: Fighter, inp: InputFrame, leader: Fighter) -> void:
 		return
 	# Port-only: once a finisher is unlocked (Progression) the brain carries a started chain, which keeps the
 	# partner swinging in place; on eclipse ground, the next link is not pressed when it would outlast the ground.
-	if level != null and level.eclipse_period > 0 and f.step > 0 and f.on_ground and f.state == Fighter.St.ATTACK:
-		var next := _next_link(f)
-		var a := f.current_attack()
-		if next != null and eclipse_escape(f, float(a.total() - f.state_frame + next.total())) != 0.0:
-			inp.attack = false
-			f.attack_buffer = 0
+	if link_outlasts_ground(f):
+		inp.attack = false
+		f.attack_buffer = 0
 	if level == null or not f.on_ground or not f.is_actionable():
 		return
 	var half := f.spec.width / 2.0
@@ -1168,6 +1315,9 @@ func _update_strikes(events: Array) -> void:
 			if f.state == Fighter.St.GUARD_STANCE:
 				events.append({"case": "absorbed", "by": f.id, "attacker": boss_id, "at": f.hurtbox().center()})
 				continue
+			# Port-only: a strike that hurts is taken by Shelter's ward; one that only slows leaves it.
+			if s.damage > 0.0 and _sheltered(t, events):
+				continue
 			if s.slow_frames > 0:
 				fighters[t].slow_frames = s.slow_frames
 				events.append({"case": "slowed", "id": f.id})
@@ -1235,6 +1385,10 @@ func command_pick(me: Fighter) -> int:
 
 ## Seraphine's heal and Nimue's decoy, and the decoys' clocks.
 func _resolve_specials(events: Array) -> void:
+	for i in fighters.size():
+		if fighters[i].wants_switch:
+			fighters[i].wants_switch = false
+			_switchback(i, events)
 	var new_decoys: Array = []
 	for i in fighters.size():
 		if not fighters[i].wants_special:
@@ -1256,6 +1410,15 @@ func _resolve_specials(events: Array) -> void:
 							continue
 						g.hp += gained
 						events.append({"case": "healed", "id": g.id, "amount": gained})
+				# Port-only: Light Listens: Shelter (Progression). Everyone the heal reaches, hurt or not, is warded
+				# against the next enemy hit.
+				if me.step > 0 and Progression.has(me, "shelter"):
+					var frames := int(Progression.load_default().ability(me.kind, "shelter").frames)
+					for g in fighters:
+						if g.team == me.team and g.is_alive() and g.awake and not g.spec.is_decoy \
+								and absf(g.pos.x - me.pos.x) <= reach and absf(g.pos.y - me.pos.y) <= 220.0:
+							g.shelter_frames = frames
+							events.append({"case": "warded", "id": g.id, "by": me.id})
 			"decoy":
 				fighters[i].special_cooldown = int(sp["cooldown"])
 				new_decoys.append([i, int(sp["frames"])])
@@ -1271,12 +1434,21 @@ func _resolve_specials(events: Array) -> void:
 			fighters[di].expires = int(pair[1]) + 1
 			fighters[di].awake = true
 			fighters[di].on_ground = me.on_ground
+			# Port-only (Progression): a decoy placed on Nimue's track knows whose it is, and bursts with Flare.
+			if me.step > 0 and Progression.has(me, "flare"):
+				fighters[di].owner = me.id
+				fighters[di].flare = true
+				if Progression.has(me, "switchback"):
+					events.append({"case": "switchReady", "by": me.id})
 		events.append({"case": "decoyPlaced", "id": id, "at": me.pos.copy()})
-	for d in fighters:
+	for di in fighters.size():
+		var d := fighters[di]
 		if d.spec.is_decoy:
 			d.expires -= 1
 			if d.expires <= 0 or not d.is_alive():
 				events.append({"case": "decoyGone", "id": d.id, "at": d.hurtbox().center()})
+				if d.flare:
+					_flare(di, events)
 	var kept: Array[Fighter] = []
 	for f in fighters:
 		if not (f.spec.is_decoy and (f.expires <= 0 or not f.is_alive())):
@@ -1388,7 +1560,8 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		return
 
 	var from_front := (attacker.pos.x - target.pos.x) * target.facing >= 0.0
-	if not target.is_open() or (target.is_guarding() and from_front) or is_warded(target.id):
+	if not target.is_open() or (target.is_guarding() and from_front and not _pierces(attacker, target)) \
+			or is_warded(target.id):
 		events.append({"case": "blocked", "attacker": attacker.id, "target": target.id, "at": contact})
 		if target.spec.riposte >= 0 and target.is_guarding() and from_front and target.is_actionable():
 			var g := fighters[t].copy()
@@ -1396,14 +1569,99 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 			fighters[t] = g
 		return
 
+	if attacker.team == "enemy" and _sheltered(t, events):
+		return
+
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
 	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)
-	if attack.slow_frames > 0 and fighters[t].is_alive():
+	# Port-only: an ability swing's slow (Binding Bolt) leaves a boss its pace; the fight is the boss's.
+	if attack.slow_frames > 0 and fighters[t].is_alive() and not (attacker.slot != "" and target.spec.boss):
 		fighters[t].slow_frames = attack.slow_frames
 		events.append({"case": "slowed", "id": target.id})
+
+
+## Port-only: the index of `f`'s own standing decoy that has not been swapped with yet (Switchback); -1 for none.
+func standing_decoy(f: Fighter) -> int:
+	for i in fighters.size():
+		var d := fighters[i]
+		if d.spec.is_decoy and d.is_alive() and d.hp > 0.0 and d.owner == f.id and not d.swapped:
+			return i
+	return -1
+
+
+## Port-only: Switchback (Progression). The hero at `i` and her decoy trade places, once per decoy. Refused, with
+## nothing changed, when the decoy is in the air or on eclipse ground that is gone, going, or due to form there.
+func _switchback(i: int, events: Array) -> void:
+	var di := standing_decoy(fighters[i])
+	if di < 0:
+		return
+	var d := fighters[di]
+	var me := fighters[i]
+	if _switch_refused(me, d):
+		return
+	var from := me.pos.copy()
+	var was_grounded := me.on_ground
+	var my_ground := me.ground_index
+	me.pos = d.pos.copy()
+	me.vel.x = 0.0
+	me.vel.y = 0.0
+	me.on_ground = true
+	me.ground_index = d.ground_index
+	if me.state == Fighter.St.AIR:
+		me.enter(Fighter.St.IDLE)
+	d.pos = from
+	d.vel.x = 0.0
+	d.on_ground = was_grounded
+	d.ground_index = my_ground if was_grounded else -1
+	d.swapped = true
+	events.append({"case": "switched", "id": me.id, "decoy": d.id, "from": from, "to": me.pos.copy()})
+
+
+## Port-only: whether a Switchback to decoy `d` is refused: the decoy in the air, in a live hazard, or on eclipse
+## ground that is gone, going or due to form (the rules applied to `me` at the decoy's spot).
+func _switch_refused(me: Fighter, d: Fighter) -> bool:
+	if not d.on_ground:
+		return true
+	var probe := me.copy()
+	probe.pos = d.pos.copy()
+	probe.on_ground = true
+	if level != null:
+		for hazard in level.hazards:
+			if hazard.is_on(frame) and hazard.box.intersects(probe.hurtbox()):
+				return true
+	return eclipse_clear(probe) != 0.0 or eclipse_escape(probe) != 0.0
+
+
+## Port-only: Lantern Trick: Flare (Progression). The decoy at `di` bursts, once: every non-boss enemy within reach
+## reels, except one lit or falling or changing phase (a lit drone must still go off).
+func _flare(di: int, events: Array) -> void:
+	var d := fighters[di]
+	d.flare = false
+	var owner_f := fighter(d.owner)
+	var ab := Progression.load_default().ability(owner_f.kind if owner_f != null else "nimue", "flare")
+	var reach := float(ab.reach)
+	var centre := d.hurtbox().center()
+	for g in fighters:
+		if g.team == d.team or not g.is_alive() or not g.awake or g.spec.boss \
+				or g.state in [Fighter.St.FUSE, Fighter.St.DEAD, Fighter.St.PHASE_SHIFT]:
+			continue
+		if absf(g.pos.x - d.pos.x) <= reach and absf(g.pos.y - d.pos.y) <= 220.0:
+			g.enter(Fighter.St.STAGGERED, int(ab.stagger))
+			g.vel.x = (1.0 if g.pos.x >= d.pos.x else -1.0) * 220.0
+	events.append({"case": "decoyBurst", "id": d.id, "by": d.owner, "at": centre, "radius": reach})
+
+
+## Port-only: Shelter's ward (Progression) takes a hit that would land: used up, and the hit is gone. Called only
+## for enemy hits past every other defence; hazards and falls never ask it.
+func _sheltered(t: int, events: Array) -> bool:
+	if fighters[t].shelter_frames <= 0:
+		return false
+	fighters[t].shelter_frames = 0
+	events.append({"case": "sheltered", "id": fighters[t].id})
+	return true
 
 
 func _hurt(t: int, base: float, attacker_id: int, contact: Vec2, push: float, hitstun: int, events: Array) -> void:
@@ -1457,6 +1715,9 @@ func _hurt(t: int, base: float, attacker_id: int, contact: Vec2, push: float, hi
 			f.enter(Fighter.St.HITSTUN, hitstun)
 		f.invulnerable = f.spec.hurt_invulnerable
 	fighters[t] = f
+	# Port-only: a Flare decoy (Progression) bursts the first time it is struck.
+	if f.flare:
+		_flare(t, events)
 
 
 func _explode(id: int, events: Array) -> void:
@@ -1491,6 +1752,8 @@ func _explode(id: int, events: Array) -> void:
 			continue
 		if target.state == Fighter.St.GUARD_STANCE:
 			events.append({"case": "absorbed", "by": target.id, "attacker": id, "at": box.center()})
+			continue
+		if _sheltered(t, events):
 			continue
 		var push := 1.0 if target.pos.x >= centre.x else -1.0
 		_hurt(t, sd.damage, id, box.center(), push * 300.0, 18, events)

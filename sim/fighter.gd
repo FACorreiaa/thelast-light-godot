@@ -74,6 +74,22 @@ var riposte_frames: int = 0
 var mark_breaks_guard: bool = false
 ## Port-only: the hero this one dodged to guard (Orion's Interpose), through the dodge and the guard after; -1 for none.
 var interpose_for: int = -1
+## Port-only (Progression, slice 2). Seraphine's Shelter: frames left on the ward her heal gave this hero.
+var shelter_frames: int = 0
+## Sunburst: frames left after a dodge in which a fresh attack press bursts.
+var sunburst_frames: int = 0
+## Shadowstep: the first enemy this dodge passed through (-1 none); the enemy to strike and the frames left to.
+var passed_id: int = -1
+var backstab_for: int = -1
+var backstab_frames: int = 0
+## On a decoy placed at step > 0: who placed it, whether it bursts (Flare), whether it was swapped (Switchback).
+var owner: int = -1
+var flare: bool = false
+var swapped: bool = false
+## Switchback asked for this frame; the world resolves it with the decoys.
+var wants_switch: bool = false
+## Port-only: an attack pressed during hit-stop (Progression), so Sunburst still sees a fresh press after it.
+var stop_press: bool = false
 
 
 static func make(p_id: int, p_kind: String, p_team: String, p_spec: Specs.FighterSpec, p_pos: Vec2,
@@ -143,6 +159,16 @@ func copy() -> Fighter:
 	f.riposte_frames = riposte_frames
 	f.mark_breaks_guard = mark_breaks_guard
 	f.interpose_for = interpose_for
+	f.shelter_frames = shelter_frames
+	f.sunburst_frames = sunburst_frames
+	f.passed_id = passed_id
+	f.backstab_for = backstab_for
+	f.backstab_frames = backstab_frames
+	f.owner = owner
+	f.flare = flare
+	f.swapped = swapped
+	f.wants_switch = wants_switch
+	f.stop_press = stop_press
 	return f
 
 
@@ -271,6 +297,26 @@ func _port_canon() -> Dictionary:
 		out["markBreaksGuard"] = true
 	if interpose_for >= 0:
 		out["interposeFor"] = interpose_for
+	if shelter_frames != 0:
+		out["shelterFrames"] = shelter_frames
+	if sunburst_frames != 0:
+		out["sunburstFrames"] = sunburst_frames
+	if passed_id >= 0:
+		out["passedId"] = passed_id
+	if backstab_for >= 0:
+		out["backstabFor"] = backstab_for
+	if backstab_frames != 0:
+		out["backstabFrames"] = backstab_frames
+	if owner >= 0:
+		out["owner"] = owner
+	if flare:
+		out["flare"] = true
+	if swapped:
+		out["swapped"] = true
+	if wants_switch:
+		out["wantsSwitch"] = true
+	if stop_press:
+		out["stopPress"] = true
 	return out
 
 

@@ -32,6 +32,8 @@ var level_index := 0
 var earned_step := 0
 ## Abilities whose one-time hint has shown, as "<kind>.<id>"; saved per lead, reset by a New Game.
 var seen: Array[String] = []
+## Event cases `_react` had no reaction for (each also logs an error); the flow tests read it.
+var unhandled: Array[String] = []
 ## --steps N: play every level at step N (for checking a step without earning it); -1 when not given.
 var steps_override := -1
 ## The abilities the last level's completion unlocked, for the results screen.
@@ -1443,6 +1445,37 @@ func _react(events: Array) -> void:
 				# The demo bot does not read.
 				if not demo:
 					story.begin(e["id"])
+			# Port-only: Seraphine's and Nimue's abilities (Progression).
+			"sheltered":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 60, Palette.GOLD)
+					Effects.burst(world_node, v(_mid(f)), Palette.GOLD, 16, 200, 0.3, 6)
+					_popup("SHELTERED", _top(f), Palette.GOLD, 14)
+				sound.play("parry", 0.6)
+				haptics.rigid(0.6)
+			"warded":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 50, Palette.GOLD)
+			"shadowed":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.burst(world_node, v(_mid(f)), Palette.VIOLET, 10, 160, 0.25, 5)
+				sound.play("dodge", 0.5)
+			"switchReady":
+				# Only Switchback's hint reads it.
+				pass
+			"decoyBurst":
+				Effects.explosion(world_node, v(e["at"]), float(e["radius"]))
+				_ring(e["at"], e["radius"], Palette.GOLD)
+				shake = maxf(shake, 4)
+				sound.play("bossWake", 0.3)
+			"switched":
+				for p: Vec2 in [e["from"], e["to"]]:
+					_ring(p, 44, Palette.CYAN)
+					Effects.burst(world_node, v(Vec2.new(p.x, p.y + 40.0)), Palette.CYAN, 14, 180, 0.3, 6)
+				sound.play("dodge")
 			"flared", "eclipsed":
 				var colour := Palette.GOLD if c == "flared" else Palette.VIOLET
 				_ring(e["at"], e["radius"], colour)
@@ -1592,6 +1625,7 @@ func _react(events: Array) -> void:
 			"evaded":
 				pass
 			_:
+				unhandled.append(c)
 				push_error("GameScene: no reaction for event %s" % c)
 
 
