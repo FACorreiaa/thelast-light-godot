@@ -62,9 +62,10 @@ machine-hunter shielding a machine is his story told in play.
 Two swings (windup / active / recovery, damage, reach): **7/5/16, 14, 80** and **10/6/26, 26, 92**. Alone that is
 slightly less damage over time than Caelen; each swing reaches further and knocks back harder.
 
-**Run, jump and dodge are provisional.** He is slower than anyone the levels were built for, so he may not clear every
-gap or moving platform. "The bot finishes every level as Valen" settles the numbers. If he cannot, his numbers change;
-the levels do not.
+**Run, jump and dodge are settled as above.** He is slower than anyone the levels were built for, but he clears every gap
+and moving platform: the bot finishes every level on his route with these numbers. The levels did not change. The bot did:
+for a hero slower than 255 it reckons a shorter jump, less slack on eclipse ground, a long drop off a high ledge (Foundry
+Yard), and it does not count on a plate the AI-run lead is only walking over (Still Quarter).
 
 ## Hold the Line
 
@@ -125,7 +126,8 @@ The shape every hero has: a new move, a special upgrade, a signature move. No st
 | 2 | Hold the Line: Advance | Walk forward while you hold the line. | Stick forward while holding: he walks at 90, still facing front. He cannot back up or turn, and stops at ledges. |
 | 3 | Answering Light | Attack while holding to throw the wall forward. | Ends the hold with a named attack slot, like Riposte: reach 200, 24 damage, a strong push, 45 frames of hitstun. Shields, armor and wards stop it as they stop any swing. |
 
-Before step 3 an attack press while holding does nothing. Orion keeps his own track beside Valen, as with any lead.
+Before step 3 an attack press while holding does nothing. At step 3 only a press made while holding throws the wall: one
+left over from just before it does not. Orion keeps his own track beside Valen, as with any lead.
 
 **Valen and Orion at step 3.** An AI Orion does not Interpose while Valen holds; he is behind the wall. A player
 controlling Orion still can.

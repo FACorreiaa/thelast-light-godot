@@ -38,7 +38,7 @@ static func _ids(list: Array) -> Array:
 
 func _data() -> void:
 	var p := Progression.load_default()
-	for kind: String in ["caelen", "orion", "seraphine", "nimue"]:
+	for kind: String in ["caelen", "orion", "seraphine", "nimue", "valen"]:
 		var steps: Array = p.abilities(kind).map(func(a: Dictionary) -> int: return int(a.step))
 		check(steps == [1, 2, 3], "%s has one ability per step: %s" % [kind, steps])
 	check(_ids(p.abilities("seraphine")) == ["binding_bolt", "shelter", "sunburst"], "Seraphine's track")
@@ -577,7 +577,7 @@ func _eclipse_ai() -> void:
 		bursts = bursts or (e.case == "swing" and e.get("slot", "") == "sunburst")
 	check(bursts, "a player's press still bursts")
 
-	for kind: String in ["seraphine", "nimue"]:
+	for kind: String in ["seraphine", "nimue", "valen"]:
 		for st in [0, 3]:
 			var drops := 0
 			var runs := 0
