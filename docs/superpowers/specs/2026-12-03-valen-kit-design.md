@@ -79,7 +79,8 @@ feet to 120 units up. He can stop any number of hits, takes no damage, push or s
 wall and put it behind him. While he holds, an enemy that starts a frame in front of the wall and overlaps its height
 cannot cross it: it stops there. Heroes pass freely. This is one port-only check after movement.
 
-**What it stops.** One rule: the source is **beyond the wall** (more than half his width in front of him). Each way a
+**What it stops.** One rule: the source is **beyond the wall** (half his width or more in front of him). An enemy already inside that line when the
+hold starts can hit him. Each way a
 hero can be hurt or stopped today:
 
 | Source (code) | Stopped? |
