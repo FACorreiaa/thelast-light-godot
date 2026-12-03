@@ -57,4 +57,12 @@ Flags (proposals for the creator; nothing is retuned):
 - No "worse?" row: no lead loses a win or half its margin at its chapter step.
 - The "retune?" rows are the same five as slice 1's (cloister_gate for all three leads; masons_span and heart for Nimue). They are still the creator's call; slice 2 adds none.
 - Step-0 rows match slice 1's exactly (the step-0 sim is unchanged).
-- Against slice 1's step rows, which carried only Orion's abilities, slice 2's leads mostly win faster. Seraphine at cloister_gate goes from 45 to 62 lowest HP. Nimue at cloister_gate goes from 36 to 21: Shadowstep trades safety for speed there.
+- Against slice 1's step rows, which carried only Orion's abilities, 11 of the 12 Seraphine and Nimue rows win faster.
+  The exception is Nimue at cinder_vault (1646 to 1816 frames).
+- Lowest HP is mixed (slice 1 to slice 2):
+  - Seraphine: up at cinder_vault (68 to 84), cloister_gate (45 to 62) and heart (68 to 78); down at masons_span
+    (74 to 60); level at lamp_row and oracles_terrace.
+  - Nimue: up at masons_span (53 to 55) and heart (45 to 57); down at cinder_vault (69 to 63), cloister_gate (36 to 21)
+    and oracles_terrace (74 to 55); level at lamp_row.
+- Nimue's drops are the autopilot's play with her abilities. The cause was not measured, and "worse?" does not catch
+  them because it compares with step 0, not with slice 1.
