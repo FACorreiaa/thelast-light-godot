@@ -66,3 +66,19 @@ Flags (proposals for the creator; nothing is retuned):
     and oracles_terrace (74 to 55); level at lamp_row.
 - Nimue's drops are the autopilot's play with her abilities. The cause was not measured, and "worse?" does not catch
   them because it compares with step 0, not with slice 1.
+
+## Decision (creator, 2026-12-03): nothing is retuned
+
+The five "retune?" rows were measured again over 40 seeds each (autopilot, real health and damage), because the flag
+rests on the single worst win of 10. Median is the lead's health at the end of a typical win.
+
+| Fight | Lead | Losses, step 0 to chapter step | Median health | Lowest win at the chapter step |
+|---|---|---|---|---|
+| cloister_gate | Caelen | 2 to 0 | 48 to 68 of 100 | 29 |
+| cloister_gate | Seraphine | 3 to 0 | 43 to 74 of 90 | 43 |
+| cloister_gate | Nimue | 2 to 0 | 18 to 48 of 85 | 20 |
+| masons_span | Nimue | 0 to 0 | 61 to 85 of 85 | 53 |
+| heart | Nimue | 0 to 0 | 57 to 69 of 85 | 49 |
+
+- The creator left cloister_gate (all three leads) and the Heart as they are, and kept the Mason at 520 health.
+- If the Mason feels too easy in play: 598 (+15%) took Nimue's median from 85 to 69 with 40 wins of 40.
