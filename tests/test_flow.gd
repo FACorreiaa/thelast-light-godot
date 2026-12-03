@@ -361,6 +361,7 @@ func _run() -> void:
 	again.queue_free()
 	await _frames(2)
 	await _progression()
+	await _progression2()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
@@ -472,6 +473,76 @@ func _progression() -> void:
 	var later := await _launch()
 	check(later.scene.earned_step == 3, "an old Chapter 4 save migrates to step 3 (%d)" % later.scene.earned_step)
 	later.queue_free()
+	await _frames(2)
+
+
+## Slice 2: Seraphine's and Nimue's unlocks, hints and effects in the app.
+func _progression2() -> void:
+	var unlocks := {"seraphine": ["Binding Bolt", "Follow-Through"], "nimue": ["Shadowstep", "Follow-Through"]}
+	for lead: String in ["seraphine", "nimue"]:
+		var app := await _launch()
+		app.begin(lead)
+		await _frames(2)
+		var results: Array = []
+		app.scene.level_completed.connect(func(r: Dictionary) -> void: results.append(r))
+		app.scene.play_level(GameScene.route(lead).find("protocol"))
+		app.scene._complete_level()
+		var names: Array = (results[-1].get("unlocks", []) as Array).map(func(u: Dictionary) -> String: return u.name) if not results.is_empty() else []
+		check(names == unlocks[lead], "%s beating the Protocol unlocks %s (%s)" % [lead, unlocks[lead], names])
+		app.queue_free()
+		await _frames(2)
+
+	var app := await _launch()
+	app.begin("nimue")
+	await _frames(2)
+	app.scene.steps_override = 1
+	app.scene.play_level(GameScene.route("nimue").find("protocol"))
+	app.screen = GameApp.Screen.PLAYING
+	var me: Fighter = app.scene.world.controlled()
+	var shadowed := [{"case": "shadowed", "id": me.id, "target": -1}]
+	app.scene.seen.clear()
+	app.scene.hud.hint.text = ""
+	app.scene._react(shadowed)
+	check(app.scene.hud.hint.text == "Attack now: Shadowstep", "Nimue's first Shadowstep window shows its hint (%s)" % app.scene.hud.hint.text)
+	app.scene.hud.hint.text = ""
+	app.scene._react(shadowed)
+	check(app.scene.hud.hint.text == "", "and only once")
+	app.scene.steps_override = 3
+	app.scene._restart(false)
+	var w: World = app.scene.world
+	me = w.controlled()
+	var at := me.pos.copy()
+	app.scene._react([{"case": "decoyBurst", "id": me.id, "by": me.id, "at": at, "radius": 140.0},
+		{"case": "switched", "id": me.id, "decoy": me.id, "from": at, "to": at},
+		{"case": "sheltered", "id": me.id}])
+	check(true, "decoyBurst, switched and sheltered draw without error")
+	app.queue_free()
+	await _frames(2)
+
+	app = await _launch()
+	app.begin("seraphine")
+	await _frames(2)
+	app.scene.steps_override = 2
+	app.scene.play_level(GameScene.route("seraphine").find("protocol"))
+	app.screen = GameApp.Screen.PLAYING
+	me = app.scene.world.controlled()
+	app.scene.seen.clear()
+	app.scene.hud.hint.text = ""
+	app.scene._react([{"case": "warded", "id": me.id, "by": me.id}])
+	check(app.scene.hud.hint.text == "Your heal also shields from the next hit", "Seraphine's first ward shows Shelter's hint (%s)" % app.scene.hud.hint.text)
+	me.shelter_frames = 100
+	app.scene._draw_frame()
+	var node: FighterNode = app.scene.nodes.get(me.id)
+	if node != null:
+		node.sync(me, 10, true)
+		check(node.shelter.visible, "a warded hero shows the Shelter ring")
+		me.shelter_frames = 0
+		node.sync(me, 11, true)
+		check(not node.shelter.visible, "and loses it when the ward is gone")
+	else:
+		check(false, "the scene has a node for Seraphine")
+	app.scene.steps_override = -1
+	app.queue_free()
 	await _frames(2)
 
 

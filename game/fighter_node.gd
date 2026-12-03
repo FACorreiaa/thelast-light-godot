@@ -24,6 +24,8 @@ var zone_attack := -1
 var mark := SkShape.new()
 ## Shown around a machine a Dogma Frame is shielding.
 var ward := SkShape.new()
+## Port-only: shown around a hero Seraphine's Shelter has warded (Progression).
+var shelter := SkShape.new()
 var aura: SkShape
 var thrusters: Array[SkShape] = []
 ## The look of The Protocol's last phase has been applied.
@@ -67,6 +69,7 @@ func _init(p_kind: String) -> void:
 	_build_marker()
 	_build_mark()
 	_build_ward()
+	_build_shelter()
 	var builder := "_build_" + kind.to_snake_case()
 	if has_method(builder):
 		call(builder)
@@ -186,6 +189,16 @@ func _build_ward() -> void:
 	Sk.z(ward, 6)
 	ward.visible = false
 	add_child(ward)
+
+
+func _build_shelter() -> void:
+	shelter.fill_color = Sk.with_alpha(Palette.GOLD, 0.06)
+	shelter.stroke_color = Palette.GOLD
+	shelter.line_width = 2
+	shelter.glow_width = 5
+	Sk.z(shelter, 6)
+	shelter.visible = false
+	add_child(shelter)
 
 
 func _build_dummy() -> void:
@@ -703,6 +716,12 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 		var h := f.spec.height + 18.0
 		ward.path = SkPath.rounded_rect(-w / 2.0, -6, w, h, 12)
 	ward.alpha = 0.6 + 0.3 * sin(fr * 0.15)
+	shelter.visible = f.shelter_frames > 0 and f.is_alive()
+	if shelter.visible and shelter.path == null:
+		shelter.path = SkPath.ellipse(-f.spec.width / 2.0 - 14.0, -4.0, f.spec.width + 28.0, f.spec.height + 16.0)
+	# The ward blinks as it runs out.
+	@warning_ignore("integer_division")
+	shelter.alpha = 0.3 if f.shelter_frames < 60 and (frame / 6) % 2 == 0 else 0.55 + 0.25 * sin(fr * 0.1)
 	if aura != null:
 		aura.visible = f.is_alive() and f.awake
 	marker.visible = controlled and f.is_alive()
