@@ -175,6 +175,7 @@ func new_game() -> void:
 ## Starts a new run as this faction's lead: every story choice is forgotten.
 func begin(p_lead: String) -> void:
 	sheet = Sheet.NONE
+	story.muted = GameScene.PREVIEW_LEADS.has(p_lead)
 	story.reset_all(p_lead)
 	scene.begin_as(p_lead)
 	screen = Screen.PLAYING

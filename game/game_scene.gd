@@ -128,6 +128,7 @@ func _ready() -> void:
 	saved.load(SaveDir.path("progress.cfg"))
 	var saved_lead := String(saved.get_value("progress", "lead", "caelen"))
 	lead = _arg(args, "--lead", "caelen" if demo else saved_lead)
+	story.muted = PREVIEW_LEADS.has(lead)
 	_levels = route(lead)
 	var saved_id := String(saved.get_value("progress", "level", ""))
 	var saved_level := resume_index(_levels, route(lead, true), saved_id)
@@ -205,11 +206,21 @@ static func route(p_lead: String, all := OS.get_cmdline_user_args().has("--all-c
 	return route_in(chapters(all), p_lead)
 
 
+## Leads that can be played with --lead before their story exists, and whose route they borrow. They are in no menu,
+## no scene plays for them, and nothing they do is saved.
+const PREVIEW_LEADS := {"valen": "seraphine"}
+
+
+## The lead whose levels `p_lead` plays.
+static func route_lead(p_lead: String) -> String:
+	return PREVIEW_LEADS.get(p_lead, p_lead)
+
+
 ## The levels of `list`'s chapters for the lead, in order.
 static func route_in(list: Array, p_lead: String) -> Array[String]:
 	var out: Array[String] = []
 	for c: Dictionary in list:
-		for id: String in c.route[p_lead]:
+		for id: String in c.route[route_lead(p_lead)]:
 			out.append(id)
 	return out
 
@@ -1029,7 +1040,7 @@ func _scene_ids() -> Array:
 
 ## The saved place: the lead and the level by id, so adding a chapter never moves it.
 func _save_progress() -> void:
-	if demo:
+	if demo or PREVIEW_LEADS.has(lead):
 		return
 	var cfg := ConfigFile.new()
 	# Other leads' steps live in the same file.
@@ -1095,7 +1106,7 @@ func chapter_list() -> Array:
 	var start := 0
 	for c: Dictionary in chapters():
 		var names: Array[String] = []
-		for id: String in c.route[lead]:
+		for id: String in c.route[route_lead(lead)]:
 			names.append(Level.load_id(id).name)
 		out.append({"id": c.id, "number": int(c.number), "title": c.title, "ending": c.ending, "epilogue": c.get("epilogue", ""),
 			"start": start, "names": names})
@@ -1133,6 +1144,7 @@ func apply_settings(p_settings: Settings) -> void:
 ## A new run as this faction's lead, from their opening.
 func begin_as(p_lead: String) -> void:
 	lead = p_lead
+	story.muted = PREVIEW_LEADS.has(lead)
 	_levels = route(lead)
 	# A New Game starts the lead's ability track over, hints included.
 	earned_step = 0

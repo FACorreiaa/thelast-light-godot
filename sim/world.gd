@@ -322,6 +322,7 @@ func step(input: InputFrame) -> Array:
 			events.append({"case": "bossLanded", "id": f.id})
 		fighters[i] = f
 
+	_hold_back(snapshot)
 	_resolve_commands(events)
 	_resolve_specials(events)
 	_fade_summons(events)
@@ -458,6 +459,15 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.vel.x = 0.0
 			if f.state_frame >= f.state_duration:
 				f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+		Fighter.St.HOLD_LINE:
+			# Port-only: Valen stands where he is until time, a dodge, a hit or the ground ends it.
+			f.vel.x = 0.0
+			if not f.on_ground:
+				f.enter(Fighter.St.AIR)
+			elif _can_dodge(f):
+				_start_dodge(f, inp, events)
+			elif f.state_frame >= f.state_duration:
+				f.enter(Fighter.St.IDLE)
 		Fighter.St.FUSE:
 			var sd := f.spec.self_destruct
 			f.vel.x = inp.move_x * f.spec.run_speed * sd.speed_factor
@@ -547,6 +557,13 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						events.append({"case": "guarded", "id": f.id})
 					"heal", "decoy":
 						f.wants_special = true
+					"hold":
+						# Port-only: Hold the Line. A press in the air is used up and costs nothing.
+						if f.on_ground:
+							f.vel.x = 0.0
+							f.special_cooldown = int(sp["cooldown"])
+							f.enter(Fighter.St.HOLD_LINE, int(sp["frames"]))
+							events.append({"case": "heldLine", "id": f.id})
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
@@ -1470,6 +1487,61 @@ func _fade_summons(events: Array) -> void:
 	fighters = kept
 
 
+# MARK: Hold the Line (port-only)
+
+
+## Where the wall of a holding fighter stands: its front edge. Everything that asks about the wall asks here, so an
+## enemy stopped by it stands exactly on the line its hits are judged by.
+static func wall_x(h: Fighter) -> float:
+	return h.pos.x + h.facing * h.spec.width / 2.0
+
+
+## Whether `f` is at the height of `h`'s wall.
+static func _at_wall_height(h: Fighter, f: Fighter) -> bool:
+	return f.pos.y < h.pos.y + float(h.spec.special["wallHeight"]) and f.pos.y + f.spec.height > h.pos.y
+
+
+## Index of the fighter whose wall stops a hit on fighter `t` coming from `source_x`; -1 for none. The wall covers the
+## one holding it, and a hero behind it at its height, however far behind.
+func wall_for(t: int, source_x: float) -> int:
+	if fighters[t].team != "hero":
+		return -1
+	for i in fighters.size():
+		var h := fighters[i]
+		if h.state != Fighter.St.HOLD_LINE or (source_x - wall_x(h)) * h.facing < 0.0:
+			continue
+		if i == t or ((fighters[t].pos.x - wall_x(h)) * h.facing < 0.0 and _at_wall_height(h, fighters[t])):
+			return i
+	return -1
+
+
+func _walled(t: int, source_x: float, attacker_id: int, y: float, events: Array) -> bool:
+	var i := wall_for(t, source_x)
+	if i < 0:
+		return false
+	events.append({"case": "walled", "by": fighters[i].id, "attacker": attacker_id, "target": fighters[t].id,
+		"at": Vec2.new(wall_x(fighters[i]), y)})
+	return true
+
+
+## The wall is solid to enemies: one that was beyond it and at its height does not get past it this frame. It is never
+## pushed back further than it started, so a wall that moves shoves no one into rock or off a ledge.
+func _hold_back(before: Array[Fighter]) -> void:
+	for i in fighters.size():
+		var h := fighters[i]
+		if h.state != Fighter.St.HOLD_LINE:
+			continue
+		var line := wall_x(h)
+		for k in fighters.size():
+			var e := fighters[k]
+			if e.team == h.team or not e.is_alive() or k >= before.size() or not _at_wall_height(h, e):
+				continue
+			var from_x := before[k].pos.x
+			if (from_x - wall_x(before[i])) * h.facing >= 0.0 and (e.pos.x - line) * h.facing < 0.0:
+				e.pos.x = line if (from_x - line) * h.facing >= 0.0 else from_x
+				e.vel.x = 0.0
+
+
 # MARK: Hits
 
 
@@ -1494,7 +1566,7 @@ func _resolve_hits(events: Array) -> void:
 			# Port-only: a hero guarding for this one (Interpose) takes the hit instead, once; not one the target
 			# evades, is invulnerable to or parries itself.
 			var guard := _interposer(tf.id, tf.pos.x, tf.pos.y) \
-				if tf.team == "hero" and not _meets_hit_itself(tf, fighters[a]) else -1
+				if tf.team == "hero" and not _meets_hit_itself(tf, fighters[a]) and wall_for(t, fighters[a].pos.x) < 0 else -1
 			if guard >= 0 and guard != a:
 				fighters[a].hit_ids[fighters[guard].id] = true
 				_land(attack, a, guard, contact, events)
@@ -1520,6 +1592,8 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		events.append({"case": "evaded", "id": target.id})
 		return
 	if target.invulnerable > 0:
+		return
+	if not target.is_parrying() and _walled(t, attacker.pos.x, attacker.id, contact.y, events):
 		return
 
 	if target.state == Fighter.St.GUARD_STANCE and target.spec.special.get("case", "") == "adapt":
@@ -1749,6 +1823,8 @@ func _explode(id: int, events: Array) -> void:
 			events.append({"case": "evaded", "id": target.id})
 			continue
 		if target.invulnerable > 0:
+			continue
+		if _walled(t, centre.x, id, centre.y, events):
 			continue
 		if target.state == Fighter.St.GUARD_STANCE:
 			events.append({"case": "absorbed", "by": target.id, "attacker": id, "at": box.center()})

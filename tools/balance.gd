@@ -47,7 +47,7 @@ func _init() -> void:
 
 static func _in_route(index: Dictionary, lead: String, id: String) -> bool:
 	for c: Dictionary in index.chapters:
-		if (c.route[lead] as Array).has(id):
+		if (c.route[GameScene.route_lead(lead)] as Array).has(id):
 			return true
 	return false
 

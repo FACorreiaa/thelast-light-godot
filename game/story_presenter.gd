@@ -9,6 +9,8 @@ signal changed
 var runner: Story.Runner
 var state := Story.State.new()
 var library: Story.Library
+## Nothing plays, is forgotten or is saved: a preview lead (GameScene.PREVIEW_LEADS) has no story yet.
+var muted := false
 var _chose_on := -1
 
 
@@ -28,7 +30,7 @@ func is_active() -> bool:
 
 ## Starts a scene unless it was already played. Returns whether it started.
 func begin(id: String) -> bool:
-	if runner != null or state.seen.has(id):
+	if muted or runner != null or state.seen.has(id):
 		return false
 	runner = Story.Runner.start(id, library, state)
 	if runner == null:
@@ -58,6 +60,8 @@ func choose(index: int) -> void:
 
 ## Playing a level again from its start plays its scenes again, so a decision can be made differently.
 func forget(scenes: Array) -> void:
+	if muted:
+		return
 	var any := false
 	for id: String in scenes:
 		if state.seen.has(id):
@@ -70,6 +74,8 @@ func forget(scenes: Array) -> void:
 ## A new game: every decision and every scene played is forgotten. With a lead, remembers who is leading,
 ## so shared scenes can speak to them.
 func reset_all(lead := "") -> void:
+	if muted:
+		return
 	runner = null
 	state = Story.State.new()
 	if lead != "":
@@ -87,6 +93,8 @@ func _settle() -> void:
 
 
 func _save() -> void:
+	if muted:
+		return
 	var f := FileAccess.open(SaveDir.path("story.json"), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(state.to_json()))

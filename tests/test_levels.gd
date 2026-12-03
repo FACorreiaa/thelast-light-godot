@@ -23,6 +23,7 @@ func _traverse(level_id: String, seed: int, fights: bool, lead: String) -> Dicti
 	t.caelen.max_hp = 100000.0
 	t.seraphine.max_hp = 100000.0
 	t.nimue.max_hp = 100000.0
+	t.valen.max_hp = 100000.0
 	# Each level is played at its chapter's step (Progression), as a player arriving there would be.
 	var cs := Progression.chapter_step(level_id)
 	var world := World.from_level(Level.load_id(level_id), lead, t, seed, -1, {}, {lead: cs, "orion": cs})
@@ -64,8 +65,8 @@ func _init() -> void:
 		check(cps == w.level.checkpoints.size(), "%s: %d of %d checkpoints" % [id, cps, w.level.checkpoints.size()])
 
 	for chapter: Dictionary in index.chapters:
-		for lead: String in chapter.route:
-			for id: String in chapter.route[lead]:
+		for lead: String in (chapter.route as Dictionary).keys() + GameScene.PREVIEW_LEADS.keys():
+			for id: String in chapter.route[GameScene.route_lead(lead)]:
 				if only != "" and id != only:
 					continue
 				var r := _traverse(id, 1, true, lead)

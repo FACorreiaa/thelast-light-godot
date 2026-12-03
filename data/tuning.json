@@ -2686,5 +2686,89 @@
     "boss": true,
     "wakeDelay": 70,
     "brain": "HeartBrain"
+  },
+  "valen": {
+    "width": 40.0,
+    "height": 88.0,
+    "maxHP": 130.0,
+    "runSpeed": 235.0,
+    "jumpSpeed": 660.0,
+    "attacks": [
+      {
+        "windup": 7,
+        "active": 5,
+        "recovery": 16,
+        "damage": 14.0,
+        "reach": 80.0,
+        "height": 76.0,
+        "yOffset": 10.0,
+        "knockback": 200.0,
+        "lunge": 70.0,
+        "hitstun": 16,
+        "hitStop": 4,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      },
+      {
+        "windup": 10,
+        "active": 6,
+        "recovery": 26,
+        "damage": 26.0,
+        "reach": 92.0,
+        "height": 84.0,
+        "yOffset": 6.0,
+        "knockback": 420.0,
+        "lunge": 110.0,
+        "hitstun": 28,
+        "hitStop": 8,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      }
+    ],
+    "dodge": {
+      "duration": 14,
+      "speed": 480.0,
+      "invulnerable": {
+        "lowerBound": 1,
+        "upperBound": 8
+      },
+      "cooldown": 34
+    },
+    "parryWindow": 6,
+    "hurtInvulnerable": 40,
+    "frontalBlock": false,
+    "guardsWhileSwinging": false,
+    "poise": false,
+    "unflinching": false,
+    "selfDestruct": null,
+    "immortal": false,
+    "rooted": false,
+    "special": {
+      "case": "hold",
+      "frames": 120,
+      "cooldown": 600,
+      "lure": 320.0,
+      "lureHeight": 120.0,
+      "wallHeight": 120.0
+    },
+    "isDecoy": false,
+    "lifetime": 0,
+    "choosesAttacks": false,
+    "hovers": false,
+    "wardRadius": 0.0,
+    "phaseThresholds": [],
+    "flightPhase": 0,
+    "shieldedBy": null,
+    "needsLight": false,
+    "riposte": null,
+    "armored": false,
+    "sworn": false,
+    "boss": false,
+    "wakeDelay": 0,
+    "brain": "PartnerBrain"
   }
 }
