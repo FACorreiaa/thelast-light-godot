@@ -363,6 +363,7 @@ func _run() -> void:
 	await _progression()
 	await _progression2()
 	await _preview_lead()
+	await _valen_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
@@ -545,6 +546,48 @@ func _progression2() -> void:
 		check(not node.shelter.visible, "and loses it when the ward is gone")
 	else:
 		check(false, "the scene has a node for Seraphine")
+	app.scene.steps_override = -1
+	app.queue_free()
+	await _frames(2)
+
+
+## Valen, his wall, its hits and his abilities in the app.
+func _valen_drawn() -> void:
+	var app := await _launch()
+	app.scene.begin_as("valen")
+	await _frames(2)
+	app.scene.steps_override = 3
+	app.scene.play_level(2)
+	app.screen = GameApp.Screen.PLAYING
+	var me: Fighter = app.scene.world.controlled()
+	app.scene._draw_frame()
+	var node: FighterNode = app.scene.nodes[me.id]
+	check(node.weapon != null and node.eye != null and node.rim == Palette.GOLD, "Valen has a figure of his own")
+	node.sync(me, 1, true)
+	check(not node.wall.visible, "no wall until he holds")
+	me.enter(Fighter.St.HOLD_LINE, 120)
+	node.sync(me, 2, true)
+	var edge := node.to_global(Vector2(node.wall.position.x, 0.0)).x - node.global_position.x
+	check(node.wall.visible and absf(absf(edge / node.global_scale.x) - me.spec.width / 2.0) < 0.01, "the wall stands at his front edge while he holds (%.1f)" % edge)
+	var at := me.pos.copy()
+	app.scene.unhandled.clear()
+	app.scene.seen.clear()
+	for c: Array in [[{"case": "heldLine", "id": me.id}, "Attack now: Answering Light"],
+			[{"case": "walled", "by": me.id, "attacker": -1, "target": me.id, "at": at}, "Walk forward while you hold the line"],
+			[{"case": "shouldered", "id": me.id, "target": -1, "at": at}, "Dodge into enemies to knock them down"]]:
+		app.scene.hud.hint.text = ""
+		app.scene._react([c[0]])
+		check(app.scene.hud.hint.text == c[1], "the first %s shows its hint (%s)" % [c[0].case, app.scene.hud.hint.text])
+	check(app.scene.unhandled.is_empty(), "every event of his draws (missing: %s)" % [app.scene.unhandled])
+	check(node.wall_flash > 0, "a hit on the wall flashes it")
+	# Answering Light throws the pane forward.
+	me.enter_attack(1)
+	me.slot = "answering_light"
+	me.slot_attack = Progression.load_default().slot("valen", "answering_light")
+	me.state_frame = me.slot_attack.windup
+	var before := node.get_child_count()
+	node.sync(me, 3, true)
+	check(not node.wall.visible and node.get_child_count() > before, "Answering Light throws the wall")
 	app.scene.steps_override = -1
 	app.queue_free()
 	await _frames(2)

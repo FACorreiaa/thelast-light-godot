@@ -7,7 +7,7 @@ extends Node2D
 ## y-up units: positions, paths and rotations carry over unchanged. Render randomness has its own generator;
 ## world.rng belongs to the simulation.
 ##
-## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue  --snapshot DIR
+## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen  --snapshot DIR
 ## --frames N (quit after N rendered frames)  --all-chapters (include chapters marked hidden in index.json; --level N
 ## counts them too).
 
@@ -1466,6 +1466,25 @@ func _react(events: Array) -> void:
 					_popup("SHELTERED", _top(f), Palette.GOLD, 14)
 				sound.play("parry", 0.6)
 				haptics.rigid(0.6)
+			"heldLine":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_dust(f.id, 10, 34)
+				sound.play("parry", 0.5)
+				haptics.rigid(0.6)
+			"walled":
+				if nodes.has(e["by"]):
+					nodes[e["by"]].wall_flash = 6
+				_sparks(e["at"], Palette.GOLD, 8)
+				shake = maxf(shake, 2)
+				sound.play("blocked")
+				haptics.rigid(0.5)
+			"shouldered":
+				_sparks(e["at"], Palette.WHITE, 8)
+				_flash_node(e["target"])
+				shake = maxf(shake, 3)
+				sound.play("heavyHit", 0.6)
+				haptics.rigid(0.7)
 			"warded":
 				var f := world.fighter(e["id"])
 				if f != null:
