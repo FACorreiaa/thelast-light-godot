@@ -84,7 +84,7 @@ built it. The creator wants it for two things:
 3. **Presentation-only unlocks.** Moves live in the sim; faking them on screen breaks determinism and the bot.
    Ruled out.
 
-## The abilities (PROPOSED, DRAFT-015)
+## The abilities (names and cards approved: DEC-022, DEC-023)
 
 Step 1 after Chapter 1, step 2 after Chapter 2, step 3 after Chapter 3. "Card" is the text on the NEW
 ABILITY card. "Lore" flags anything that claims something about the world.

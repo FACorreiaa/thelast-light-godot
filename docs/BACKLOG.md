@@ -65,8 +65,8 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);
    Seraphine and Nimue, abilities 4-9 (balance in `docs/balance/2026-12-02-progression-slice2.md`).
-   Names approved (DEC-022). Next: the creator's feel and pixel verdicts, the card text (DRAFT-015), and the retune
-   rows in both balance reports.
+   Names and card text approved (DEC-022, DEC-023). Next: the creator's feel and pixel verdicts, and the retune rows
+   in both balance reports.
 4. **Personal epilogues** (spec 5): done for the game's ending (Chapter 4, DEC-021). Chapters 1-3 end on a single
    line, which is how they were designed.
 5. **Bible verdicts:**
