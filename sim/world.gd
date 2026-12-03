@@ -575,6 +575,8 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						if f.on_ground:
 							f.vel.x = 0.0
 							f.special_cooldown = int(sp["cooldown"])
+							# An attack pressed before the hold must not throw the wall (Answering Light).
+							f.attack_buffer = 0
 							f.enter(Fighter.St.HOLD_LINE, int(sp["frames"]))
 							events.append({"case": "heldLine", "id": f.id})
 			elif _can_dodge(f):

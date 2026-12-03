@@ -651,6 +651,14 @@ func _answering_light() -> void:
 	for step in [0, 1, 2]:
 		var low := _answer(step, "dummy", 180.0)
 		check(not _has(low[2], "swing") and low[0].controlled().state == Fighter.St.HOLD_LINE, "at step %d an attack press does nothing" % step)
+	# An attack pressed just before the hold is not an answer: only a press while holding throws the wall.
+	var early := _arena(3)
+	early.controlled().attack_buffer = 6
+	_hold(early)
+	var threw := false
+	for i in 20:
+		threw = threw or early.step(InputFrame.neutral()).any(func(e: Dictionary) -> bool: return e.case == "swing" and e.id == early.controlled_id)
+	check(not threw and early.controlled().state == Fighter.St.HOLD_LINE, "a press from before the hold does not throw the wall")
 	# Shields and armor stop it like any swing.
 	var guard := Tuning.load_default().forged_soldier
 	var sh := _answer(3, "forgedSoldier", 120.0, guard)
