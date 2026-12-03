@@ -5,7 +5,9 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/balance.gd -- [--seeds=10] [--levels=a,b]
 ##
 ## "Lowest HP" is the lead's health at the end of the closest win; a fight whose lowest HP more than doubles from
-## step 0 to the chapter step is flagged for a retune proposal (the creator decides).
+## step 0 to the chapter step is flagged "retune?" for a retune proposal (the creator decides). One that loses a win,
+## or whose lowest HP falls below half of step 0's, is flagged "worse?" (an ability that costs, such as Shelter
+## spending Seraphine's heal on a ward).
 
 const BOSSES := ["protocol", "wardens_gate", "lamp_row", "cinder_vault", "cloister_gate", "oracles_terrace",
 	"masons_span", "heart"]
@@ -34,6 +36,9 @@ func _init() -> void:
 				var flag := ""
 				if st > 0 and int(base.wins) > 0 and int(r.wins) > 0 and float(r.lowest) > 2.0 * maxf(float(base.lowest), 1.0):
 					flag = "retune?"
+				elif st > 0 and (int(r.wins) < int(base.wins)
+						or (int(base.wins) > 0 and int(r.wins) > 0 and float(r.lowest) < 0.5 * float(base.lowest))):
+					flag = "worse?"
 				if st == 0:
 					base = r
 				print("| %s | %s | %d | %d/%d | %.0f | %.0f | %s |" % [id, lead, st, r.wins, seeds, r.lowest, r.frames, flag])
