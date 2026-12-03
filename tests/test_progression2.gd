@@ -27,6 +27,7 @@ func _init() -> void:
 	_switchback()
 	_bots()
 	_eclipse_ai()
+	_review_fixes()
 	print("progression2: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -598,3 +599,143 @@ func _eclipse_ai() -> void:
 								drops += 1
 							below = under
 			check(drops == 0, "AI %s at step %d fights on the bridge without dropping through (%d over %d runs)" % [kind, st, drops, runs])
+
+
+## Final-review fixes.
+func _review_fixes() -> void:
+	# 1. A swap takes the platform it lands on: Nimue on the far platform, her decoy on the near one.
+	var r := _placed(3, P1.bridge(0), 400.0, 1000.0)
+	var w: World = r[0]
+	var me := w.controlled()
+	var d := w.fighter(r[1])
+	var mine := me.ground_index
+	var its := d.ground_index
+	var sw := false
+	for e: Dictionary in w.step(InputFrame.make(0.0, false, false, false, false, true)):
+		sw = sw or e.case == "switched"
+	check(sw and mine != its and w.controlled().ground_index == its and w.fighter(r[1]).ground_index == mine,
+		"a swap trades platforms too (%s: me %d->%d, decoy %d->%d)" % [sw, mine, w.controlled().ground_index, its, w.fighter(r[1]).ground_index])
+	# Swapping out of the air lands her: no fall speed carried onto the decoy's ground.
+	var ra := _placed(3, P1.arena())
+	var wa: World = ra[0]
+	var ma := wa.controlled()
+	ma.pos.y = 60.0
+	ma.on_ground = false
+	ma.enter(Fighter.St.AIR)
+	ma.vel.y = -300.0
+	wa._switchback(wa.index_of(ma.id), [])
+	check(wa.controlled().vel.y == 0.0 and wa.controlled().state != Fighter.St.AIR, "a swap from the air lands her (vy %.0f, %s)" % [wa.controlled().vel.y, Fighter.STATE_NAMES[wa.controlled().state]])
+
+	# 2. A refused swap is not wanted, so the bots do not press special into it; a fallen decoy does not stand.
+	var rr := _placed(3, P1.arena(), 400.0, 650.0)
+	var wr: World = rr[0]
+	var sold := wr.fighter(wr.spawn("forgedSoldier", 520.0, 0.0, 1.0))
+	sold.awake = true
+	var dr := wr.fighter(rr[1])
+	dr.on_ground = false
+	dr.pos.y = 120.0
+	check(not wr.switchback_wanted(wr.controlled()), "a decoy in the air: Switchback not wanted")
+	dr.on_ground = true
+	dr.pos.y = 0.0
+	dr.hp = 0.0
+	check(wr.standing_decoy(wr.controlled()) < 0, "a decoy at 0 HP (fallen) does not stand")
+	dr.hp = 1.0
+	var hz := Level.Hazard.from_data({"box": {"minX": dr.pos.x - 20.0, "minY": 0.0, "maxX": dr.pos.x + 20.0, "maxY": 40.0},
+		"damage": 10.0, "period": 0, "onFrames": 0, "phase": 0, "warning": 0})
+	wr.level.hazards.append(hz)
+	check(not wr.switchback_wanted(wr.controlled()), "a decoy standing in a live hazard: not wanted")
+	var cd := wr.controlled().pos.x
+	wr._switchback(wr.index_of(wr.controlled_id), [])
+	check(wr.controlled().pos.x == cd, "and the swap is refused")
+
+	# 3. A dodge cut short by a hit forgets whom it passed.
+	var w3 := World.from_level(P1.arena([["forgedSoldier", 200]]), "nimue", t, 1, -1, {}, {"nimue": 1})
+	var n := w3.controlled()
+	var foe_id := -1
+	for f: Fighter in w3.fighters:
+		if f.kind == "forgedSoldier":
+			foe_id = f.id
+			f.ai_cooldown = 100000
+	n.passed_id = foe_id
+	n.facing = 1.0
+	var false_shadow := false
+	for i in 30:
+		w3.fighter(foe_id).ai_cooldown = 100000
+		for e: Dictionary in w3.step(InputFrame.make(0.0, false, false, false, i == 0)):
+			false_shadow = false_shadow or e.case == "shadowed"
+	check(not false_shadow, "a stale passed enemy opens no Shadowstep on the next dodge")
+
+	# 4. A Sunburst press made during hit-stop still bursts.
+	var tt := Tuning.load_default()
+	var w4 := World.from_level(P1.arena(), "seraphine", tt, 1, -1, {}, {"seraphine": 3})
+	var id4 := w4.controlled_id
+	var got: Variant = null
+	for i in 40:
+		if i == 12:
+			w4.hit_stop = 3
+		for e: Dictionary in w4.step(InputFrame.make(0.0, false, false, i == 12, i == 0)):
+			if e.case == "swing" and e.id == id4 and got == null:
+				got = e.get("slot", e.index)
+	check(str(got) == "sunburst", "a press during hit-stop late in the dodge is a Sunburst (%s)" % [got])
+
+	# 5. The bots' window checks match what the step will do, frame for frame: Seraphine's dodge and the after
+	# window (Sunburst), and Nimue's Shadowstep window.
+	var wrong: Array = []
+	for k in range(1, 36):
+		var w5 := World.from_level(P1.arena(), "seraphine", tt, 1, -1, {}, {"seraphine": 3})
+		w5.step(InputFrame.make(0.0, false, false, false, true))
+		for i in k - 1:
+			w5.step(InputFrame.neutral())
+		var predicted := w5.window_slot(w5.controlled()) != null
+		var burst := false
+		for e: Dictionary in w5.step(InputFrame.make(0.0, false, false, true)):
+			burst = burst or (e.case == "swing" and e.get("slot", "") == "sunburst")
+		if burst != predicted:
+			wrong.append(k)
+	check(wrong.is_empty(), "window_slot predicts a Sunburst press on every frame (wrong at %s)" % [wrong])
+	var wrong2: Array = []
+	for k in range(0, 45):
+		var r6 := _through(1, "forgedSoldier", 460.0, -1)
+		var w6: World = r6[0]
+		for i in k:
+			w6.fighter(r6[1]).ai_cooldown = 100000
+			w6.step(InputFrame.neutral())
+		w6.fighter(r6[1]).ai_cooldown = 100000
+		var predicted := w6.window_slot(w6.controlled()) != null
+		var stab := false
+		for e: Dictionary in w6.step(InputFrame.make(0.0, false, false, true)):
+			stab = stab or (e.case == "swing" and e.get("slot", "") == "shadowstep")
+		if stab != predicted:
+			wrong2.append(k)
+	check(wrong2.is_empty(), "window_slot predicts a Shadowstep press on every frame (wrong at %s)" % [wrong2])
+
+	# 6. The autopilot does not chain into Binding Bolt when the bolt would outlast the eclipse ground.
+	tt.dummy.immortal = false
+	tt.dummy.max_hp = 100000.0
+	var w7 := World.from_level(P1.bridge(480, [["dummy", 760]], 700.0), "seraphine", tt, 1, -1, {}, {"seraphine": 1})
+	for f: Fighter in w7.fighters:
+		if f.kind == "dummy":
+			f.awake = true
+	var s7 := w7.controlled()
+	s7.facing = 1.0
+	s7.enter_attack(s7.spec.attacks.size() - 1)
+	var bolt := Progression.load_default().slot("seraphine", "binding_bolt")
+	var rest := s7.current_attack().total() - s7.state_frame
+	var found7 := false
+	for fr in 960:
+		w7.frame = fr
+		# The autopilot presses attack in close range on every 8th frame.
+		if fr % 8 == 0 and w7.eclipse_solid(w7.platforms[1]) and w7.eclipse_escape(s7) == 0.0 \
+				and w7.eclipse_escape(s7, float(rest + bolt.total())) != 0.0:
+			found7 = true
+			break
+	check(found7 and w7._next_link(s7) == bolt, "a frame where the bolt would outlast the ground")
+	check(not Autopilot.new(true).input_for(w7).attack, "there the autopilot does not chain into Binding Bolt")
+	w7.frame += 480
+	var safe := false
+	for k in 40:
+		w7.frame += 8
+		if w7.eclipse_escape(s7, float(rest + bolt.total())) == 0.0:
+			safe = Autopilot.new(true).input_for(w7).attack
+			break
+	check(safe, "on safe ground it does (the check bites)")

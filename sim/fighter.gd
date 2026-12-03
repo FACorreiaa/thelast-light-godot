@@ -88,6 +88,8 @@ var flare: bool = false
 var swapped: bool = false
 ## Switchback asked for this frame; the world resolves it with the decoys.
 var wants_switch: bool = false
+## Port-only: an attack pressed during hit-stop (Progression), so Sunburst still sees a fresh press after it.
+var stop_press: bool = false
 
 
 static func make(p_id: int, p_kind: String, p_team: String, p_spec: Specs.FighterSpec, p_pos: Vec2,
@@ -166,6 +168,7 @@ func copy() -> Fighter:
 	f.flare = flare
 	f.swapped = swapped
 	f.wants_switch = wants_switch
+	f.stop_press = stop_press
 	return f
 
 
@@ -312,6 +315,8 @@ func _port_canon() -> Dictionary:
 		out["swapped"] = true
 	if wants_switch:
 		out["wantsSwitch"] = true
+	if stop_press:
+		out["stopPress"] = true
 	return out
 
 

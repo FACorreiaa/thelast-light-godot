@@ -228,6 +228,9 @@ func step(input: InputFrame) -> Array:
 		_latch(fighters[ci], input)
 	if hit_stop > 0:
 		hit_stop -= 1
+		# Port-only: a press during hit-stop is still fresh for Sunburst (Progression) on the next simulated frame.
+		if ci >= 0 and input.attack and fighters[ci].step > 0 and Progression.has(fighters[ci], "sunburst"):
+			fighters[ci].stop_press = true
 		return []
 
 	var events: Array = []
@@ -411,6 +414,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 	var explodes := false
 	f.state_frame += 1
 	f.since_hit += 1
+	# Port-only: a fresh press this frame, or one made during the hit-stop just ended (Sunburst, Progression).
+	var press := inp.attack or f.stop_press
+	f.stop_press = false
 	if f.dodge_cooldown > 0:
 		f.dodge_cooldown -= 1
 	if f.invulnerable > 0:
@@ -465,7 +471,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			# Port-only: Shadowstep (Progression) remembers the first enemy this dodge passes through.
 			if f.step > 0 and f.passed_id < 0 and Progression.has(f, "shadowstep"):
 				f.passed_id = _overlapping_foe(f)
-			if f.step > 0 and inp.attack and Progression.has(f, "sunburst") \
+			if f.step > 0 and press and Progression.has(f, "sunburst") \
 					and f.state_frame >= d.duration - int(Progression.load_default().ability(f.kind, "sunburst").late):
 				# Port-only: Sunburst (Progression). A fresh press late in the dodge bursts out of it.
 				f.dodge_cooldown = d.cooldown
@@ -546,7 +552,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
 				f.riposte_frames = 0
 				_start_slot(f, "riposte", inp, events)
-			elif inp.attack and f.sunburst_frames > 0:
+			elif press and f.sunburst_frames > 0:
 				f.sunburst_frames = 0
 				_start_slot(f, "sunburst", inp, events)
 			elif f.attack_buffer > 0 and f.backstab_frames > 0 and _backstab_ready(f):
@@ -638,11 +644,22 @@ func _next_link(f: Fighter) -> Specs.AttackSpec:
 	return Progression.load_default().slot(f.kind, fin) if fin != "" else null
 
 
+## Port-only (Progression): on eclipse ground, whether an attack pressed now would start a next link (a chain's,
+## or an ability window's) that outlasts the ground under `f`.
+func link_outlasts_ground(f: Fighter) -> bool:
+	if level == null or level.eclipse_period <= 0 or f.step <= 0 or not f.on_ground:
+		return false
+	var next := _next_link(f) if f.state == Fighter.St.ATTACK else window_slot(f)
+	var rest := f.current_attack().total() - f.state_frame if f.state == Fighter.St.ATTACK else 0
+	return next != null and eclipse_escape(f, float(rest + next.total())) != 0.0
+
+
 ## Port-only: the slot a fresh attack press would start out of an ability window (Sunburst, Shadowstep), or null.
 func window_slot(f: Fighter) -> Specs.AttackSpec:
 	if f.step <= 0:
 		return null
-	if f.backstab_frames > 0:
+	# Read before the step, whose clocks run first: a window with one frame left is gone when the press is read.
+	if f.backstab_frames > 1:
 		return Progression.load_default().slot(f.kind, "shadowstep")
 	if Brains.sunburst_open(f):
 		return Progression.load_default().slot(f.kind, "sunburst")
@@ -676,7 +693,7 @@ func switchback_wanted(f: Fighter) -> bool:
 	if f.step <= 0 or not Progression.has(f, "switchback"):
 		return false
 	var di := standing_decoy(f)
-	if di < 0:
+	if di < 0 or _switch_refused(f, fighters[di]):
 		return false
 	var d := fighters[di]
 	var left := false
@@ -699,6 +716,8 @@ func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 		f.facing = 1.0 if inp.move_x > 0.0 else -1.0
 	f.dodge_buffer = 0
 	f.enter(Fighter.St.DODGE)
+	# Port-only: Shadowstep (Progression) counts only enemies this dodge passes; a dodge cut short forgets.
+	f.passed_id = -1
 	if f.step > 0 and f.special_cooldown == 0 and Progression.has(f, "interpose"):
 		f.interpose_for = _interpose_target(f)
 	events.append({"case": "dodged", "id": f.id})
@@ -897,12 +916,9 @@ func _navigate(f: Fighter, inp: InputFrame, leader: Fighter) -> void:
 		return
 	# Port-only: once a finisher is unlocked (Progression) the brain carries a started chain, which keeps the
 	# partner swinging in place; on eclipse ground, the next link is not pressed when it would outlast the ground.
-	if level != null and level.eclipse_period > 0 and f.step > 0 and f.on_ground:
-		var next := _next_link(f) if f.state == Fighter.St.ATTACK else window_slot(f)
-		var rest := f.current_attack().total() - f.state_frame if f.state == Fighter.St.ATTACK else 0
-		if next != null and eclipse_escape(f, float(rest + next.total())) != 0.0:
-			inp.attack = false
-			f.attack_buffer = 0
+	if link_outlasts_ground(f):
+		inp.attack = false
+		f.attack_buffer = 0
 	if level == null or not f.on_ground or not f.is_actionable():
 		return
 	var half := f.spec.width / 2.0
@@ -1571,7 +1587,7 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 func standing_decoy(f: Fighter) -> int:
 	for i in fighters.size():
 		var d := fighters[i]
-		if d.spec.is_decoy and d.is_alive() and d.owner == f.id and not d.swapped:
+		if d.spec.is_decoy and d.is_alive() and d.hp > 0.0 and d.owner == f.id and not d.swapped:
 			return i
 	return -1
 
@@ -1584,21 +1600,39 @@ func _switchback(i: int, events: Array) -> void:
 		return
 	var d := fighters[di]
 	var me := fighters[i]
-	var probe := me.copy()
-	probe.pos = d.pos.copy()
-	probe.on_ground = true
-	if not d.on_ground or eclipse_clear(probe) != 0.0 or eclipse_escape(probe) != 0.0:
+	if _switch_refused(me, d):
 		return
 	var from := me.pos.copy()
 	var was_grounded := me.on_ground
+	var my_ground := me.ground_index
 	me.pos = d.pos.copy()
 	me.vel.x = 0.0
+	me.vel.y = 0.0
 	me.on_ground = true
+	me.ground_index = d.ground_index
+	if me.state == Fighter.St.AIR:
+		me.enter(Fighter.St.IDLE)
 	d.pos = from
 	d.vel.x = 0.0
 	d.on_ground = was_grounded
+	d.ground_index = my_ground if was_grounded else -1
 	d.swapped = true
 	events.append({"case": "switched", "id": me.id, "decoy": d.id, "from": from, "to": me.pos.copy()})
+
+
+## Port-only: whether a Switchback to decoy `d` is refused: the decoy in the air, in a live hazard, or on eclipse
+## ground that is gone, going or due to form (the rules applied to `me` at the decoy's spot).
+func _switch_refused(me: Fighter, d: Fighter) -> bool:
+	if not d.on_ground:
+		return true
+	var probe := me.copy()
+	probe.pos = d.pos.copy()
+	probe.on_ground = true
+	if level != null:
+		for hazard in level.hazards:
+			if hazard.is_on(frame) and hazard.box.intersects(probe.hurtbox()):
+				return true
+	return eclipse_clear(probe) != 0.0 or eclipse_escape(probe) != 0.0
 
 
 ## Port-only: Lantern Trick: Flare (Progression). The decoy at `di` bursts, once: every non-boss enemy within reach

@@ -47,10 +47,8 @@ func input_for(world: World) -> InputFrame:
 	if escape != 0.0:
 		return InputFrame.make(escape, false, out.jump_held)
 	# Port-only: no ability swing out of a window (Sunburst, Shadowstep) that would outlast the ground.
-	if out.attack and me.on_ground:
-		var link := world.window_slot(me)
-		if link != null and world.eclipse_escape(me, float(link.total())) != 0.0:
-			out.attack = false
+	if out.attack and world.link_outlasts_ground(me):
+		out.attack = false
 	if me.on_ground and absf(out.move_x) > 0.1 and (world.eclipse_blocks(me, 1.0 if out.move_x > 0.0 else -1.0)
 			or world.eclipse_held(me, 1.0 if out.move_x > 0.0 else -1.0)):
 		out.move_x = 0.0
@@ -495,7 +493,7 @@ func _puzzle_input(me: Fighter, world: World, level: Level) -> InputFrame:
 func _slice2(me: Fighter, world: World) -> InputFrame:
 	if world.shelter_wanted(me) or world.switchback_wanted(me):
 		return InputFrame.make(0.0, false, _jump_held > 0, false, false, true)
-	if me.backstab_frames > 0:
+	if me.backstab_frames > 1:
 		return InputFrame.make(0.0, false, _jump_held > 0, true)
 	var foes: Array = []
 	for f: Fighter in world.fighters:
