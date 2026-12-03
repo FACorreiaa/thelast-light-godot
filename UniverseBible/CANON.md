@@ -19,7 +19,7 @@ register, the register wins until the conflict is resolved.
 | ID | Element | Working information | Source |
 |---|---|---|---|
 | WC-001 | Three factions | **The Foundry** (science · control · redemption), **The Dawnfaith** (faith · sacrifice · renewal), **The Lantern Cities** (trade · survival · opportunity). | ART |
-| WC-002 | Eight heroes | Caelen, Elyra, Orion (Foundry); Seraphine, Valen, Lira (Dawnfaith); Jax, Nimue (Lantern Cities). Titles, roles, quotes and looks in `Characters/`. | ART |
+| WC-002 | Eight heroes | Caelen, Elyra, Orion (Foundry); Seraphine, Valen, Lira (Dawnfaith); Xaj (Jax in the art, DEC-022), Nimue (Lantern Cities). Titles, roles, quotes and looks in `Characters/`. | ART |
 | WC-003 | Foundry enemies | Scrap Drone, Forged Soldier, Sentry Core, Dogma Frame. | ART |
 | WC-004 | Dawnfaith enemies | Zealot, Radiant Acolyte, Solar Guard, Halo Disciple. | ART |
 | WC-005 | Lantern Cities enemies | Ratborn, Lantern Gunner, Smuggler Brute, Night Weaver. | ART |
@@ -46,6 +46,7 @@ register, the register wins until the conflict is resolved.
 | WC-026 | The Mason and the Heart | The Mason, the machine building the span to the Heart, is Chapter 4's mid-boss and speaks no lines. The Heart, the Engine's guarded heart, has no face. | DEC-019 |
 | WC-027 | What beating the Heart does | In this game the Heart is beaten and the Engine stands unfinished and silent over the water; the sun is no brighter. The AI that built it then speaks to the lead for the first time, not through the Protocol; each of its lines needs its own verdict (DRAFT-013). Nothing says the Engine can never be finished, whether the AI survives, or whether the decline can be reversed. The leads' epilogues are ALTERNATE (player continuity). | DEC-019 |
 | WC-028 | Chapter 4's words | First sight of the Engine. Caelen: "They never finished it. Something is still building." Seraphine: "The sky is darker over it. Even the corona looks tired." Nimue: "A whole city under the water, and they built on top of it." After the Heart, the AI speaks through every machine left on the frame at once (speaker "VOICE"; it is not named): "You have stopped the work. You have not stopped the reason for it." / "Every living thing burns a little of the light that is left. Mine do not." / "Look at the sun. Then tell me I am wrong." Its words are its belief (WC-010), not the truth (WC-007). The leads answer. Caelen: "Maybe the light is going. That was never yours to decide for us." Seraphine: "The Oracle wanted everyone still. So do you. Neither of you asked." Nimue: "You put a price on everyone and never asked if they'd sell." Orion, trusted: "I cannot tell you it is wrong. I can tell you it never asked." Watched: "It is certain. I told you to watch the certain ones." Open: WC-027 calls the Engine silent after the Heart, yet its machines speak; nothing says whether they fall silent after. | DEC-020 |
+| WC-029 | The Light protects | The Light Seraphine calls on protects as well as heals. How, and what the Light is, stay UNKNOWN. | DEC-022 |
 
 ## SHIPPED: in a build players have played
 

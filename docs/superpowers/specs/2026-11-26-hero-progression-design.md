@@ -41,7 +41,7 @@ built it. The creator wants it for two things:
 - Every ability is used by the bot and covered by tests.
 
 **Non-goals:**
-- Progression for Elyra, Valen, Lira or Jax. They are not playable yet; their tracks come with their kits.
+- Progression for Elyra, Valen, Lira or Xaj (was Jax, DEC-022). They are not playable yet; their tracks come with their kits.
 - Unlock choices or respecs.
 - New art beyond poses and effects in the existing code-drawn style.
 
@@ -84,7 +84,7 @@ built it. The creator wants it for two things:
 3. **Presentation-only unlocks.** Moves live in the sim; faking them on screen breaks determinism and the bot.
    Ruled out.
 
-## The abilities (PROPOSED, DRAFT-015)
+## The abilities (names and cards approved: DEC-022, DEC-023)
 
 Step 1 after Chapter 1, step 2 after Chapter 2, step 3 after Chapter 3. "Card" is the text on the NEW
 ABILITY card. "Lore" flags anything that claims something about the world.
@@ -97,7 +97,7 @@ ABILITY card. "Lore" flags anything that claims something about the world.
 | 4 | Seraphine | 1 | Binding Bolt | A last bolt ends your chain and slows what it hits. | attack during the second swing's (her first bolt's) chain window | starts the `finisher` slot: a second, long bolt with `slowFrames` | chains as today | none |
 | 5 | Seraphine | 2 | Light Listens: Shelter | Your heal also shields both of you from the next hit. | Light Listens (unchanged) | each hero the heal reaches gets a ward for 180 frames that cancels the next enemy hit (melee, projectile, explosion); hazards and falls ignore it; a parried or evaded hit does not use it up; it casts even when nobody is hurt | heals as today, plus casts when a telegraph is close and a hero is unwarded | the Light protects as well as heals (extends existing "Light Listens") |
 | 6 | Seraphine | 3 | Sunburst | Attack out of a dodge to blast light all around you. | attack in a dodge's last 6 frames or the 10 after (replaces the plain swing there) | starts the `dodge_strike` slot: short-reach burst, both sides, big knockback | dodges as today; attacks out of it when 2+ enemies are near | none beyond 5 |
-| 7 | Nimue | 1 | Shadowstep | Dodge through an enemy, then strike its back. | attack within 40 frames of a dodge that passed through an enemy (replaces the plain swing there) | turns her to face it; starts the `backstab` slot (heavy, ignores frontal block) | dodges through a shielded enemy, then attacks | none |
+| 7 | Nimue | 1 | Slip Behind (was Shadowstep, DEC-022; `shadowstep` in code) | Dodge through an enemy, then strike its back. | attack within 40 frames of a dodge that passed through an enemy (replaces the plain swing there) | turns her to face it; starts the `backstab` slot (heavy, ignores frontal block) | dodges through a shielded enemy, then attacks | none |
 | 8 | Nimue | 2 | Lantern Trick: Flare | Your decoy bursts when it is struck or fades. | Lantern Trick (unchanged) | the decoy bursts once, when struck or on expiry, staggering non-boss enemies within reach | places decoys as today | none |
 | 9 | Nimue | 3 | Switchback | Special while your decoy stands: swap places with it. | special while her decoy stands (no cooldown needed; a new input path, since special is read today only at cooldown 0) | swaps her position with the decoy's, once per decoy; refused (nothing happens) when the decoy is in the air or on eclipse ground that is gone or going (`eclipse_clear`/`eclipse_escape` rules) | swaps when the decoy is behind enemies or she is cornered | none |
 | 10 | Orion | 1 | Follow-Through | A third strike ends your chain. | attack during the second swing's chain window | starts the `finisher` slot: heavy hit | chains as today | none |

@@ -2,7 +2,7 @@
 
 **Themes (ART):** trade · survival · opportunity
 **Colours (ART):** ember, amber, coal black, copper; fabric awnings and hanging lanterns.
-**Heroes (ART):** Jax, Nimue.
+**Heroes (ART):** Xaj, Nimue.
 **Enemy design (ART):** scavenged weapons, improvised tools, heavy brutes, deception and traps.
 **Boss (ART):** The Cinder King.
 
