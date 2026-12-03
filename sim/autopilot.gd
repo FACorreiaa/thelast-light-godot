@@ -214,8 +214,9 @@ func _input_for(world: World) -> InputFrame:
 		if _surface(me, world, me.pos.x + 70.0, me.pos.x + far, 60.0, 200.0):
 			_jump(inp)
 		elif not _surface(me, world, me.pos.x + half, me.pos.x + 60.0, 1.0, 400.0):
-			# Port-only: off a high ledge the far side may be a long way down (Foundry Yard, 260).
-			if _still_ground(me, world, me.pos.x + 70.0, me.pos.x + far, 400.0):
+			# Port-only: off a high ledge the far side may be a long way down (Foundry Yard, 260). The Swift heroes wait
+			# there for the next ferry, which a slower one never catches.
+			if me.spec.run_speed < World.SLOW_RUN and _still_ground(me, world, me.pos.x + 70.0, me.pos.x + far, 400.0):
 				_jump(inp)
 			else:
 				inp.move_x = 0.0
