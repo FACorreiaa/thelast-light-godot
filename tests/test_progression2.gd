@@ -739,3 +739,49 @@ func _review_fixes() -> void:
 			safe = Autopilot.new(true).input_for(w7).attack
 			break
 	check(safe, "on safe ground it does (the check bites)")
+
+	# Review Focus 3: a decoy replaced by a new one bursts as it goes, once.
+	var w8 := World.from_level(P1.arena(), "nimue", tt, 1, -1, {}, {"nimue": 2})
+	w8.step(InputFrame.make(0.0, false, false, false, false, true))
+	w8.step(InputFrame.neutral())
+	var first := -1
+	for f: Fighter in w8.fighters:
+		if f.spec.is_decoy:
+			first = f.id
+	w8.controlled().special_cooldown = 0
+	var bursts8: Array = []
+	for i in 6:
+		for e: Dictionary in w8.step(InputFrame.make(0.0, false, false, false, false, i == 0)):
+			if e.case == "decoyBurst":
+				bursts8.append(e.id)
+	var newer := -1
+	for f: Fighter in w8.fighters:
+		if f.spec.is_decoy:
+			newer = f.id
+	check(bursts8 == [first] and newer >= 0 and newer != first, "a replaced decoy bursts once as it goes, the new one stands (%s)" % [bursts8])
+
+	# Review Focus 5: the autopilot does not strike into a Shadowstep window that would outlast the ground.
+	var w9 := World.from_level(P1.bridge(480, [["dummy", 640]], 700.0), "nimue", tt, 1, -1, {}, {"nimue": 1})
+	var n9 := w9.controlled()
+	for f: Fighter in w9.fighters:
+		if f.kind == "dummy":
+			f.awake = true
+			n9.backstab_for = f.id
+	n9.backstab_frames = 30
+	var stab := Progression.load_default().slot("nimue", "shadowstep")
+	var unsafe9 := -1
+	var safe9 := -1
+	for fr in 960:
+		w9.frame = fr
+		if w9.eclipse_solid(w9.platforms[1]) and w9.eclipse_escape(n9) == 0.0:
+			if w9.eclipse_escape(n9, float(stab.total())) != 0.0:
+				if unsafe9 < 0:
+					unsafe9 = fr
+			elif safe9 < 0:
+				safe9 = fr
+	w9.frame = unsafe9
+	var at_unsafe := Autopilot.new(true).input_for(w9).attack
+	w9.frame = safe9
+	var at_safe := Autopilot.new(true).input_for(w9).attack
+	check(unsafe9 >= 0 and safe9 >= 0 and not at_unsafe and at_safe,
+		"the autopilot strikes into a Shadowstep window only when it fits the ground (unsafe %d: %s, safe %d: %s)" % [unsafe9, at_unsafe, safe9, at_safe])
