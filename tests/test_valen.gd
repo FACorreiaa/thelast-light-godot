@@ -948,6 +948,17 @@ func _review() -> void:
 		d.awake = true
 	check(w.hold_wanted(w.controlled()) == 0.0, "nor for training dummies")
 
+	# The wall shields heroes only: an enemy at his back is hit by Orion striking from beyond it.
+	w = _arena(0, 80.0)
+	_hold(w)
+	var o := _kind(w, "orion")
+	o.facing = -1.0
+	var rat := w.fighter(w.spawn("ratborn", 370.0, 0.0, 1.0))
+	o.enter_attack(0)
+	var hits: Array = []
+	w._land(o.current_attack(), w.index_of(o.id), w.index_of(rat.id), rat.hurtbox().center(), hits)
+	check(not _has(hits, "walled") and _has(hits, "hit"), "the wall never shields an enemy (%s)" % [hits.map(func(e: Dictionary) -> String: return e.case)])
+
 	# 9. The level's own hazards hurt him while he holds.
 	w = _room([], [_hazard(390.0, 422.0, 0)])
 	var hp := w.controlled().hp
