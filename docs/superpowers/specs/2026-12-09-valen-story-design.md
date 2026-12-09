@@ -180,8 +180,8 @@ in any line).
 
 - `data/story/chapter1-4.json`: a `valen` branch with `requires: {"lead": "valen"}` in each of the 22 scenes, chained
   before the fallback. **Trap:** in `approach.arrive`, `heart.end` and `engine.epilogue`, Nimue's line has no
-  `requires`, so any new lead falls through to her lines. Give hers `requires: {"lead": "nimue"}` and keep a neutral
-  ending for the chain. Also scan every scene for `requires.lead`, not only those that mention Nimue.
+  `requires`, so any new lead falls through to her lines. Builder's call: splice Valen's line between Seraphine's and
+  Nimue's (Seraphine's `otherwise` points to his), so Nimue's fallback is never reached for him and nothing else moves. Also scan every scene for `requires.lead`, not only those that mention Nimue.
 - `data/story/chapter1.json`: the scenes `breach.arrive` and `breach.orion`.
 - `data/levels/breach.json`: the opening level (option A), sized like the Sun Gauges. It should teach Hold the Line:
   his special is unlocked from the start.
