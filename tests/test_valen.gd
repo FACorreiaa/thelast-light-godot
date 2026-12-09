@@ -52,12 +52,16 @@ func _body() -> void:
 	check([b.windup, b.active, b.recovery, b.damage, b.reach] == [10, 6, 26, 26.0, 92.0], "second swing")
 	check(String(v.special["case"]) == "hold" and int(v.special["frames"]) == 120 and int(v.special["cooldown"]) == 600, "Hold the Line")
 	check(Fighter.team_of("valen") == "hero", "he is a hero")
-	check(GameScene.route("valen") == GameScene.route("seraphine"), "he plays Seraphine's route")
+	# His story (DEC-026): his own opening, then Seraphine's levels; no longer a preview.
+	var mine := GameScene.route("valen")
+	check(mine[0] == "breach", "he opens at the Breach")
+	check(mine.slice(1) == GameScene.route("seraphine").slice(1), "then plays the Dawnfaith route")
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
 	for c: Dictionary in index.chapters:
-		check(not (c.route as Dictionary).has("valen"), "he is not in %s's routes" % c.id)
-	for f: Dictionary in index.factions:
-		check(String(f.lead) != "valen", "he is not the %s lead in the menus" % f.id)
+		check((c.route as Dictionary).has("valen"), "he has a route in %s" % c.id)
+	check(index.factions.any(func(f: Dictionary) -> bool: return f.id == "dawnfaith" and f.lead == "valen" and f.opening == "breach"),
+		"he is a Dawnfaith lead, opening at the Breach")
+	check(not GameScene.PREVIEW_LEADS.has("valen"), "he is no longer a preview lead")
 
 
 ## Valen (controlled, facing right at x 400) and Orion in an arena; Orion stands `orion_dx` from him.

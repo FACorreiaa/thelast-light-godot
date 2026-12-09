@@ -363,6 +363,7 @@ func _run() -> void:
 	await _progression()
 	await _progression2()
 	await _preview_lead()
+	await _valen_run()
 	await _valen_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
@@ -604,8 +605,12 @@ static func _bytes(dir: String, file: String) -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(dir.path_join(file))
 
 
-## A preview lead (`--lead valen`) leaves the player's own run alone: nothing is saved, forgotten or told.
+## A preview lead (GameScene.PREVIEW_LEADS, `--lead <name>`) leaves the player's own run alone: nothing is saved,
+## forgotten or told. Skipped while no hero is in preview.
 func _preview_lead() -> void:
+	if GameScene.PREVIEW_LEADS.is_empty():
+		return
+	var preview: String = GameScene.PREVIEW_LEADS.keys()[0]
 	var app := await _launch()
 	app.begin("seraphine")
 	await _frames(2)
@@ -619,9 +624,9 @@ func _preview_lead() -> void:
 	var told := _bytes(dir, "story.json")
 	check(progress.size() > 0 and told.size() > 0, "there is a save to protect")
 	# In the app: his run starts, a level is cleared, a hint is shown, a scene is cued.
-	app.scene.begin_as("valen")
+	app.scene.begin_as(preview)
 	await _frames(2)
-	check(app.scene.lead == "valen" and app.scene.world.controlled().kind == "valen", "Valen can be played")
+	check(app.scene.lead == preview and app.scene.world.controlled().kind == preview, "a preview lead can be played")
 	check(not app.story.begin("protocol.end") and not app.story.is_active(), "no scene plays for a preview lead")
 	app.scene._save_progress()
 	app.scene._complete_level()
@@ -647,7 +652,24 @@ func _preview_lead() -> void:
 	told = _bytes(dir, "story.json")
 	var out: Array = []
 	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-		"--", "--save-dir", dir, "--lead", "valen", "--level", "2", "--smoke", "120"], out, true)
+		"--", "--save-dir", dir, "--lead", preview, "--level", "2", "--smoke", "120"], out, true)
 	check(code == 0 and str(out).contains("level=2") and str(out).contains("story=idle") and not str(out).contains("SCRIPT ERROR"),
-		"launching with --lead valen plays the level, with no scene (%d)" % code)
+		"launching with --lead <preview> plays the level, with no scene (%d)" % code)
 	check(_bytes(dir, "progress.cfg") == progress and _bytes(dir, "story.json") == told, "and leaves both save files as they were")
+
+
+## Valen is an ordinary lead now (DEC-026): a New Game as him opens at the Breach, plays his scene and saves.
+func _valen_run() -> void:
+	var app := await _launch()
+	app.begin("valen")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "valen", "his story is not muted")
+	check(app.scene.world.level.name == "The Breach", "his run opens at the Breach")
+	check(app.story.is_active() and app.story.runner.scene_id == "breach.arrive", "and his arrival plays")
+	check(app.story.state.flags.get("lead") == "valen", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "valen" and String(cfg.get_value("progress", "level", "")) == "breach",
+		"his run is saved")
+	app.queue_free()
+	await _frames(2)

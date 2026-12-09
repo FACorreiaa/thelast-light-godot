@@ -192,6 +192,68 @@
         }
       }
     },
+    "breach.arrive": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "VALEN",
+          "text": "Every machine I've broken walked out of this place.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "VALEN",
+          "text": "Tonight I go in after the rest."
+        }
+      }
+    },
+    "breach.orion": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ORION",
+          "text": "Are you hurt? It was aiming for your back.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "VALEN",
+          "text": "You stood in front of its blow. Machines don't do that.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "ORION",
+          "text": "I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+          "choices": [
+            {
+              "text": "Walk beside me. For now.",
+              "next": "trusted",
+              "set": {
+                "orion": "trusted"
+              }
+            },
+            {
+              "text": "Walk ahead. My blade stays drawn.",
+              "next": "watched",
+              "set": {
+                "orion": "watched"
+              }
+            }
+          ]
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Beside. Then you should know I cannot lie, not even to be kind.",
+          "next": "trusted2"
+        },
+        "trusted2": {
+          "speaker": "VALEN",
+          "text": "Good. Don't start."
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Drawn, then. In your place, I would not lower it either."
+        }
+      }
+    },
     "hall.enter": {
       "start": "caelen",
       "lines": {

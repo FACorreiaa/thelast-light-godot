@@ -147,7 +147,7 @@ func _valen_scenes(lib: Story.Library) -> int:
 			"VALEN|I've broken machines all my life. The one beside me learned to stand in front of people. Yours never did."], heart],
 		"engine.epilogue": [["VALEN|There are still machines on the roads. From now on I ask what they're guarding before I break them."], epilogue],
 	}
-	var bad := 0
+	var bad := _breach(lib)
 	if want.size() != 22:
 		print("MISMATCH Valen's table has %d scenes, not 22" % want.size())
 		bad += 1
@@ -175,3 +175,33 @@ func _lines(lib: Story.Library, scene: String, flags: Dictionary) -> Array:
 		out.append("%s|%s" % [r.line.speaker, r.line.text])
 		r.advance()
 	return out
+
+
+## His opening (DEC-026): the arrival, then Orion after taking the blow, ending on the usual choice.
+func _breach(lib: Story.Library) -> int:
+	var bad := 0
+	var arrive := _lines(lib, "breach.arrive", {"lead": "valen"})
+	if arrive != ["VALEN|Every machine I've broken walked out of this place.", "VALEN|Tonight I go in after the rest."]:
+		print("MISMATCH breach.arrive: %s" % [arrive])
+		bad += 1
+	var head := ["ORION|Are you hurt? It was aiming for your back.", "VALEN|You stood in front of its blow. Machines don't do that.",
+		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.|Walk beside me. For now./Walk ahead. My blade stays drawn."]
+	var after := {0: ["trusted", ["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "VALEN|Good. Don't start."]],
+		1: ["watched", ["ORION|Drawn, then. In your place, I would not lower it either."]]}
+	for pick: int in after:
+		var r := Story.Runner.start("breach.orion", lib, Story.State.from_json({"flags": {"lead": "valen"}}))
+		var got: Array = []
+		while r != null and not r.is_finished() and got.size() < 20:
+			var offered := r.choices()
+			var line := "%s|%s" % [r.line.speaker, r.line.text]
+			if offered.is_empty():
+				got.append(line)
+				r.advance()
+			else:
+				got.append(line + "|" + "/".join(PackedStringArray(offered.map(func(c: Dictionary) -> String: return c.text))))
+				r.choose(pick)
+		var want: Array = head + after[pick][1]
+		if got != want or r == null or r.state.flags.get("orion") != after[pick][0]:
+			print("MISMATCH breach.orion pick %d: %s" % [pick, got])
+			bad += 1
+	return bad
