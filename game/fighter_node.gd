@@ -26,6 +26,9 @@ var mark := SkShape.new()
 var ward := SkShape.new()
 ## Port-only: shown around a hero Seraphine's Shelter has warded (Progression).
 var shelter := SkShape.new()
+## Valen's wall while he holds the line, and how long it still flashes from the last hit it stopped.
+var wall := SkShape.new()
+var wall_flash := 0
 var aura: SkShape
 var thrusters: Array[SkShape] = []
 ## The look of The Protocol's last phase has been applied.
@@ -49,7 +52,7 @@ const CLEAR := Color(0, 0, 0, 0)
 func _init(p_kind: String) -> void:
 	kind = p_kind
 	match kind:
-		"seraphine":
+		"seraphine", "valen":
 			rim = Palette.GOLD
 		"nimue", "decoy":
 			rim = Palette.VIOLET
@@ -63,13 +66,14 @@ func _init(p_kind: String) -> void:
 			rim = Palette.CYAN if Fighter.team_of(kind) == "hero" else (Palette.STEEL if kind == "dummy" else Palette.RED)
 	if kind == "orion":
 		base_fill = Palette.PLATE
-	if kind == "seraphine" or kind == "lastOracle":
+	if kind in ["seraphine", "valen", "lastOracle"]:
 		base_fill = Palette.IVORY
 	add_child(figure)
 	_build_marker()
 	_build_mark()
 	_build_ward()
 	_build_shelter()
+	_build_wall()
 	var builder := "_build_" + kind.to_snake_case()
 	if has_method(builder):
 		call(builder)
@@ -199,6 +203,20 @@ func _build_shelter() -> void:
 	Sk.z(shelter, 6)
 	shelter.visible = false
 	add_child(shelter)
+
+
+## A tall pane of warm light, standing on the line itself.
+func _build_wall() -> void:
+	wall.path = _pane()
+	wall.stroke_color = Palette.GOLD
+	wall.line_width = 2
+	Sk.z(wall, 6)
+	wall.visible = false
+	add_child(wall)
+
+
+static func _pane() -> SkPath:
+	return SkPath.rounded_rect(-5, 4, 10, 116, 5)
 
 
 func _build_dummy() -> void:
@@ -507,6 +525,23 @@ func _build_seraphine() -> void:
 	weapon.add_child(sun)
 
 
+## Valen: the broadest of the heroes, in heavy ivory plate, with a long cloak, a visor lit gold and a long sword.
+func _build_valen() -> void:
+	leg(-8, 34, 34, 11)
+	leg(8, 34, 34, 11)
+	part(SkPath.polygon([Vector2(-10, 70), Vector2(0, 70), Vector2(-8, 36), Vector2(-20, 4), Vector2(-32, 8), Vector2(-20, 46)]), -2)
+	part(SkPath.polygon([Vector2(-14, 68), Vector2(15, 68), Vector2(17, 50), Vector2(11, 30), Vector2(-12, 30), Vector2(-17, 50)]))
+	# Shoulder plates.
+	part(SkPath.polygon([Vector2(-21, 60), Vector2(-17, 73), Vector2(-5, 71), Vector2(-7, 58)]), 1)
+	part(SkPath.polygon([Vector2(21, 59), Vector2(18, 73), Vector2(6, 71), Vector2(8, 58)]), 1)
+	# A closed helm.
+	part(SkPath.polygon([Vector2(-8, 70), Vector2(-9, 84), Vector2(-2, 90), Vector2(8, 87), Vector2(11, 78), Vector2(8, 70)]), 1)
+	eye = lit(SkPath.rect(0, -1.2, 9, 2.4), Palette.GOLD, 2, Vector2(2, 80))
+	lit(SkPath.rect(-11, -1, 22, 2), Palette.GOLD, 1, Vector2(0, 33))
+	_sun_mark(Vector2(3, 53), 4.0)
+	blade(66, Palette.GOLD, Vector2(8, 52))
+
+
 ## Nimue: black and violet, long hair, a red lantern carried low, short throwing blades.
 func _build_nimue() -> void:
 	leg(-5, 30, 30, 7)
@@ -722,6 +757,16 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 	# The ward blinks as it runs out.
 	@warning_ignore("integer_division")
 	shelter.alpha = 0.3 if f.shelter_frames < 60 and (frame / 6) % 2 == 0 else 0.55 + 0.25 * sin(fr * 0.1)
+	wall.visible = f.state == Fighter.St.HOLD_LINE and f.is_alive()
+	if wall.visible:
+		wall.position.x = f.spec.width / 2.0
+		# It rises as he sets himself, brightens where it is struck, and thins out as it ends.
+		wall.scale.y = minf(1.0, 0.4 + float(f.state_frame) * 0.1)
+		wall.fill_color = Sk.with_alpha(Palette.WHITE if wall_flash > 0 else Palette.GOLD, 0.75 if wall_flash > 0 else 0.3)
+		wall.glow_width = 12.0 if wall_flash > 0 else 6.0
+		@warning_ignore("integer_division")
+		wall.alpha = 0.4 if f.state_duration - f.state_frame < 30 and (frame / 5) % 2 == 0 else 0.9 + 0.1 * sin(fr * 0.12)
+	wall_flash = maxi(0, wall_flash - 1)
 	if aura != null:
 		aura.visible = f.is_alive() and f.awake
 	marker.visible = controlled and f.is_alive()
@@ -784,6 +829,10 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 			# Braced: low, wide, lit.
 			stretch = Vector2(1.12, 0.92)
 			tint = Palette.CYAN
+		Fighter.St.HOLD_LINE:
+			# Feet set, weight behind the wall.
+			tilt = -0.07
+			stretch = Vector2(1.06, 0.96)
 		Fighter.St.STAGGERED:
 			tilt = (0.06 if kind == "theProtocol" else 0.18) + 0.06 * sin(fr * 0.5)
 			tint = Palette.EMBER
@@ -925,6 +974,8 @@ func _sweeps() -> Array:
 			return [[-0.4, -2.2], [-2.6, 0.4]]
 		"seraphine":
 			return [[0.4, -1.9], [-1.57, -1.57]]
+		"valen":
+			return [[0.7, -2.1], [1.5, -2.5]]
 		"nimue":
 			return [[0.6, -1.8], [0.3, -1.9], [1.2, -2.2]]
 	return [[1.1, -2.3]]
@@ -935,6 +986,7 @@ func _weapon_length() -> float:
 		"caelen": return 62
 		"orion": return 46
 		"seraphine": return 64
+		"valen": return 68
 		"nimue": return 30
 		"ratborn": return 22
 		"smugglerBrute": return 70
@@ -962,7 +1014,8 @@ func _animate_weapon(f: Fighter) -> void:
 		arc_drawn = false
 	var a := f.current_attack()
 	if f.state != Fighter.St.ATTACK or a == null:
-		weapon_pivot.rotation = rest
+		# Holding the line, Valen keeps his sword upright behind the wall.
+		weapon_pivot.rotation = 0.12 if f.state == Fighter.St.HOLD_LINE else rest
 		return
 	var sweeps := _sweeps()
 	var sw: Array = sweeps[f.attack_index % sweeps.size()]
@@ -981,6 +1034,8 @@ func _animate_weapon(f: Fighter) -> void:
 				# Seraphine's second strike and all of Nimue's reach out past the weapon: draw how far.
 				if (kind == "seraphine" and f.attack_index == 1) or kind == "nimue":
 					_draw_streak(a.reach, a.y_offset + a.height / 2.0, 3.0 if kind == "nimue" else 6.0)
+				elif f.slot == "answering_light":
+					_throw_pane(f.spec.width / 2.0, a.reach)
 				else:
 					_draw_arc(from, to, _weapon_length())
 					# Port-only: an ability swing that cuts both ways (Full Arc, Answer for Both) shows behind too.
@@ -989,6 +1044,16 @@ func _animate_weapon(f: Fighter) -> void:
 		_:
 			var t := (fr - float(a.windup + a.active)) / float(maxi(a.recovery, 1))
 			weapon_pivot.rotation = to + (rest - to) * t * t
+
+
+## Answering Light: the wall leaves him and runs out to the end of its reach.
+func _throw_pane(from: float, reach: float) -> void:
+	var pane := SkShape.make(_pane(), Sk.with_alpha(Palette.GOLD, 0.55), Palette.WHITE, 3, 12)
+	pane.position.x = from
+	Sk.z(pane, 5)
+	add_child(pane)
+	pane.create_tween().tween_property(pane, "position:x", from + reach, 0.1)
+	Sk.fade_out_and_free(pane, 0.26)
 
 
 ## A bolt of light or a thrown blade's path, straight out from the body.

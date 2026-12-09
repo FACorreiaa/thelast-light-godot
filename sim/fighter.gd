@@ -2,11 +2,13 @@ class_name Fighter
 extends RefCounted
 ## One fighter. A Swift struct: World copies it (copy()) exactly where Swift copies it.
 
-enum St { IDLE, RUN, AIR, ATTACK, DODGE, HITSTUN, STAGGERED, FUSE, GUARD_STANCE, PHASE_SHIFT, DEAD }
+enum St { IDLE, RUN, AIR, ATTACK, DODGE, HITSTUN, STAGGERED, FUSE, GUARD_STANCE, PHASE_SHIFT, DEAD,
+	## Port-only: Valen's Hold the Line.
+	HOLD_LINE }
 enum Phase { NONE, WINDUP, ACTIVE, RECOVERY }
 
 const STATE_NAMES := ["idle", "run", "air", "attack", "dodge", "hitstun", "staggered", "fuse",
-	"guardStance", "phaseShift", "dead"]
+	"guardStance", "phaseShift", "dead", "holdLine"]
 
 var id: int
 ## FighterKind case name ("caelen", "scrapDrone").
@@ -321,4 +323,4 @@ func _port_canon() -> Dictionary:
 
 
 static func team_of(k: String) -> String:
-	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "decoy"] else "enemy"
+	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "decoy"] else "enemy"
