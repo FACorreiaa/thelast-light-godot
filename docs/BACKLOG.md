@@ -63,7 +63,9 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    and burst; called Jax until DEC-022). The owner brief says all eight become playable.
    **Valen is first** (DEC-024): kit design in `docs/superpowers/specs/2026-12-03-valen-kit-design.md`, approved (DEC-025).
    **Kit built**: playable with `--lead valen`, not in the menus, nothing saved, no story scenes. Balance in
-   `docs/balance/2026-12-03-valen.md`. Next: the creator's feel and pixel verdicts, then his story, in its own spec.
+   `docs/balance/2026-12-03-valen.md`. Still open: the creator's feel and pixel verdicts.
+   **Story approved** (DEC-026): `docs/superpowers/specs/2026-12-09-valen-story-design.md`, building on
+   `feat/valen-story` (stacked on `feat/valen-kit`).
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);

@@ -1,7 +1,8 @@
 # Valen's story: design (DRAFT-017)
 
-Status: **PROPOSED, awaiting the creator's verdict.** Nothing here is canon. Every line is a draft, every world claim
-needs approval before it ships, and nothing is built until this document is approved.
+Status: **APPROVED (DEC-026, 2026-12-09).** Creator: "Go with your recommendations". Taken: decision 1 A (The Breach),
+decision 2 A (hero pick after the faction pick), decision 3 A (he keeps hunting, but asks first); the five claims
+accepted (WC-031 to WC-033) and the lines approved as drafted, the Sworn line in its main form.
 
 ## Intent
 
