@@ -364,6 +364,7 @@ func _run() -> void:
 	await _progression2()
 	await _preview_lead()
 	await _valen_run()
+	await _hero_pick()
 	await _valen_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
@@ -671,5 +672,57 @@ func _valen_run() -> void:
 	cfg.load(SaveDir.path("progress.cfg"))
 	check(String(cfg.get_value("progress", "lead", "")) == "valen" and String(cfg.get_value("progress", "level", "")) == "breach",
 		"his run is saved")
+	app.queue_free()
+	await _frames(2)
+
+
+## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen.
+func _hero_pick() -> void:
+	var app := await _launch()
+	var texts := func() -> Array:
+		return app.menus.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var portraits := func() -> int:
+		return app.menus.find_children("*", "TextureRect", true, false).size()
+	app.new_game()
+	await _frames(2)
+	check(portraits.call() == 4, "the faction pick shows four heroes on three cards (%d)" % portraits.call())
+	check(texts.call().has("Seraphine · Valen") and texts.call().has("Two ways in. Choose your hero next."),
+		"the Dawnfaith card names both heroes")
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == "dawnfaith", "the Dawnfaith opens the hero pick")
+	check(portraits.call() == 2, "two heroes to choose from")
+	var t: Array = texts.call()
+	check(t.has("CHOOSE A HERO") and t.find("Seraphine") >= 0 and t.find("Seraphine") < t.find("Valen"), "Seraphine, then Valen")
+	check(t.has("THE PALADIN") and t.has("“As long as one light still burns, we fight.”")
+		and t.has("Go in through the breach. Break the machines where they're made."), "Valen's card")
+	(app.menus._keys[KEY_ESCAPE] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.FACTION_PICK, "Escape goes back to the faction pick")
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	check(texts.call().has("Back"), "the hero pick has a Back button (it shares Escape's action)")
+	(app.menus._keys[KEY_2] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == "valen" and app.scene.world.level.name == "The Breach",
+		"2 chooses Valen, at the Breach")
+	app.new_game()
+	await _frames(2)
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	(app.menus._keys[KEY_1] as Callable).call()
+	await _frames(2)
+	check(app.scene.lead == "seraphine" and app.scene.world.level.name == "The Sun Gauges", "1 chooses Seraphine, at the Sun Gauges")
+	for pair: Array in [[KEY_1, "caelen"], [KEY_3, "nimue"]]:
+		app.new_game()
+		await _frames(2)
+		(app.menus._keys[pair[0]] as Callable).call()
+		await _frames(2)
+		check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == pair[1], "a one-hero faction starts at once: %s" % pair[1])
+	app.new_game()
+	await _frames(2)
+	(app.menus._keys[KEY_2] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.HERO_PICK, "2 on the faction pick is still the Dawnfaith")
 	app.queue_free()
 	await _frames(2)
