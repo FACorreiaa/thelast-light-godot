@@ -1594,13 +1594,14 @@ func hold_wanted(f: Fighter) -> float:
 		var coming := false
 		for e in fighters:
 			if e.team == f.team or not e.is_alive() or not e.awake or e.spec.immortal \
-					or absf(e.pos.y - f.pos.y) > float(f.spec.special["lureHeight"]) or _rock_between(f, e):
+					or absf(e.pos.y - f.pos.y) > float(f.spec.special["lureHeight"]):
 				continue
 			var ahead := (e.pos.x - f.pos.x) * dir
 			if ahead < f.spec.width / 2.0:
 				at_back = at_back or ahead > -HOLD_BACK
 				continue
-			if ahead <= HOLD_CROWD:
+			# Rock between does not stop a swing, but what stands behind it is no crowd.
+			if ahead <= HOLD_CROWD and not _rock_between(f, e):
 				near += 1
 			for g in fighters:
 				if g.team == f.team and g.is_alive() and g.awake and (g.id == f.id or (g.pos.x - f.pos.x) * dir < 0.0) \

@@ -938,6 +938,10 @@ func _review() -> void:
 	for x: float in [500.0, 540.0]:
 		_idle(w, x)
 	check(w.hold_wanted(w.controlled()) == 0.0, "not for two enemies behind rock")
+	w = _room([{"box": {"minX": 440.0, "minY": 0.0, "maxX": 460.0, "maxY": 220.0}, "oneWay": false,
+		"travel": {"x": 0.0, "y": 0.0}, "period": 0}], [])
+	_swinging(w, 480.0, -1.0)
+	check(w.hold_wanted(w.controlled()) == 1.0, "but for a swing through it, which rock does not stop")
 	w = _arena()
 	for x: float in [470.0, 520.0]:
 		var d := w.fighter(w.spawn("dummy", x, 0.0, -1.0))
