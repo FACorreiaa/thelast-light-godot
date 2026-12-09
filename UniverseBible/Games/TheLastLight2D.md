@@ -11,7 +11,7 @@ the Godot port (`sim/`, `game/`, `data/` in `thelast-light-godot`); the Swift ga
 | The Foundry, its colours, its enemies, The Protocol | WORKING (ART) | Chapter 1 region and boss |
 | Caelen, Orion | WORKING (ART); backstory PROPOSED | Lead and companion |
 | Seraphine, Nimue as other leads | WORKING (ART); arcs PROPOSED | Chosen at New Game by faction. Each has her own opening (DEC-012). Kits are gameplay, not canon: Seraphine's **Light Listens** heals and later shields (WC-029), Nimue's **Lantern Trick** leaves a decoy |
-| Valen as a second Dawnfaith lead | WORKING (DEC-024, DEC-026) | His moves are in the game (DEC-025). His story is decided (DEC-026): opening The Breach, a line in every shared scene, his epilogue, and a hero pick after the faction pick at New Game. Lines in `docs/superpowers/specs/2026-12-09-valen-story-design.md` |
+| Valen as a second Dawnfaith lead | WORKING (DEC-024, DEC-026) | His moves are in the game (DEC-025). His story is decided and in the game (DEC-026): opening The Breach, a line in every shared scene, his epilogue, and a hero pick after the faction pick at New Game. Lines in `docs/superpowers/specs/2026-12-09-valen-story-design.md` |
 | The AI's goal | WORKING (WC-010) | Implied: a line where the others never woke |
 | The Eclipse Engine | WORKING (ART, DEC-016); most details UNKNOWN | Hook at the end of Chapter 1 (DEC-011); the final chapter climbs it and beats its Heart; the AI then speaks (DEC-016, DEC-017, DEC-019) |
 | The Lantern Cities, their enemies, The Cinder King | WORKING (ART) | Chapter 2 region; the Cinder King's fight is next |
