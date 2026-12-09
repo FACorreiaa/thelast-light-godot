@@ -209,6 +209,14 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "I've broken them one at a time on the roads. Here they stand in rows.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -242,6 +250,15 @@
           "text": "It counted every hour the light has lost. I will carry that count home, whether they want it or not.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "It gave the orders, and the machines obeyed. I know what that looks like now.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -295,6 +312,15 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "A guard that only faces forward. I know how to stand like that.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue",
           "next": "trusted"
         },
@@ -345,6 +371,14 @@
           "text": "Every door here wants a hand on a lever. The Foundry trusts nothing that walks.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Every door here waits to be told to open. Like everything the Foundry made.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },

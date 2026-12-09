@@ -17,6 +17,14 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Machines building over a drowned city. Everything I ever hunted, in one place.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -57,6 +65,15 @@
           "text": "The Oracle wanted everyone still. So do you. Neither of you asked.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "I've broken machines all my life. The one beside me learned to stand in front of people. Yours never did.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -110,7 +127,7 @@
           "requires": {
             "lead": "seraphine"
           },
-          "otherwise": "nimue",
+          "otherwise": "valen",
           "next": "seraphine_trusted"
         },
         "seraphine_trusted": {
@@ -124,6 +141,27 @@
         "seraphine_watched": {
           "speaker": "ORION",
           "text": "Keep watching me. They will be watching both of us."
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "There are still machines on the roads. From now on I ask what they're guarding before I break them.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "nimue",
+          "next": "valen_trusted"
+        },
+        "valen_trusted": {
+          "speaker": "ORION",
+          "text": "Ask me first. I know most of them.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "valen_watched"
+        },
+        "valen_watched": {
+          "speaker": "ORION",
+          "text": "Ask, then strike. That is already more than you gave me."
         },
         "nimue": {
           "speaker": "NIMUE",
