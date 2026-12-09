@@ -575,8 +575,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						if f.on_ground:
 							f.vel.x = 0.0
 							f.special_cooldown = int(sp["cooldown"])
-							# An attack pressed before the hold must not throw the wall (Answering Light).
+							# An attack or dodge pressed before the hold must not throw the wall or end the hold.
 							f.attack_buffer = 0
+							f.dodge_buffer = 0
 							f.enter(Fighter.St.HOLD_LINE, int(sp["frames"]))
 							events.append({"case": "heldLine", "id": f.id})
 			elif _can_dodge(f):
@@ -1585,12 +1586,15 @@ func hold_wanted(f: Fighter) -> float:
 	for s in strikes:
 		if not s.is_done() and s.box.min_x < f.pos.x + f.spec.width / 2.0 and s.box.max_x > f.pos.x - f.spec.width / 2.0:
 			return 0.0
+	if _hazard_near(f, f.pos.x - f.spec.width / 2.0 - 8.0, f.pos.x + f.spec.width / 2.0 + 8.0, int(f.spec.special["frames"])):
+		return 0.0
 	for dir: float in [f.facing, -f.facing]:
 		var near := 0
 		var at_back := false
 		var coming := false
 		for e in fighters:
-			if e.team == f.team or not e.is_alive() or not e.awake or absf(e.pos.y - f.pos.y) > float(f.spec.special["lureHeight"]):
+			if e.team == f.team or not e.is_alive() or not e.awake or e.spec.immortal \
+					or absf(e.pos.y - f.pos.y) > float(f.spec.special["lureHeight"]) or _rock_between(f, e):
 				continue
 			var ahead := (e.pos.x - f.pos.x) * dir
 			if ahead < f.spec.width / 2.0:
@@ -1635,7 +1639,52 @@ func holding_input(f: Fighter) -> InputFrame:
 			in_reach += 2 if e.spec.boss else 1
 	if in_reach >= 2 and f.state_frame >= f.state_duration / 2:
 		return InputFrame.make(0.0, false, false, true)
-	return InputFrame.make(0.0 if near or not Progression.has(f, "advance") else f.facing)
+	var on := not near and Progression.has(f, "advance")
+	if on:
+		# Not into a hazard that is on or soon will be, nor onto eclipse ground that goes before the hold ends.
+		var edge := f.pos.x + f.facing * (f.spec.width / 2.0 + 6.0)
+		on = not _hazard_near(f, Sw.min_d(edge, edge + f.facing * 40.0), Sw.max_d(edge, edge + f.facing * 40.0), 45) \
+			and not _eclipse_ground_ends(f, edge, f.state_duration - f.state_frame + HOLD_GET_OFF)
+	return InputFrame.make(f.facing if on else 0.0)
+
+
+## Bots: frames allowed to get off eclipse ground after a hold.
+const HOLD_GET_OFF := 60
+
+
+## A level hazard overlapping `x0`..`x1` at `f`'s height that is on, or comes on within `frames`.
+func _hazard_near(f: Fighter, x0: float, x1: float, frames: int) -> bool:
+	if level == null:
+		return false
+	var probe := Box.new(x0, f.pos.y, x1, f.pos.y + f.spec.height)
+	for h in level.hazards:
+		if h.box.intersects(probe) and (h.is_on(frame) or h.frames_until_on(frame) <= frames):
+			return true
+	return false
+
+
+## Eclipse ground at `x`, under `f`'s feet, that will go within `frames`.
+func _eclipse_ground_ends(f: Fighter, x: float, frames: int) -> bool:
+	if level == null or level.eclipse_period <= 0:
+		return false
+	for i in platforms.size():
+		var b := platform_boxes[i]
+		if platforms[i].eclipse != 0 and eclipse_there(i) and b.min_x <= x and x <= b.max_x and absf(b.max_y - f.pos.y) < 2.0:
+			return eclipse_swap_in() < frames
+	return false
+
+
+## Solid rock between `f` and `e` at body height: what stands behind it cannot reach him this hold.
+func _rock_between(f: Fighter, e: Fighter) -> bool:
+	var lo := Sw.min_d(f.pos.x, e.pos.x)
+	var hi := Sw.max_d(f.pos.x, e.pos.x)
+	var y := f.pos.y + f.spec.height / 2.0
+	for i in mini(platforms.size(), platform_boxes.size()):
+		var b := platform_boxes[i]
+		if not platforms[i].one_way and platforms[i].eclipse == 0 and b.min_x > lo and b.max_x < hi \
+				and b.min_y < y and b.max_y > y:
+			return true
+	return false
 
 
 ## Whether a holding `f` may take the next step forward (Advance): not off a ledge, nor onto eclipse ground that is gone
@@ -1662,11 +1711,15 @@ func _shoulder(events: Array) -> void:
 		var me := f.hurtbox()
 		var a := Progression.load_default().ability(f.kind, "shoulder")
 		for e in fighters:
+			# A lit drone still goes off, and a boss changing form is not interrupted (as with a flare).
 			if e.team == f.team or not e.is_alive() or e.spec.boss or e.spec.rooted or e.spec.armored \
+					or e.state in [Fighter.St.FUSE, Fighter.St.PHASE_SHIFT] \
 					or f.hit_ids.has(e.id) or not e.hurtbox().intersects(me):
 				continue
 			f.hit_ids[e.id] = true
-			e.enter(Fighter.St.STAGGERED, int(a.stagger))
+			# A longer stagger already running (a parry's) is kept.
+			if not (e.state == Fighter.St.STAGGERED and e.state_duration - e.state_frame > int(a.stagger)):
+				e.enter(Fighter.St.STAGGERED, int(a.stagger))
 			e.vel.x = f.facing * float(a.push)
 			events.append({"case": "shouldered", "id": f.id, "target": e.id, "at": e.hurtbox().center()})
 

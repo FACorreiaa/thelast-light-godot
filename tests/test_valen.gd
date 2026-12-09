@@ -32,6 +32,7 @@ func _init() -> void:
 	_wants()
 	_holding_bot()
 	_ai_valen()
+	_review()
 	print("valen: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -803,3 +804,150 @@ func _ai_valen() -> void:
 			ev.append_array(w.step(InputFrame.neutral()))
 		check(_has(ev, "heldLine") and _has(ev, "walled"), "step %d: an AI-run Valen holds against the swing" % step)
 		check(not ev.any(func(e: Dictionary) -> bool: return e.case == "dodged" and e.id == v), "step %d: and does not dodge out of it" % step)
+
+
+## A floor with `extra` platforms and `hazards`, Orion beside Valen.
+func _room(extra: Array, hazards: Array, step := 2) -> World:
+	var plats: Array = [P1._plat(-200, 2200, 0)]
+	plats.append_array(extra)
+	var d := {"name": "Review room", "width": 2000.0, "start": {"x": 400.0, "y": 0.0}, "platforms": plats,
+		"hazards": hazards, "levers": [], "plates": [], "gates": [], "checkpoints": [], "pickups": [], "enemies": [],
+		"partner": {"kind": "orion", "pos": {"x": 320.0, "y": 0.0}}, "boss": null, "twin": null, "scenes": [],
+		"exitX": 1900.0, "killY": -260.0}
+	var w := World.from_level(Level.from_data(d), "valen", t, 1, -1, {}, {"valen": step, "orion": step})
+	w.step(InputFrame.neutral())
+	var me := w.controlled()
+	me.pos.x = 400.0
+	me.facing = 1.0
+	me.enter(Fighter.St.IDLE)
+	me.hp = me.spec.max_hp
+	me.invulnerable = 0
+	me.vel.x = 0.0
+	w.hit_stop = 0
+	return w
+
+
+static func _hazard(x0: float, x1: float, phase: int) -> Dictionary:
+	return {"box": {"minX": x0, "minY": 0.0, "maxX": x1, "maxY": 150.0}, "damage": 12.0, "period": 400, "onFrames": 200,
+		"phase": phase, "warning": 30}
+
+
+## Findings of the branch review (2026-12-09).
+func _review() -> void:
+	# 1. A dodge pressed with the hold does not end it.
+	var w := _arena()
+	w.step(InputFrame.make(1.0, false, false, false, true, true))
+	for i in 20:
+		w.step(InputFrame.neutral())
+	check(w.controlled().state == Fighter.St.HOLD_LINE, "a dodge pressed with the hold does not end it (%s)" % Fighter.STATE_NAMES[w.controlled().state])
+	w = _arena()
+	w.controlled().dodge_cooldown = 5
+	w.step(InputFrame.make(0.0, false, false, false, true))
+	w.step(_special())
+	for i in 20:
+		w.step(InputFrame.neutral())
+	check(w.controlled().state == Fighter.St.HOLD_LINE, "nor one pressed just before it")
+
+	# 2. Orion not covered by the wall still answers a swing at himself.
+	for c: Array in [["in front of the wall", 150.0, 0.0], ["below it", 0.0, -100.0]]:
+		var answered := 0
+		for seed in 30:
+			var o := Fighter.make(90, "orion", "hero", t.orion, Vec2.new(400.0 + c[1], c[2]), 1.0)
+			var v := Fighter.make(91, "valen", "hero", t.valen, Vec2.new(400.0, 0.0), 1.0)
+			v.enter(Fighter.St.HOLD_LINE, 120)
+			var foe := Fighter.make(92, "zealot", "enemy", t.zealot, Vec2.new(400.0 + c[1] + 70.0, c[2]), -1.0)
+			foe.awake = true
+			foe.enter_attack(0)
+			foe.state_frame = foe.current_attack().windup - 4
+			var foes: Array[Fighter] = [foe]
+			var allies: Array[Fighter] = [o, v]
+			var inp := Brains.partner(o, foes, allies, t, SeededRandom.new(seed))
+			if inp.dodge or inp.special:
+				answered += 1
+		check(answered > 0, "Orion %s still answers a swing at him (%d of 30)" % [c[0], answered])
+
+	# 3. An AI Orion does not Interpose while Valen holds; he does when Valen does not.
+	for holding: bool in [false, true]:
+		var o := Fighter.make(90, "orion", "hero", t.orion, Vec2.new(250.0, 0.0), 1.0)
+		o.step = 3
+		var v := Fighter.make(91, "valen", "hero", t.valen, Vec2.new(400.0, 0.0), 1.0)
+		if holding:
+			v.enter(Fighter.St.HOLD_LINE, 120)
+		var foe := Fighter.make(92, "forgedSoldier", "enemy", t.forged_soldier, Vec2.new(330.0, 0.0), 1.0)
+		foe.awake = true
+		foe.enter_attack(0)
+		foe.state_frame = foe.current_attack().windup - (o.spec.dodge.duration + 6)
+		var foes: Array[Fighter] = [foe]
+		var allies: Array[Fighter] = [o, v]
+		var inp := Brains.partner(o, foes, allies, t, SeededRandom.new(1))
+		check(inp.dodge == not holding, "Orion %s Interpose while Valen %s" % ["does not" if holding else "does", "holds" if holding else "does not hold"])
+
+	# 4. The bots do not hold in or beside a live hazard, nor walk into one.
+	for c: Array in [["in", 390.0, 0], ["about to come on under him", 390.0, 300], ["clear of it", 700.0, 0]]:
+		w = _room([], [_hazard(c[1], c[1] + 32.0, c[2])])
+		_swinging(w, 480.0, -1.0)
+		var safe: bool = c[0] == "clear of it"
+		check((w.hold_wanted(w.controlled()) != 0.0) == safe, "%s a hazard he %s" % [c[0], "holds" if safe else "does not hold"])
+	w = _room([], [_hazard(450.0, 482.0, 0)])
+	_hold(w)
+	check(w.holding_input(w.controlled()).move_x == 0.0, "with Advance he does not walk into a live hazard")
+	w = _room([], [_hazard(450.0, 482.0, 200)])
+	_hold(w)
+	check(w.holding_input(w.controlled()).move_x == 1.0, "but walks on while it stays off")
+
+	# 5. The bots do not Advance onto eclipse ground that goes before the hold ends.
+	for left: int in [100, 200]:
+		w = World.from_level(P1.bridge(480), "valen", t, 1, -1, {}, {"valen": 2})
+		while not (w.eclipse_swap_in() == left and w.eclipse_solid(w.platforms[1])):
+			w.frame += 1
+		w.step(InputFrame.neutral())
+		w.controlled().pos.x = 570.0
+		_hold(w)
+		for i in 30:
+			w.step(w.holding_input(w.controlled()))
+		var x := w.controlled().pos.x
+		check((x < 582.0) == (left == 100), "with %d frames of bridge left the bot %s onto it (%.1f)" % [left, "does not walk" if left == 100 else "walks", x])
+
+	# 6. Shoulder Through does not cut a longer stagger short.
+	var r := _dodge_into(1, "forgedSoldier")
+	w = _arena(1, -200.0)
+	var id := w.spawn("forgedSoldier", 460.0, 0.0, -1.0)
+	w.fighter(id).awake = true
+	w.fighter(id).ai_cooldown = 100000
+	w.fighter(id).enter(Fighter.St.STAGGERED, 80)
+	for i in 6:
+		w.step(InputFrame.make(1.0 if i == 0 else 0.0, false, false, false, i == 0))
+	var f := w.fighter(id)
+	check(f.state == Fighter.St.STAGGERED and f.state_duration - f.state_frame >= 70, "a longer stagger is kept (%d left)" % (f.state_duration - f.state_frame))
+	check(r[2] == 40, "(a fresh one is still 40)")
+
+	# 7. A lit drone still goes off.
+	w = _arena(1, -200.0)
+	id = w.spawn("scrapDrone", 460.0, 0.0, -1.0)
+	w.fighter(id).awake = true
+	w.fighter(id).enter(Fighter.St.FUSE)
+	w.fighter(id).state_frame = 0
+	var ev: Array = []
+	for i in 6:
+		ev.append_array(w.step(InputFrame.make(1.0 if i == 0 else 0.0, false, false, false, i == 0)))
+	check(not _has(ev, "shouldered") and (w.fighter(id) == null or w.fighter(id).state != Fighter.St.STAGGERED), "a lit drone is not knocked down")
+
+	# 8. Enemies behind solid rock, and the training dummy, are no reason to hold.
+	w = _room([{"box": {"minX": 440.0, "minY": 0.0, "maxX": 460.0, "maxY": 220.0}, "oneWay": false,
+		"travel": {"x": 0.0, "y": 0.0}, "period": 0}], [])
+	for x: float in [500.0, 540.0]:
+		_idle(w, x)
+	check(w.hold_wanted(w.controlled()) == 0.0, "not for two enemies behind rock")
+	w = _arena()
+	for x: float in [470.0, 520.0]:
+		var d := w.fighter(w.spawn("dummy", x, 0.0, -1.0))
+		d.awake = true
+	check(w.hold_wanted(w.controlled()) == 0.0, "nor for training dummies")
+
+	# 9. The level's own hazards hurt him while he holds.
+	w = _room([], [_hazard(390.0, 422.0, 0)])
+	var hp := w.controlled().hp
+	_hold(w)
+	for i in 3:
+		w.step(InputFrame.neutral())
+	check(w.controlled().hp < hp, "a live hazard hurts him while he holds")

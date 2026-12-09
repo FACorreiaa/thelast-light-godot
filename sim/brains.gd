@@ -1006,12 +1006,15 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 	var behind := leader != null and leader.state == Fighter.St.HOLD_LINE \
 		and absf(leader.pos.x - me.pos.x) <= float(leader.spec.special["lure"]) \
 		and absf(leader.pos.y - me.pos.y) <= float(leader.spec.special["lureHeight"])
-	if behind:
+	# Only Orion behind the wall and at its height is covered by it.
+	if behind and (me.pos.x - World.wall_x(leader)) * leader.facing < 0.0 and World._at_wall_height(leader, me):
 		foes = foes.filter(func(f: Fighter) -> bool: return (f.pos.x - World.wall_x(leader)) * leader.facing < 0.0)
 
 	# Port-only: Interpose (Progression). A swing about to land on the lead: dodge to their side and guard. Decided
 	# before any random draw, so below step 3 the brain is unchanged.
+	# Not while the leader holds the line: he is behind the wall then (Valen).
 	if me.step >= 3 and special_case == "adapt" and leader != null and Progression.has(me, "interpose") \
+			and leader.state != Fighter.St.HOLD_LINE \
 			and me.special_cooldown == 0 and me.dodge_cooldown == 0 and me.is_actionable() and me.on_ground:
 		var ldx := leader.pos.x - me.pos.x
 		if absf(ldx) > 20.0 and absf(ldx) <= float(Progression.load_default().ability(me.kind, "interpose").reach):
