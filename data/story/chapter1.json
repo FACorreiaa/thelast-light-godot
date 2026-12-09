@@ -192,6 +192,68 @@
         }
       }
     },
+    "breach.arrive": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "VALEN",
+          "text": "Every machine I've broken walked out of this place.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "VALEN",
+          "text": "Tonight I go in after the rest."
+        }
+      }
+    },
+    "breach.orion": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ORION",
+          "text": "Are you hurt? It was aiming for your back.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "VALEN",
+          "text": "You stood in front of its blow. Machines don't do that.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "ORION",
+          "text": "I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+          "choices": [
+            {
+              "text": "Walk beside me. For now.",
+              "next": "trusted",
+              "set": {
+                "orion": "trusted"
+              }
+            },
+            {
+              "text": "Walk ahead. My blade stays drawn.",
+              "next": "watched",
+              "set": {
+                "orion": "watched"
+              }
+            }
+          ]
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Beside. Then you should know I cannot lie, not even to be kind.",
+          "next": "trusted2"
+        },
+        "trusted2": {
+          "speaker": "VALEN",
+          "text": "Good. Don't start."
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Drawn, then. In your place, I would not lower it either."
+        }
+      }
+    },
     "hall.enter": {
       "start": "caelen",
       "lines": {
@@ -208,6 +270,14 @@
           "text": "The Foundry's numbers match our buried records. Someone has known for a long time.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "I've broken them one at a time on the roads. Here they stand in rows.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },
@@ -242,6 +312,15 @@
           "text": "It counted every hour the light has lost. I will carry that count home, whether they want it or not.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "It gave the orders, and the machines obeyed. I know what that looks like now.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -295,6 +374,15 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "A guard that only faces forward. I know how to stand like that.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue",
           "next": "trusted"
         },
@@ -345,6 +433,14 @@
           "text": "Every door here wants a hand on a lever. The Foundry trusts nothing that walks.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Every door here waits to be told to open. Like everything the Foundry made.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },

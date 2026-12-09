@@ -43,6 +43,7 @@ Ember and amber, coal black, copper, fabric awnings, hanging lanterns, rooftops,
 | The Cinder Docks | WORKING (DEC-013) | Warehouses and furnace vents; where the Cities' trade passes |
 | The Cinder Vault | WORKING (DEC-013) | Behind the docks; the Cinder King's ledgers |
 | The Undercroft | WORKING (DEC-012) | Nimue's route under the Foundry |
+| The Breach | WORKING (DEC-026) | A gap in the Foundry's outer wall; Valen's way in |
 
 ## The Dimmed (name LOCKED, LC-006; everything else PROPOSED)
 

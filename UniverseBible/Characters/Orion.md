@@ -19,6 +19,8 @@
 - After the AI speaks at the Engine: "I cannot tell you it is wrong. I can tell you it never asked." (beside) or "It
   is certain. I told you to watch the certain ones." (ahead) (WC-028, DEC-020)
 - He speaks in every lead's epilogue, by the trust choice (ALTERNATE, DEC-021; lines in `Games/TheLastLight2D.md`).
+- He meets Valen by taking a machine's blow meant for Valen's back (WC-031), and he "learned to stand in front of
+  people" (WC-033, DEC-026).
 
 ## Personality (PROPOSED)
 
