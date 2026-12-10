@@ -25,20 +25,23 @@ PROPOSED), and Rewire is that belief played: fix it, don't break it.
 
 ## The gap this draft has to close: people
 
-Rewire was approved for machines. The levels on her route (Caelen's) hold machines only in Chapters 1 and 4:
+Rewire was approved for machines. The bestiary lists the Foundry's four common and elite kinds as machines
+(`Bestiary/Foundry.md`); the Lantern Cities' and the Dawnfaith's are people (the Dawnfaith's "are believers, not
+monsters"). Calling the Ratborn people is this draft's reading (PROPOSED). By that split, the levels on her route
+(Caelen's) hold machines only in Chapters 1 and 4:
 
-| Chapter | Machines (Scrap Drone, Forged Soldier, Sentry Core, Dogma Frame) | People and beasts |
+| Chapter | Machines (Scrap Drone, Forged Soldier, Sentry Core, Dogma Frame) | People |
 |---|---|---|
-| 1 The Foundry | every level | none |
-| 2 The Lantern Cities | **none** | Ratborn, Lantern Gunners, Smuggler Brutes, Night Weavers |
-| 3 The Dawnfaith | **none** | Zealots, Radiant Acolytes, Solar Guards, Halo Disciples |
-| 4 The Eclipse Engine | every level | none |
+| 1 The Foundry | every level but the two boss rooms; the Warden and the Protocol call machines | none |
+| 2 The Lantern Cities | **none** | Ratborn, Lantern Gunners, Smuggler Brutes, Night Weavers; both bosses call Ratborn |
+| 3 The Dawnfaith | **none** | Zealots, Radiant Acolytes, Solar Guards, Halo Disciples; the Oracle calls Zealots |
+| 4 The Eclipse Engine | every level but the two boss rooms; the Mason and the Heart call Scrap Drones | none |
 
 Without an answer her special does nothing for half the game. **Question 1 for the creator:**
 
 | Option | What Rewire does to a person | Trade-off |
 |---|---|---|
-| **A. Jam (recommended)** | Their weapon or gear seizes: for 3 seconds they cannot start an attack, but they still move and can be hit | Control everywhere, and still not mind control. Weaker than turning a machine, so Chapters 1 and 4 stay her best ground |
+| **A. Jolt (recommended)** | Her charge shocks them: for 3 seconds they cannot start an attack, but they still move and can be hit | Control everywhere, and not mind control. A shock to the body, so it says nothing about technology stopping the Light or magic (DEC-001). Weaker than turning a machine, so Chapters 1 and 4 stay her best ground |
 | B. Turn them too | Same as a machine | Simplest, but it says a Foundry engineer can turn a person's will. A large world claim |
 | C. Nothing | The press finds no target | Honest to "machines only", but she has no special for two chapters |
 
@@ -87,9 +90,10 @@ makes up for it with whoever she turns.
 
 ## Rewire
 
-**Starting it.** Special, off cooldown, on the ground or in the air. It takes the nearest enemy within 280 units
-sideways and 120 in height, in front first, then behind. If none is in reach the press does nothing and costs
-nothing. Cooldown 720 frames (12 s) from a press that lands.
+**Starting it.** Special, off cooldown, on the ground or in the air. Reach is 280 units sideways and 120 in height.
+It takes the nearest non-boss enemy in reach, in front first, then behind. Only when no other enemy is in reach does
+it take a boss, and only a boss winding up an attack. If nothing qualifies the press does nothing and costs nothing.
+Cooldown 720 frames (12 s) from a press that lands.
 
 **On a machine (Scrap Drone, Forged Soldier, Sentry Core, Dogma Frame), not a boss: turned for 240 frames (4 s).**
 - Its brain sees the other enemies as its foes and the heroes as its allies. It attacks the nearest enemy as it would
@@ -102,13 +106,18 @@ nothing. Cooldown 720 frames (12 s) from a press that lands.
 - When the time is up it goes back to its side. A swing it started while turned finishes on the side it started on.
 - It still counts as an enemy for anything that waits for "all enemies down" (gates, wave clears). A level cannot be
   cleared by turning its last machine.
+- It still counts as its boss's help: a boss that calls help "when alone" (the Warden, the Lamplighter, the Mason, the
+  Heart) does not call again because its help was turned, and turned help still fills the Protocol's cap. Rewire
+  cannot farm summons.
+- Its hits on enemies deal the attack's own damage. The scale that softens hits on heroes does not apply, enemies do
+  not parry, and Shelter does not come into it.
 
-**On a person or beast, not a boss (if option A): jammed for 180 frames (3 s).** It cannot start an attack. A swing
+**On a person, not a boss (if option A): jolted for 180 frames (3 s).** It cannot start an attack. A swing
 already started finishes. It moves, blocks and can be hit as usual. Nothing changes sides.
 
 **On a boss: the attack it is winding up is cancelled**, and it goes back to choosing. An attack already striking, a
 boss changing form, or a boss already staggered is left alone, and the press still costs the cooldown. Bosses are
-never turned or jammed.
+never turned or jolted.
 
 **What ends a rewire early:** the machine dies, Elyra dies, or she is regrouped. Being hit does not end it.
 
@@ -124,11 +133,13 @@ The shape every hero has: a new move, a special upgrade that changes behaviour, 
 | Step | Name | Card text | Trigger and effect |
 |---|---|---|---|
 | 1 | Tether | A last swing ends your chain and pulls what it hits to you. | Attack during the second swing's chain window: starts the `finisher` slot, a long thin line (reach 180, 12 damage) that pulls the first enemy hit to just in front of her. Bosses, rooted and armored enemies take the damage and are not pulled. |
-| 2 | Rewire: Relay | Your rewire takes a second enemy nearby. | The same press also rewires (or jams, or cancels) the nearest other enemy within 200 units of the first. One → two. |
-| 3 | Overclock | Special while a machine is turned: it fights twice as hard, then burns out. | A second special press during a rewire: for the rest of its time the turned machine attacks with no gap between attacks and deals double damage; when the time ends it is destroyed instead of going back. On a jammed person instead: the gear backfires, 10 damage and 60 frames of stagger. Costs nothing extra; the cooldown is already running. |
+| 2 | Rewire: Relay | Your rewire takes a second enemy nearby. | The same press also rewires (or jolts) the nearest other non-boss enemy within 200 units of the first. A boss is never the second. One → two. |
+| 3 | Overclock | Special while a machine is turned: it fights twice as hard, then burns out. | A second special press during a rewire: every machine she has turned (two at step 2) attacks with no gap between attacks and deals double damage for 90 frames, then is destroyed. On a jolted person instead: a second shock, 10 damage and 60 frames of stagger. The cooldown starts again from this press. |
 
-Overclock is the hard choice her page asks for: "how long can practical optimism last when every alternative has a
-cost?" Fixing the machine keeps it; using it up wins the fight.
+Plainly: Overclock kills the machine. In play that is no loss, since a machine that goes back fights her again; its
+cost is time, because the 12-second cooldown starts over. Its other cost is the story's: the engineer who wants to fix
+the machines uses one up. That is the question on her page, "how long can practical optimism last when every
+alternative has a cost?", and the creator may prefer to leave it out (question 2).
 
 **Before step 3** a special press during a rewire does nothing. **Orion** keeps his own track beside her, as with any
 lead.
@@ -146,15 +157,15 @@ lead.
 ## How it looks
 
 Code-drawn like the others: silver hair, dark technological armour, cyan energy (all from the art). Her tool is a short
-rod with a cyan arc at its tip. A turned machine is outlined in cyan and its eye light turns cyan; a jammed person
-shows cyan sparks at the hands. It must not look like Caelen's mark or Seraphine's gold. The creator judges the pixels.
+rod with a cyan arc at its tip. A turned machine is outlined in cyan and its eye light turns cyan; a jolted person
+shows cyan sparks. It must not look like Caelen's mark or Seraphine's gold. The creator judges the pixels.
 
 ## World claims (Question 3)
 
 - **That a Foundry engineer can turn the Foundry's machines for a few seconds.** It supports her belief that the AI can
   be corrected, and it raises a question: if one engineer can do it, why has no one turned the Engine? Recommended:
   **gameplay, not canon**, like the other kits, so nothing in the bible changes.
-- If option A: that people's gear can be jammed. Also recommended as gameplay, not canon.
+- If option A: that her charge can shock a person. Also recommended as gameplay, not canon.
 
 ## Reaching her before the story exists
 
@@ -175,9 +186,9 @@ shows cyan sparks at the hands. It must not look like Caelen's mark or Seraphine
 
 ## How we know it works
 
-- A test per row of Rewire: machine, person, boss, out of reach, in the air; that a turned machine's hits land on
+- A test per row of Rewire: machine, person, boss winding up, idle boss (free), out of reach, in the air, target priority; that a turned machine's hits land on
   enemies and pass through heroes, and heroes' hits pass through it; that it goes back at 240 frames; that a level's
-  last machine turned does not clear it; each way it ends early.
+  last machine turned does not clear it; that a boss does not call help again; each way it ends early.
 - A test for each ability with and without its step.
 - The bot finishes every level as Elyra at the chapter's step. New reference runs are recorded for her; none of the
   existing 106 moves.
@@ -186,8 +197,9 @@ shows cyan sparks at the hands. It must not look like Caelen's mark or Seraphine
 
 ## Questions for the creator
 
-1. **Rewire on people:** A (jam, recommended), B (turn them too), or C (nothing)?
-2. **The three abilities:** are Tether, Rewire: Relay and Overclock, with the card text above, fine?
+1. **Rewire on people:** A (jolt, recommended), B (turn them too), or C (nothing)?
+2. **The three abilities:** are Tether, Rewire: Relay and Overclock, with the card text above, fine? Overclock kills the
+   machine it was meant to fix; keep it, or ask for another step 3.
 3. **World claim:** gameplay, not canon (recommended)?
 4. **The design as a whole**, including heroes' hits passing through a turned machine.
 
