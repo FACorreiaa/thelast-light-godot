@@ -1,7 +1,7 @@
 # Elyra, the Engineer: how she plays (design)
 
-Status: **DRAFT for the creator** (DRAFT-018). Every number is a starting value until measured. Ability names and
-card text are PROPOSED.
+Status: **approved by the creator, 2026-12-10** (DEC-028), with option A (jolt) for people, the ability names and card
+text, and turning machines as gameplay, not canon. Every number is a starting value until measured.
 
 ## Intent
 
@@ -37,7 +37,7 @@ monsters"). Calling the Ratborn people is this draft's reading (PROPOSED). By th
 | 3 The Dawnfaith | **none** | Zealots, Radiant Acolytes, Solar Guards, Halo Disciples; the Oracle calls Zealots |
 | 4 The Eclipse Engine | every level but the two boss rooms; the Mason and the Heart call Scrap Drones | none |
 
-Without an answer her special does nothing for half the game. **Question 1 for the creator:**
+Without an answer her special does nothing for half the game. The creator was asked (question 1):
 
 | Option | What Rewire does to a person | Trade-off |
 |---|---|---|
@@ -45,7 +45,7 @@ Without an answer her special does nothing for half the game. **Question 1 for t
 | B. Turn them too | Same as a machine | Simplest, but it says a Foundry engineer can turn a person's will. A large world claim |
 | C. Nothing | The press finds no target | Honest to "machines only", but she has no special for two chapters |
 
-The rest of this draft assumes **A**.
+The creator picked **A** (DEC-028).
 
 ## Goals, non-goals, anti-goals
 
@@ -112,7 +112,7 @@ Cooldown 720 frames (12 s) from a press that lands.
 - Its hits on enemies deal the attack's own damage. The scale that softens hits on heroes does not apply, enemies do
   not parry, and Shelter does not come into it.
 
-**On a person, not a boss (if option A): jolted for 180 frames (3 s).** It cannot start an attack. A swing
+**On a person, not a boss: jolted for 180 frames (3 s).** It cannot start an attack. A swing
 already started finishes. It moves, blocks and can be hit as usual. Nothing changes sides.
 
 **On a boss: the attack it is winding up is cancelled**, and it goes back to choosing. An attack already striking, a
@@ -126,7 +126,7 @@ timed field decides which sides oppose each other: two fighters oppose when thei
 or when exactly one of two enemies is turned. Every place that checks `team != team` for hitting or targeting asks
 that question instead. With nothing turned the answer is the same as today, so no reference run moves.
 
-## Her track (PROPOSED names and card text, DRAFT-018)
+## Her track (approved, DEC-028)
 
 The shape every hero has: a new move, a special upgrade that changes behaviour, a signature move. No stat bumps.
 
@@ -160,12 +160,11 @@ Code-drawn like the others: silver hair, dark technological armour, cyan energy 
 rod with a cyan arc at its tip. A turned machine is outlined in cyan and its eye light turns cyan; a jolted person
 shows cyan sparks. It must not look like Caelen's mark or Seraphine's gold. The creator judges the pixels.
 
-## World claims (Question 3)
+## World claims (decided, DEC-028)
 
-- **That a Foundry engineer can turn the Foundry's machines for a few seconds.** It supports her belief that the AI can
-  be corrected, and it raises a question: if one engineer can do it, why has no one turned the Engine? Recommended:
-  **gameplay, not canon**, like the other kits, so nothing in the bible changes.
-- If option A: that her charge can shock a person. Also recommended as gameplay, not canon.
+- That a Foundry engineer can turn the Foundry's machines for a few seconds: **gameplay, not canon**. Why no one has
+  turned the Engine is a question her story spec may take up.
+- That her charge can shock a person: **gameplay, not canon**.
 
 ## Reaching her before the story exists
 
@@ -195,13 +194,12 @@ shows cyan sparks. It must not look like Caelen's mark or Seraphine's gold. The 
 - The balance report gets her rows beside the other leads.
 - The creator plays her.
 
-## Questions for the creator
+## Decided with the creator (DEC-028, 2026-12-10)
 
-1. **Rewire on people:** A (jolt, recommended), B (turn them too), or C (nothing)?
-2. **The three abilities:** are Tether, Rewire: Relay and Overclock, with the card text above, fine? Overclock kills the
-   machine it was meant to fix; keep it, or ask for another step 3.
-3. **World claim:** gameplay, not canon (recommended)?
-4. **The design as a whole**, including heroes' hits passing through a turned machine.
+1. **Rewire on people:** A, a jolt.
+2. **The three abilities:** Tether, Rewire: Relay and Overclock, names and card text as above. Overclock kept.
+3. **World claims:** gameplay, not canon.
+4. **The design as a whole:** approved, "build it".
 
 ## Left to the builder
 
