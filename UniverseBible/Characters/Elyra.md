@@ -9,7 +9,9 @@
 
 ## In the games
 
-Story only in the 2D game's first release (plan).
+A second Foundry lead beside Caelen, with Orion as her partner (DEC-027, 2026-12-10; before that, "story only in
+the first release"). Not in the game yet. Her moves are gameplay, not canon:
+`docs/superpowers/specs/2026-12-10-elyra-kit-design.md`.
 
 ## Personality (PROPOSED)
 

@@ -65,6 +65,8 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    **Kit built**; balance in `docs/balance/2026-12-03-valen.md`. **Story built** (DEC-026,
    `docs/superpowers/specs/2026-12-09-valen-story-design.md`): New Game → The Dawnfaith → Valen, opening at The Breach,
    his line in all 22 shared scenes, his epilogue. Still open: the creator's feel and pixel verdicts.
+   **Elyra is next** (DEC-027): a second Foundry lead beside Caelen; her special is Rewire. Kit design in
+   `docs/superpowers/specs/2026-12-10-elyra-kit-design.md`, for approval (DRAFT-018); her story comes after, in its own spec.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);
