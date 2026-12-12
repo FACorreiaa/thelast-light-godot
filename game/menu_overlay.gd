@@ -8,19 +8,48 @@ const CYAN := UI.CYAN
 const GOLD := Color(1.0, 0.82, 0.4)
 const PANEL_FILL := Color(0.02, 0.04, 0.08, 0.94)
 
-## New Game: what each card says. Names, titles, themes and quotes come from the concept art; the motive
-## lines are draft writing for the creator's verdict.
+## New Game: the factions, in order, and their leads (DEC-026: a faction with more than one opens a hero pick).
 const FACTION_CARDS := [
-	{"faction": "foundry", "lead": "caelen", "name": "THE FOUNDRY", "themes": "Science · Control · Redemption",
-		"title": "The Creator", "quote": "I built a solution. I didn't expect it to feel like this.",
-		"motive": "Wake on the line. Find out what you built.", "colour": Color(0.35, 0.92, 1.0)},
-	{"faction": "dawnfaith", "lead": "seraphine", "name": "THE DAWNFAITH", "themes": "Faith · Sacrifice · Renewal",
-		"title": "The Oracle", "quote": "The light listens. Even now.",
-		"motive": "Walk into the Foundry to see what it knows about the light.", "colour": Color(1.0, 0.82, 0.4)},
-	{"faction": "lanternCities", "lead": "nimue", "name": "THE LANTERN CITIES", "themes": "Trade · Survival · Opportunity",
-		"title": "The Smuggler", "quote": "The night hides more than you think.",
-		"motive": "Slip in by the undercroft and bring your runners home.", "colour": Color(0.78, 0.58, 1.0)},
+	{"faction": "foundry", "leads": ["caelen"], "name": "THE FOUNDRY", "themes": "Science · Control · Redemption",
+		"colour": Color(0.35, 0.92, 1.0)},
+	{"faction": "dawnfaith", "leads": ["seraphine", "valen"], "name": "THE DAWNFAITH", "themes": "Faith · Sacrifice · Renewal",
+		"motive": "Two ways in. Choose your hero next.", "colour": Color(1.0, 0.82, 0.4)},
+	{"faction": "lanternCities", "leads": ["nimue"], "name": "THE LANTERN CITIES", "themes": "Trade · Survival · Opportunity",
+		"colour": Color(0.78, 0.58, 1.0)},
 ]
+
+## What each lead's card says. Titles and quotes come from the concept art; the motive lines are the creator's
+## approved writing (DEC-012; Valen's DEC-026).
+const LEAD_CARDS := {
+	"caelen": {"title": "The Creator", "quote": "I built a solution. I didn't expect it to feel like this.",
+		"motive": "Wake on the line. Find out what you built."},
+	"seraphine": {"title": "The Oracle", "quote": "The light listens. Even now.",
+		"motive": "Walk into the Foundry to see what it knows about the light."},
+	"valen": {"title": "The Paladin", "quote": "As long as one light still burns, we fight.",
+		"motive": "Go in through the breach. Break the machines where they're made."},
+	"nimue": {"title": "The Smuggler", "quote": "The night hides more than you think.",
+		"motive": "Slip in by the undercroft and bring your runners home."},
+}
+
+
+## The leads of a faction, in menu order.
+static func leads_of(faction: String) -> Array[String]:
+	for f: Dictionary in FACTION_CARDS:
+		if f.faction == faction:
+			return Array(f.leads, TYPE_STRING, "", null)
+	return []
+
+
+## One card's text: the faction's, then the lead's when it has only one (or `lead` is given).
+static func card_for(faction: Dictionary, lead := "") -> Dictionary:
+	var card := faction.duplicate()
+	var leads: Array = faction.leads
+	if lead == "" and leads.size() == 1:
+		lead = leads[0]
+	if lead != "":
+		card.merge(LEAD_CARDS[lead], true)
+		card.leads = [lead]
+	return card
 
 var app: GameApp
 ## The safe-area insets this overlay is placed within (left, top, right, bottom), in points. Backdrops reach
@@ -61,6 +90,9 @@ func _rebuild() -> void:
 		GameApp.Screen.FACTION_PICK:
 			_backdrop(0.82)
 			_faction_pick()
+		GameApp.Screen.HERO_PICK:
+			_backdrop(0.82)
+			_hero_pick()
 		GameApp.Screen.RESULTS:
 			_backdrop(0.65)
 			_results_screen()
@@ -526,16 +558,38 @@ static func _mono_digits(base: Font) -> Font:
 
 
 func _faction_pick() -> void:
+	var cards: Array = FACTION_CARDS.map(func(f: Dictionary) -> Dictionary: return card_for(f))
+	var choose: Array = FACTION_CARDS.map(func(f: Dictionary) -> Callable: return app.pick_faction.bind(String(f.faction)))
+	var title := func() -> void: app.screen = GameApp.Screen.TITLE
+	_picker("CHOOSE A FACTION", "Three ways into the Foundry.", cards, choose, title, 940.0)
+
+
+## The heroes of the faction picked at New Game.
+func _hero_pick() -> void:
+	var faction: Dictionary = {}
+	for f: Dictionary in FACTION_CARDS:
+		if f.faction == app.picked_faction:
+			faction = f
+	if faction.is_empty():
+		faction = FACTION_CARDS[1]
+	var cards: Array = (faction.leads as Array).map(func(l: String) -> Dictionary: return card_for(faction, l))
+	var choose: Array = (faction.leads as Array).map(func(l: String) -> Callable: return app.begin.bind(l))
+	var back := func() -> void: app.screen = GameApp.Screen.FACTION_PICK
+	_picker("CHOOSE A HERO", String(faction.name).capitalize(), cards, choose, back, 640.0)
+
+
+## A row of cards under a header with Back; digits choose by position.
+func _picker(heading: String, subtitle: String, list: Array, choose: Array, back: Callable, widest: float) -> void:
 	var v := _vbox(12)
 	var head := _hbox(0)
-	head.add_child(_text_button("Back", func() -> void: app.screen = GameApp.Screen.TITLE, Vector2(44, 36), HORIZONTAL_ALIGNMENT_LEFT))
-	_keys[KEY_ESCAPE] = func() -> void: app.screen = GameApp.Screen.TITLE
+	head.add_child(_text_button("Back", back, Vector2(44, 36), HORIZONTAL_ALIGNMENT_LEFT))
+	_keys[KEY_ESCAPE] = back
 	head.add_child(_spacer())
 	var titles := _vbox(2)
-	var t := UI.label("CHOOSE A FACTION", 13, Color.WHITE, "heavy", 3)
+	var t := UI.label(heading, 13, Color.WHITE, "heavy", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titles.add_child(t)
-	var sub := UI.label("Three ways into the Foundry.", 12, Color(1, 1, 1, 0.55))
+	var sub := UI.label(subtitle, 12, Color(1, 1, 1, 0.55))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titles.add_child(sub)
 	head.add_child(titles)
@@ -550,15 +604,14 @@ func _faction_pick() -> void:
 	# The portrait takes what height the card has spare, between 56 and 112 points (SwiftUI: minHeight 56,
 	# idealHeight 112, lowest layout priority). Start at the most and give back whatever overflows.
 	var portraits: Array[Control] = []
-	for i in FACTION_CARDS.size():
-		var card: Dictionary = FACTION_CARDS[i]
-		var choose := app.begin.bind(String(card.lead))
-		var c := _faction_card(card, choose, 112.0)
-		portraits.append(c.find_children("*", "TextureRect", true, false)[0])
+	for i in list.size():
+		var c := _faction_card(list[i], choose[i], 112.0)
+		for p: Node in c.find_children("*", "TextureRect", true, false):
+			portraits.append(p as Control)
 		cards.add_child(c)
-		_keys[KEY_1 + i] = choose
+		_keys[KEY_1 + i] = choose[i]
 	v.add_child(cards)
-	var w := minf(940.0, size.x) - 40.0
+	var w := minf(widest, size.x) - 40.0
 	v.anchor_left = 0.5
 	v.anchor_right = 0.5
 	v.anchor_top = 0.0
@@ -593,14 +646,21 @@ func _faction_card(card: Dictionary, choose: Callable, portrait_h: float) -> Con
 	var v := _vbox(6)
 	v.add_child(UI.label(String(card.name), 11, colour, "heavy", 2))
 	v.add_child(UI.label(String(card.themes), 10, Color(1, 1, 1, 0.5), "medium"))
-	var portrait := Portrait.new(String(card.lead))
-	portrait.custom_minimum_size.y = portrait_h
-	v.add_child(portrait)
-	v.add_child(UI.label(String(card.lead).capitalize(), 22, Color.WHITE, "black"))
-	v.add_child(UI.label(String(card.title).to_upper(), 10, Sk.with_alpha(colour, 0.85), "heavy", 2))
-	var quote := UI.label("“%s”" % card.quote, 12, Color(1, 1, 1, 0.8), "regular", 0.0, true)
-	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(quote)
+	var leads: Array = card.leads
+	var row := _hbox(4)
+	for lead: String in leads:
+		var portrait := Portrait.new(lead)
+		portrait.custom_minimum_size.y = portrait_h
+		row.add_child(portrait)
+	v.add_child(row)
+	var names := " · ".join(PackedStringArray(leads.map(func(l: String) -> String: return l.capitalize())))
+	v.add_child(UI.label(names, 22, Color.WHITE, "black"))
+	if card.has("title"):
+		v.add_child(UI.label(String(card.title).to_upper(), 10, Sk.with_alpha(colour, 0.85), "heavy", 2))
+	if card.has("quote"):
+		var quote := UI.label("“%s”" % card.quote, 12, Color(1, 1, 1, 0.8), "regular", 0.0, true)
+		quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(quote)
 	var motive := UI.label(String(card.motive), 12, Color(1, 1, 1, 0.6), "medium")
 	motive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(motive)

@@ -362,6 +362,10 @@ func _run() -> void:
 	await _frames(2)
 	await _progression()
 	await _progression2()
+	await _preview_lead()
+	await _valen_run()
+	await _hero_pick()
+	await _valen_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
@@ -549,8 +553,176 @@ func _progression2() -> void:
 	await _frames(2)
 
 
+## Valen, his wall, its hits and his abilities in the app.
+func _valen_drawn() -> void:
+	var app := await _launch()
+	app.scene.begin_as("valen")
+	await _frames(2)
+	app.scene.steps_override = 3
+	app.scene.play_level(2)
+	app.screen = GameApp.Screen.PLAYING
+	var me: Fighter = app.scene.world.controlled()
+	app.scene._draw_frame()
+	var node: FighterNode = app.scene.nodes[me.id]
+	check(node.weapon != null and node.eye != null and node.rim == Palette.GOLD, "Valen has a figure of his own")
+	node.sync(me, 1, true)
+	check(not node.wall.visible, "no wall until he holds")
+	me.enter(Fighter.St.HOLD_LINE, 120)
+	node.sync(me, 2, true)
+	var edge := node.to_global(Vector2(node.wall.position.x, 0.0)).x - node.global_position.x
+	check(node.wall.visible and absf(absf(edge / node.global_scale.x) - me.spec.width / 2.0) < 0.01, "the wall stands at his front edge while he holds (%.1f)" % edge)
+	var at := me.pos.copy()
+	app.scene.unhandled.clear()
+	app.scene.seen.clear()
+	for c: Array in [[{"case": "heldLine", "id": me.id}, "Attack now: Answering Light"],
+			[{"case": "walled", "by": me.id, "attacker": -1, "target": me.id, "at": at}, "Walk forward while you hold the line"],
+			[{"case": "shouldered", "id": me.id, "target": -1, "at": at}, "Dodge into enemies to knock them down"]]:
+		app.scene.hud.hint.text = ""
+		app.scene._react([c[0]])
+		check(app.scene.hud.hint.text == c[1], "the first %s shows its hint (%s)" % [c[0].case, app.scene.hud.hint.text])
+	check(app.scene.unhandled.is_empty(), "every event of his draws (missing: %s)" % [app.scene.unhandled])
+	check(node.wall_flash > 0, "a hit on the wall flashes it")
+	# Answering Light throws the pane forward.
+	me.enter_attack(1)
+	me.slot = "answering_light"
+	me.slot_attack = Progression.load_default().slot("valen", "answering_light")
+	me.state_frame = me.slot_attack.windup
+	var before := node.get_child_count()
+	node.sync(me, 3, true)
+	check(not node.wall.visible and node.get_child_count() > before, "Answering Light throws the wall")
+	app.scene.steps_override = -1
+	app.queue_free()
+	await _frames(2)
+
+
 static func _orion_id(w: World) -> int:
 	for f: Fighter in w.fighters:
 		if f.kind == "orion":
 			return f.id
 	return -1
+
+
+static func _bytes(dir: String, file: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(dir.path_join(file))
+
+
+## A preview lead (GameScene.PREVIEW_LEADS, `--lead <name>`) leaves the player's own run alone: nothing is saved,
+## forgotten or told. Skipped while no hero is in preview.
+func _preview_lead() -> void:
+	if GameScene.PREVIEW_LEADS.is_empty():
+		return
+	var preview: String = GameScene.PREVIEW_LEADS.keys()[0]
+	var app := await _launch()
+	app.begin("seraphine")
+	await _frames(2)
+	app.scene.seen.append("seraphine.binding_bolt")
+	app.scene.play_level(2)
+	app.story.runner = null
+	app.story.state.seen["hall.enter"] = true
+	app.story._save()
+	var dir := ProjectSettings.globalize_path(SaveDir.root)
+	var progress := _bytes(dir, "progress.cfg")
+	var told := _bytes(dir, "story.json")
+	check(progress.size() > 0 and told.size() > 0, "there is a save to protect")
+	# In the app: his run starts, a level is cleared, a hint is shown, a scene is cued.
+	app.scene.begin_as(preview)
+	await _frames(2)
+	check(app.scene.lead == preview and app.scene.world.controlled().kind == preview, "a preview lead can be played")
+	check(not app.story.begin("protocol.end") and not app.story.is_active(), "no scene plays for a preview lead")
+	app.scene._save_progress()
+	app.scene._complete_level()
+	app.scene._restart(true)
+	check(_bytes(dir, "progress.cfg") == progress, "a preview lead saves no progress")
+	check(_bytes(dir, "story.json") == told, "a preview lead forgets and records no scenes")
+	# A New Game as an ordinary lead saves again.
+	app.begin("nimue")
+	await _frames(2)
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "nimue", "the next ordinary lead saves again")
+	check(app.story.state.flags.get("lead") == "nimue" and _bytes(dir, "story.json") != told, "and is told her story again")
+	app.queue_free()
+	await _frames(2)
+	# From the command line. A launch into a level forgets its scenes, so the save must have seen this one.
+	var state := Story.State.from_json(JSON.parse_string(_bytes(dir, "story.json").get_string_from_utf8()))
+	state.seen["hall.enter"] = true
+	var file := FileAccess.open(SaveDir.path("story.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(state.to_json()))
+	file.close()
+	progress = _bytes(dir, "progress.cfg")
+	told = _bytes(dir, "story.json")
+	var out: Array = []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--", "--save-dir", dir, "--lead", preview, "--level", "2", "--smoke", "120"], out, true)
+	check(code == 0 and str(out).contains("level=2") and str(out).contains("story=idle") and not str(out).contains("SCRIPT ERROR"),
+		"launching with --lead <preview> plays the level, with no scene (%d)" % code)
+	check(_bytes(dir, "progress.cfg") == progress and _bytes(dir, "story.json") == told, "and leaves both save files as they were")
+
+
+## Valen is an ordinary lead now (DEC-026): a New Game as him opens at the Breach, plays his scene and saves.
+func _valen_run() -> void:
+	var app := await _launch()
+	app.begin("valen")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "valen", "his story is not muted")
+	check(app.scene.world.level.name == "The Breach", "his run opens at the Breach")
+	check(app.story.is_active() and app.story.runner.scene_id == "breach.arrive", "and his arrival plays")
+	check(app.story.state.flags.get("lead") == "valen", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "valen" and String(cfg.get_value("progress", "level", "")) == "breach",
+		"his run is saved")
+	app.queue_free()
+	await _frames(2)
+
+
+## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen.
+func _hero_pick() -> void:
+	var app := await _launch()
+	var texts := func() -> Array:
+		return app.menus.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var portraits := func() -> int:
+		return app.menus.find_children("*", "TextureRect", true, false).size()
+	app.new_game()
+	await _frames(2)
+	check(portraits.call() == 4, "the faction pick shows four heroes on three cards (%d)" % portraits.call())
+	check(texts.call().has("Seraphine · Valen") and texts.call().has("Two ways in. Choose your hero next."),
+		"the Dawnfaith card names both heroes")
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == "dawnfaith", "the Dawnfaith opens the hero pick")
+	check(portraits.call() == 2, "two heroes to choose from")
+	var t: Array = texts.call()
+	check(t.has("CHOOSE A HERO") and t.find("Seraphine") >= 0 and t.find("Seraphine") < t.find("Valen"), "Seraphine, then Valen")
+	check(t.has("THE PALADIN") and t.has("“As long as one light still burns, we fight.”")
+		and t.has("Go in through the breach. Break the machines where they're made."), "Valen's card")
+	(app.menus._keys[KEY_ESCAPE] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.FACTION_PICK, "Escape goes back to the faction pick")
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	check(texts.call().has("Back"), "the hero pick has a Back button (it shares Escape's action)")
+	(app.menus._keys[KEY_2] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == "valen" and app.scene.world.level.name == "The Breach",
+		"2 chooses Valen, at the Breach")
+	app.new_game()
+	await _frames(2)
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	(app.menus._keys[KEY_1] as Callable).call()
+	await _frames(2)
+	check(app.scene.lead == "seraphine" and app.scene.world.level.name == "The Sun Gauges", "1 chooses Seraphine, at the Sun Gauges")
+	for pair: Array in [[KEY_1, "caelen"], [KEY_3, "nimue"]]:
+		app.new_game()
+		await _frames(2)
+		(app.menus._keys[pair[0]] as Callable).call()
+		await _frames(2)
+		check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == pair[1], "a one-hero faction starts at once: %s" % pair[1])
+	app.new_game()
+	await _frames(2)
+	(app.menus._keys[KEY_2] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.HERO_PICK, "2 on the faction pick is still the Dawnfaith")
+	app.queue_free()
+	await _frames(2)

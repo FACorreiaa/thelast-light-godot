@@ -18,6 +18,15 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Dawnfaith land, and a Foundry machine at my side. Stay behind me, Orion.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue",
           "next": "orion"
         },
@@ -57,6 +66,14 @@
           "text": "The hour bells. Once, everyone below knew the time by them.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "The hour bells. I've never heard them silent.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },
@@ -108,6 +125,14 @@
           "text": "The cloister where I learned to read the light. The lamps were brighter then.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "They light every wall in here, and leave the road outside dark.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },
@@ -161,6 +186,15 @@
           "text": "They mean every word of it. That's what frightens me.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "They'll keep that oath to their last breath. Someone should ask who it still protects.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -227,6 +261,14 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "A long climb, and no cover. Stay behind me.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -278,6 +320,15 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen",
+          "next": "oracle"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "You watched every step we took. Then you saw what walks beside me.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue",
           "next": "oracle"
         },
@@ -323,6 +374,15 @@
           "text": "She spoke for the light as if it had already finished speaking.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "She called it gentle. Nothing that makes everyone still is gentle.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "orion"

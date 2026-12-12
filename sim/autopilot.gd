@@ -69,6 +69,9 @@ func _input_for(world: World) -> InputFrame:
 	if _jump_held > 0:
 		_jump_held -= 1
 
+	# Port-only: Valen, holding the line.
+	if me.state == Fighter.St.HOLD_LINE:
+		return world.holding_input(me)
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
@@ -206,10 +209,17 @@ func _input_for(world: World) -> InputFrame:
 			footing = true
 			break
 	if not footing:
-		if _surface(me, world, me.pos.x + 70.0, me.pos.x + 165.0, 60.0, 200.0):
+		# Port-only: a hero slower than any Swift had (Valen) covers less in a jump.
+		var far := 165.0 * Sw.min_d(1.0, me.spec.run_speed / World.SLOW_RUN)
+		if _surface(me, world, me.pos.x + 70.0, me.pos.x + far, 60.0, 200.0):
 			_jump(inp)
 		elif not _surface(me, world, me.pos.x + half, me.pos.x + 60.0, 1.0, 400.0):
-			inp.move_x = 0.0
+			# Port-only: off a high ledge the far side may be a long way down (Foundry Yard, 260). The Swift heroes wait
+			# there for the next ferry, which a slower one never catches.
+			if me.spec.run_speed < World.SLOW_RUN and _still_ground(me, world, me.pos.x + 70.0, me.pos.x + far, 400.0):
+				_jump(inp)
+			else:
+				inp.move_x = 0.0
 	return inp
 
 
@@ -217,6 +227,16 @@ func _input_for(world: World) -> InputFrame:
 func _surface(me: Fighter, world: World, x0: float, x1: float, above: float, below: float) -> bool:
 	for b: Box in world.platform_boxes:
 		if b.max_x > x0 and b.min_x < x1 and b.max_y <= me.pos.y + above and b.max_y >= me.pos.y - below:
+			return true
+	return false
+
+
+## Ground that does not move or go, below the feet by at most `below`.
+func _still_ground(me: Fighter, world: World, x0: float, x1: float, below: float) -> bool:
+	for i: int in mini(world.platforms.size(), world.platform_boxes.size()):
+		var b: Box = world.platform_boxes[i]
+		if not world.platforms[i].moves() and world.platforms[i].eclipse == 0 and not world.platforms[i].one_way \
+				and b.max_x > x0 and b.min_x < x1 and b.max_y <= me.pos.y and b.max_y >= me.pos.y - below:
 			return true
 	return false
 
@@ -335,6 +355,16 @@ func _plate_blocking(id: int, level: Level, world: World, lead_x: float) -> bool
 	return false
 
 
+## Port-only: the plate is down only because the lead, run by the AI, is walking over it: it will come up again. Only a
+## lead slower than any Swift had (Valen) is caught on it at every hand-over, and the two would trade places for ever.
+func _passing_over(pl: Level.Plate, me: Fighter, world: World) -> bool:
+	for f: Fighter in world.fighters:
+		if f.id != me.id and f.team == "hero" and not f.holding and f.spec.run_speed < World.SLOW_RUN \
+				and world.plate_under(f) == pl:
+			return true
+	return false
+
+
 # Swift `InputFrame(switchHero: world.frame % 20 == 0)`.
 static func _switch(world: World) -> InputFrame:
 	return InputFrame.make(0.0, false, false, false, false, false, world.frame % 20 == 0)
@@ -377,7 +407,8 @@ func _puzzle_input(me: Fighter, world: World, level: Level) -> InputFrame:
 				continue
 			for id: int in g.opens_with:
 				for pl: Level.Plate in level.plates:
-					if pl.id == id and not world.signals.has(id) and _plate_needed(id, level, lead_x):
+					if pl.id == id and _plate_needed(id, level, lead_x) \
+							and (not world.signals.has(id) or (level.eclipse_period > 0 and _passing_over(pl, me, world))):
 						wanted = pl
 						break
 				if wanted != null:
@@ -529,6 +560,9 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"hold":
+			var toward := world.hold_wanted(me)
+			return InputFrame.make(toward * 0.02, false, false, false, false, true) if toward != 0.0 else null
 		"command":
 			# Port-only: with Break Guard (Progression), mark a shielded enemy in front so its shield stops counting.
 			if me.step <= 0 or not Progression.has(me, "break_guard"):

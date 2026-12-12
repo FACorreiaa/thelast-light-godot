@@ -310,6 +310,13 @@ func step(input: InputFrame) -> Array:
 			# eclipse stripping still applies.
 			if f.team == "hero" and f.step > 0 and (shelter_wanted(f) or switchback_wanted(f)):
 				inp.special = true
+			# Valen under AI: when to hold, and what to do while holding. Step 0 included: the hold is his from the start.
+			if f.state == Fighter.St.HOLD_LINE:
+				inp = holding_input(f)
+			elif f.spec.special.get("case", "") == "hold":
+				var toward := hold_wanted(f)
+				if toward != 0.0:
+					inp = InputFrame.make(toward * Brains.FACING_NUDGE, false, false, false, false, true)
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -322,6 +329,8 @@ func step(input: InputFrame) -> Array:
 			events.append({"case": "bossLanded", "id": f.id})
 		fighters[i] = f
 
+	_hold_back(snapshot)
+	_shoulder(events)
 	_resolve_commands(events)
 	_resolve_specials(events)
 	_fade_summons(events)
@@ -458,6 +467,20 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.vel.x = 0.0
 			if f.state_frame >= f.state_duration:
 				f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
+		Fighter.St.HOLD_LINE:
+			# Port-only: Valen stands where he is until time, a dodge, a hit or the ground ends it.
+			f.vel.x = 0.0
+			if not f.on_ground:
+				f.enter(Fighter.St.AIR)
+			elif _can_dodge(f):
+				_start_dodge(f, inp, events)
+			elif f.attack_buffer > 0 and Progression.has(f, "answering_light"):
+				# Answering Light (Progression): the wall is thrown the way it faces, whatever the stick says.
+				_start_slot(f, "answering_light", InputFrame.neutral(), events)
+			elif f.state_frame >= f.state_duration:
+				f.enter(Fighter.St.IDLE)
+			elif inp.move_x * f.facing > 0.1 and Progression.has(f, "advance") and _can_advance(f):
+				f.vel.x = f.facing * float(Progression.load_default().ability(f.kind, "advance").speed)
 		Fighter.St.FUSE:
 			var sd := f.spec.self_destruct
 			f.vel.x = inp.move_x * f.spec.run_speed * sd.speed_factor
@@ -547,6 +570,16 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						events.append({"case": "guarded", "id": f.id})
 					"heal", "decoy":
 						f.wants_special = true
+					"hold":
+						# Port-only: Hold the Line. A press in the air is used up and costs nothing.
+						if f.on_ground:
+							f.vel.x = 0.0
+							f.special_cooldown = int(sp["cooldown"])
+							# An attack or dodge pressed before the hold must not throw the wall or end the hold.
+							f.attack_buffer = 0
+							f.dodge_buffer = 0
+							f.enter(Fighter.St.HOLD_LINE, int(sp["frames"]))
+							events.append({"case": "heldLine", "id": f.id})
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
@@ -718,6 +751,8 @@ func _start_dodge(f: Fighter, inp: InputFrame, events: Array) -> void:
 	f.enter(Fighter.St.DODGE)
 	# Port-only: Shadowstep (Progression) counts only enemies this dodge passes; a dodge cut short forgets.
 	f.passed_id = -1
+	if Progression.has(f, "shoulder"):
+		f.hit_ids = {}
 	if f.step > 0 and f.special_cooldown == 0 and Progression.has(f, "interpose"):
 		f.interpose_for = _interpose_target(f)
 	events.append({"case": "dodged", "id": f.id})
@@ -1265,6 +1300,10 @@ func _lobbed(lob: Dictionary, me: Fighter, events: Array) -> void:
 		if f.team != me.team and f.is_alive() and f.awake:
 			if target == null or absf(f.pos.x - me.pos.x) < absf(target.pos.x - me.pos.x):
 				target = f
+	# Port-only: a thrower close enough is drawn by the hero holding the line (Valen).
+	var holder := Brains.holding_near(fighters, me)
+	if holder != null and holder.awake:
+		target = holder
 	var reach := float(lob["range"])
 	var x := me.pos.x + me.facing * reach
 	var y := me.pos.y
@@ -1470,6 +1509,222 @@ func _fade_summons(events: Array) -> void:
 	fighters = kept
 
 
+# MARK: Hold the Line (port-only)
+
+
+## Where the wall of a holding fighter stands: its front edge. Everything that asks about the wall asks here, so an
+## enemy stopped by it stands exactly on the line its hits are judged by.
+static func wall_x(h: Fighter) -> float:
+	return h.pos.x + h.facing * h.spec.width / 2.0
+
+
+## Whether `f` is at the height of `h`'s wall.
+static func _at_wall_height(h: Fighter, f: Fighter) -> bool:
+	return f.pos.y < h.pos.y + float(h.spec.special["wallHeight"]) and f.pos.y + f.spec.height > h.pos.y
+
+
+## Index of the fighter whose wall stops a hit on fighter `t` coming from `source_x`; -1 for none. The wall covers the
+## one holding it, and a hero behind it at its height, however far behind.
+func wall_for(t: int, source_x: float) -> int:
+	if fighters[t].team != "hero":
+		return -1
+	for i in fighters.size():
+		var h := fighters[i]
+		if h.state != Fighter.St.HOLD_LINE or (source_x - wall_x(h)) * h.facing < 0.0:
+			continue
+		if i == t or ((fighters[t].pos.x - wall_x(h)) * h.facing < 0.0 and _at_wall_height(h, fighters[t])):
+			return i
+	return -1
+
+
+func _walled(t: int, source_x: float, attacker_id: int, y: float, events: Array) -> bool:
+	var i := wall_for(t, source_x)
+	if i < 0:
+		return false
+	events.append({"case": "walled", "by": fighters[i].id, "attacker": attacker_id, "target": fighters[t].id,
+		"at": Vec2.new(wall_x(fighters[i]), y)})
+	return true
+
+
+## The wall is solid to enemies: one that was beyond it and at its height does not get past it this frame. It is never
+## pushed back further than it started, so a wall that moves shoves no one into rock or off a ledge.
+func _hold_back(before: Array[Fighter]) -> void:
+	for i in fighters.size():
+		var h := fighters[i]
+		if h.state != Fighter.St.HOLD_LINE:
+			continue
+		var line := wall_x(h)
+		for k in fighters.size():
+			var e := fighters[k]
+			if e.team == h.team or not e.is_alive() or k >= before.size() or not _at_wall_height(h, e):
+				continue
+			var from_x := before[k].pos.x
+			if (from_x - wall_x(before[i])) * h.facing >= 0.0 and (e.pos.x - line) * h.facing < 0.0:
+				e.pos.x = line if (from_x - line) * h.facing >= 0.0 else from_x
+				e.vel.x = 0.0
+
+
+## Whether `e`'s swing is `frames` or less from landing and would reach `g`.
+static func _about_to_hit(e: Fighter, g: Fighter, frames: int) -> bool:
+	var a := e.current_attack()
+	if a == null or not a.is_strike() or e.attack_phase() != Fighter.Phase.WINDUP or a.windup - e.state_frame > frames:
+		return false
+	var dx := g.pos.x - e.pos.x
+	return (a.both_sides or dx * e.facing >= 0.0) \
+		and absf(dx) <= (e.spec.width + g.spec.width) / 2.0 + a.reach + a.lunge * float(a.windup + a.active) / Tuning.FRAMES_PER_SECOND \
+		and g.pos.y < e.pos.y + a.y_offset + a.height and g.pos.y + g.spec.height > e.pos.y + a.y_offset
+
+
+## Bots: the way `f` should hold the line now (-1 or 1), or 0 for not now. For a swing about to land on him, or on a hero
+## who would be behind the wall, or for two enemies close on one side; never with an enemy at his back, under a marked
+## strike, or on ground that would go first.
+func hold_wanted(f: Fighter) -> float:
+	if f.spec.special.get("case", "") != "hold" or f.special_cooldown != 0 or not f.is_actionable() or not f.on_ground:
+		return 0.0
+	if eclipse_clear(f) != 0.0 or eclipse_escape(f, float(f.spec.special["frames"])) != 0.0:
+		return 0.0
+	for s in strikes:
+		if not s.is_done() and s.box.min_x < f.pos.x + f.spec.width / 2.0 and s.box.max_x > f.pos.x - f.spec.width / 2.0:
+			return 0.0
+	if _hazard_near(f, f.pos.x - f.spec.width / 2.0 - 8.0, f.pos.x + f.spec.width / 2.0 + 8.0, int(f.spec.special["frames"])):
+		return 0.0
+	for dir: float in [f.facing, -f.facing]:
+		var near := 0
+		var at_back := false
+		var coming := false
+		for e in fighters:
+			if e.team == f.team or not e.is_alive() or not e.awake or e.spec.immortal \
+					or absf(e.pos.y - f.pos.y) > float(f.spec.special["lureHeight"]):
+				continue
+			var ahead := (e.pos.x - f.pos.x) * dir
+			if ahead < f.spec.width / 2.0:
+				at_back = at_back or ahead > -HOLD_BACK
+				continue
+			# Rock between does not stop a swing, but what stands behind it is no crowd.
+			if ahead <= HOLD_CROWD and not _rock_between(f, e):
+				near += 1
+			for g in fighters:
+				if g.team == f.team and g.is_alive() and g.awake and (g.id == f.id or (g.pos.x - f.pos.x) * dir < 0.0) \
+						and _about_to_hit(e, g, HOLD_LEAD):
+					coming = true
+		if not at_back and (coming or near >= 2):
+			return dir
+	return 0.0
+
+
+const HOLD_BACK := 110.0
+const HOLD_CROWD := 160.0
+const HOLD_LEAD := 12
+
+
+## Bots: what `f` does while holding. Out from under a strike, or from a swing at his back; the wall thrown at a boss or
+## two enemies in reach, late in the hold; otherwise forward, while nobody is near (Advance).
+func holding_input(f: Fighter) -> InputFrame:
+	var half := f.spec.width / 2.0
+	for s in strikes:
+		if not s.is_done() and s.warning - s.age <= HOLD_LEAD and s.box.min_x < f.pos.x + half and s.box.max_x > f.pos.x - half:
+			return InputFrame.make(1.0 if f.pos.x >= s.box.center().x else -1.0, false, false, false, true)
+	var slot := Progression.load_default().slot(f.kind, "answering_light") if Progression.has(f, "answering_light") else null
+	var in_reach := 0
+	var near := false
+	for e in fighters:
+		if e.team == f.team or not e.is_alive() or not e.awake:
+			continue
+		var ahead := (e.pos.x - wall_x(f)) * f.facing
+		if ahead < 0.0:
+			if _about_to_hit(e, f, 6):
+				return InputFrame.make(f.facing, false, false, false, true)
+			continue
+		near = near or ahead < HOLD_CROWD
+		if slot != null and ahead <= slot.reach and _at_wall_height(f, e):
+			in_reach += 2 if e.spec.boss else 1
+	if in_reach >= 2 and f.state_frame >= f.state_duration / 2:
+		return InputFrame.make(0.0, false, false, true)
+	var on := not near and Progression.has(f, "advance")
+	if on:
+		# Not into a hazard that is on or soon will be, nor onto eclipse ground that goes before the hold ends.
+		var edge := f.pos.x + f.facing * (f.spec.width / 2.0 + 6.0)
+		on = not _hazard_near(f, Sw.min_d(edge, edge + f.facing * 40.0), Sw.max_d(edge, edge + f.facing * 40.0), 45) \
+			and not _eclipse_ground_ends(f, edge, f.state_duration - f.state_frame + HOLD_GET_OFF)
+	return InputFrame.make(f.facing if on else 0.0)
+
+
+## Bots: frames allowed to get off eclipse ground after a hold.
+const HOLD_GET_OFF := 60
+
+
+## A level hazard overlapping `x0`..`x1` at `f`'s height that is on, or comes on within `frames`.
+func _hazard_near(f: Fighter, x0: float, x1: float, frames: int) -> bool:
+	if level == null:
+		return false
+	var probe := Box.new(x0, f.pos.y, x1, f.pos.y + f.spec.height)
+	for h in level.hazards:
+		if h.box.intersects(probe) and (h.is_on(frame) or h.frames_until_on(frame) <= frames):
+			return true
+	return false
+
+
+## Eclipse ground at `x`, under `f`'s feet, that will go within `frames`.
+func _eclipse_ground_ends(f: Fighter, x: float, frames: int) -> bool:
+	if level == null or level.eclipse_period <= 0:
+		return false
+	for i in platforms.size():
+		var b := platform_boxes[i]
+		if platforms[i].eclipse != 0 and eclipse_there(i) and b.min_x <= x and x <= b.max_x and absf(b.max_y - f.pos.y) < 2.0:
+			return eclipse_swap_in() < frames
+	return false
+
+
+## Solid rock between `f` and `e` at body height: what stands behind it cannot reach him this hold.
+func _rock_between(f: Fighter, e: Fighter) -> bool:
+	var lo := Sw.min_d(f.pos.x, e.pos.x)
+	var hi := Sw.max_d(f.pos.x, e.pos.x)
+	var y := f.pos.y + f.spec.height / 2.0
+	for i in mini(platforms.size(), platform_boxes.size()):
+		var b := platform_boxes[i]
+		if not platforms[i].one_way and platforms[i].eclipse == 0 and b.min_x > lo and b.max_x < hi \
+				and b.min_y < y and b.max_y > y:
+			return true
+	return false
+
+
+## Whether a holding `f` may take the next step forward (Advance): not off a ledge, nor onto eclipse ground that is gone
+## or going, nor into an enemy on the wall's line, which it would otherwise push.
+func _can_advance(f: Fighter) -> bool:
+	var edge := f.pos.x + f.facing * (f.spec.width / 2.0 + 6.0)
+	if not has_ground(edge, f.pos.y):
+		return false
+	if level != null and level.eclipse_period > 0 and _eclipse_edge_unsafe(f, edge):
+		return false
+	for e in fighters:
+		var ahead := (e.pos.x - wall_x(f)) * f.facing
+		if e.team != f.team and e.is_alive() and ahead >= 0.0 and ahead < 3.0 and _at_wall_height(f, e):
+			return false
+	return true
+
+
+## Port-only: Shoulder Through (Progression). Whoever a dodge meets in its safe frames is knocked off their feet, once a
+## dodge; bosses and what is rooted or armored are not.
+func _shoulder(events: Array) -> void:
+	for f in fighters:
+		if f.state != Fighter.St.DODGE or not f.is_dodge_invulnerable() or not Progression.has(f, "shoulder"):
+			continue
+		var me := f.hurtbox()
+		var a := Progression.load_default().ability(f.kind, "shoulder")
+		for e in fighters:
+			# A lit drone still goes off, and a boss changing form is not interrupted (as with a flare).
+			if e.team == f.team or not e.is_alive() or e.spec.boss or e.spec.rooted or e.spec.armored \
+					or e.state in [Fighter.St.FUSE, Fighter.St.PHASE_SHIFT] \
+					or f.hit_ids.has(e.id) or not e.hurtbox().intersects(me):
+				continue
+			f.hit_ids[e.id] = true
+			# A longer stagger already running (a parry's) is kept.
+			if not (e.state == Fighter.St.STAGGERED and e.state_duration - e.state_frame > int(a.stagger)):
+				e.enter(Fighter.St.STAGGERED, int(a.stagger))
+			e.vel.x = f.facing * float(a.push)
+			events.append({"case": "shouldered", "id": f.id, "target": e.id, "at": e.hurtbox().center()})
+
+
 # MARK: Hits
 
 
@@ -1494,7 +1749,7 @@ func _resolve_hits(events: Array) -> void:
 			# Port-only: a hero guarding for this one (Interpose) takes the hit instead, once; not one the target
 			# evades, is invulnerable to or parries itself.
 			var guard := _interposer(tf.id, tf.pos.x, tf.pos.y) \
-				if tf.team == "hero" and not _meets_hit_itself(tf, fighters[a]) else -1
+				if tf.team == "hero" and not _meets_hit_itself(tf, fighters[a]) and wall_for(t, fighters[a].pos.x) < 0 else -1
 			if guard >= 0 and guard != a:
 				fighters[a].hit_ids[fighters[guard].id] = true
 				_land(attack, a, guard, contact, events)
@@ -1520,6 +1775,8 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 		events.append({"case": "evaded", "id": target.id})
 		return
 	if target.invulnerable > 0:
+		return
+	if not target.is_parrying() and _walled(t, attacker.pos.x, attacker.id, contact.y, events):
 		return
 
 	if target.state == Fighter.St.GUARD_STANCE and target.spec.special.get("case", "") == "adapt":
@@ -1749,6 +2006,8 @@ func _explode(id: int, events: Array) -> void:
 			events.append({"case": "evaded", "id": target.id})
 			continue
 		if target.invulnerable > 0:
+			continue
+		if _walled(t, centre.x, id, centre.y, events):
 			continue
 		if target.state == Fighter.St.GUARD_STANCE:
 			events.append({"case": "absorbed", "by": target.id, "attacker": id, "at": box.center()})
@@ -2049,7 +2308,11 @@ func eclipse_blocks(f: Fighter, dir: float) -> bool:
 	var cross := (b.max_x - b.min_x + f.spec.width + Sw.max_d(nearest_ahead, 0.0)) / Sw.max_d(f.spec.run_speed, 1.0)
 	# Up a step or down a drop, the time in the air.
 	var climb := ECLIPSE_JUMP_FRAMES if absf(b.max_y - f.pos.y) > 40.0 else 0.0
-	return float(eclipse_swap_in()) < cross * Tuning.FRAMES_PER_SECOND + climb + ECLIPSE_MARGIN
+	return float(eclipse_swap_in()) < cross * Tuning.FRAMES_PER_SECOND + climb + _eclipse_slack(f)
+
+
+static func _eclipse_slack(f: Fighter) -> float:
+	return ECLIPSE_MARGIN if f.spec.run_speed >= SLOW_RUN else ECLIPSE_SLOW_MARGIN
 
 
 ## Port-only: true when `x`, just past `f`'s front, lies over eclipse ground that `f` is not already standing on
@@ -2091,6 +2354,10 @@ const ECLIPSE_DROP := 200.0
 ## Frames of slack eclipse_blocks wants before a swap: enough to cross and, if a swing starts on the way, for
 ## eclipse_escape (which allows 12 frames less) to still get clear.
 const ECLIPSE_MARGIN := 48.0
+## A hero slower than SLOW_RUN (Valen) needs longer to cross, so he gets by with less slack: with the full margin he
+## would wait for ever at a step the others take.
+const SLOW_RUN := 255.0
+const ECLIPSE_SLOW_MARGIN := 40.0
 ## Port-only: how far above or below its partner Interpose (Progression) still reaches them.
 const INTERPOSE_HEIGHT := 40.0
 ## The highest step up eclipse_blocks treats as something to jump onto; anything taller is a wall.
@@ -2137,7 +2404,7 @@ func eclipse_escape(f: Fighter, extra := 0.0) -> float:
 		if left_ok != right_ok:
 			dir = -1.0 if left_ok else 1.0
 		var frames := (to_left if dir < 0.0 else to_right) / Sw.max_d(f.spec.run_speed, 1.0) * Tuning.FRAMES_PER_SECOND
-		if left < frames + ECLIPSE_MARGIN - 12.0 + extra:
+		if left < frames + _eclipse_slack(f) - 12.0 + extra:
 			return dir
 	return 0.0
 

@@ -161,6 +161,7 @@ var sworn_spear: Specs.FighterSpec
 var cinder_king: Specs.FighterSpec
 var mason: Specs.FighterSpec
 var heart: Specs.FighterSpec
+var valen: Specs.FighterSpec
 
 
 static func load_default() -> Tuning:
@@ -323,6 +324,7 @@ static func from_data(d: Dictionary) -> Tuning:
 	t.cinder_king = Specs.FighterSpec.from_data(d["cinderKing"])
 	t.mason = Specs.FighterSpec.from_data(d["mason"])
 	t.heart = Specs.FighterSpec.from_data(d["heart"])
+	t.valen = Specs.FighterSpec.from_data(d["valen"])
 	return t
 
 
@@ -385,5 +387,7 @@ func spec(kind: String) -> Specs.FighterSpec:
 			return mason
 		"heart":
 			return heart
+		"valen":
+			return valen
 	push_error("Tuning: no spec for %s" % kind)
 	return null

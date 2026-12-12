@@ -62,9 +62,10 @@ machine-hunter shielding a machine is his story told in play.
 Two swings (windup / active / recovery, damage, reach): **7/5/16, 14, 80** and **10/6/26, 26, 92**. Alone that is
 slightly less damage over time than Caelen; each swing reaches further and knocks back harder.
 
-**Run, jump and dodge are provisional.** He is slower than anyone the levels were built for, so he may not clear every
-gap or moving platform. "The bot finishes every level as Valen" settles the numbers. If he cannot, his numbers change;
-the levels do not.
+**Run, jump and dodge are settled as above.** He is slower than anyone the levels were built for, but he clears every gap
+and moving platform: the bot finishes every level on his route with these numbers. The levels did not change. The bot did:
+for a hero slower than 255 it reckons a shorter jump, less slack on eclipse ground, a long drop off a high ledge (Foundry
+Yard), and it does not count on a plate the AI-run lead is only walking over (Still Quarter).
 
 ## Hold the Line
 
@@ -79,7 +80,8 @@ feet to 120 units up. He can stop any number of hits, takes no damage, push or s
 wall and put it behind him. While he holds, an enemy that starts a frame in front of the wall and overlaps its height
 cannot cross it: it stops there. Heroes pass freely. This is one port-only check after movement.
 
-**What it stops.** One rule: the source is **beyond the wall** (more than half his width in front of him). Each way a
+**What it stops.** One rule: the source is **beyond the wall** (half his width or more in front of him). An enemy already inside that line when the
+hold starts can hit him. Each way a
 hero can be hurt or stopped today:
 
 | Source (code) | Stopped? |
@@ -124,7 +126,12 @@ The shape every hero has: a new move, a special upgrade, a signature move. No st
 | 2 | Hold the Line: Advance | Walk forward while you hold the line. | Stick forward while holding: he walks at 90, still facing front. He cannot back up or turn, and stops at ledges. |
 | 3 | Answering Light | Attack while holding to throw the wall forward. | Ends the hold with a named attack slot, like Riposte: reach 200, 24 damage, a strong push, 45 frames of hitstun. Shields, armor and wards stop it as they stop any swing. |
 
-Before step 3 an attack press while holding does nothing. Orion keeps his own track beside Valen, as with any lead.
+**Builder's calls after the branch review (2026-12-09), for the creator to confirm.** Shoulder Through does not shorten
+a longer stagger already running (a parry's 80 frames are kept), and it leaves a lit Scrap Drone and a boss changing form
+alone, as a flare does, so a drone still goes off. A dodge pressed with or just before Hold the Line does not end it.
+
+Before step 3 an attack press while holding does nothing. At step 3 only a press made while holding throws the wall: one
+left over from just before it does not. Orion keeps his own track beside Valen, as with any lead.
 
 **Valen and Orion at step 3.** An AI Orion does not Interpose while Valen holds; he is behind the wall. A player
 controlling Orion still can.
@@ -136,6 +143,11 @@ controlling Orion still can.
   enemies, or a boss, are in reach.
 - **Valen as the AI partner** uses the same rule. His decision comes before any random draw, and only for a hero whose
   special is Hold the Line, so no existing run changes.
+- **Builder's calls after the review:** the bots do not hold in or beside a hazard that is on or comes on within the
+  hold, and do not Advance into one, nor onto eclipse ground that goes before the hold ends and they can get off. Enemies
+  behind solid rock and training dummies do not count as a crowd to hold against; a swing still counts, since rock does
+  not stop swings. An AI Orion only leaves to the wall what the wall covers him from: in front of it or below it, he
+  defends himself as usual.
 
 ## How it looks
 
