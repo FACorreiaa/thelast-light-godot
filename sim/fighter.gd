@@ -55,6 +55,8 @@ var turned_frames: int = 0
 ## The hero who turned it; -1 for none.
 var turned_by: int = -1
 var jolted_frames: int = 0
+## The side a swing or a lit fuse was started on: true when it was started turned.
+var turned_swing: bool = false
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -153,6 +155,7 @@ func copy() -> Fighter:
 	f.turned_frames = turned_frames
 	f.turned_by = turned_by
 	f.jolted_frames = jolted_frames
+	f.turned_swing = turned_swing
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -258,6 +261,8 @@ func is_actionable() -> bool:
 
 func enter(new_state: St, duration: int = 0) -> void:
 	state = new_state
+	# Port-only (Rewire): a swing or a fuse keeps the side it was started on.
+	turned_swing = turned_frames > 0 and (new_state == St.ATTACK or new_state == St.FUSE)
 	state_frame = 0
 	state_duration = duration
 	slot = ""
@@ -337,6 +342,8 @@ func _port_canon() -> Dictionary:
 		out["turnedBy"] = turned_by
 	if jolted_frames != 0:
 		out["joltedFrames"] = jolted_frames
+	if turned_swing:
+		out["turnedSwing"] = true
 	return out
 
 

@@ -21,6 +21,9 @@ func _init() -> void:
 	_body()
 	_rewire_start()
 	_rewire_clock()
+	_sides()
+	_jolt()
+	_counts()
 	print("elyra: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -199,3 +202,150 @@ func _rewire_clock() -> void:
 	w.controlled().enter(Fighter.St.DEAD)
 	ev = w.step(InputFrame.neutral())
 	check(_kind(w, "forgedSoldier").turned_frames == 0 and _has(ev, "unrewired"), "her death ends it")
+
+
+
+## An arena where the named enemies are awake and free to act.
+func _live(enemies: Array) -> World:
+	var w := _arena(enemies)
+	for f: Fighter in w.fighters:
+		if f.team == "enemy":
+			f.awake = true
+			f.ai_cooldown = 0
+	return w
+
+
+## Runs `frames` neutral frames; returns every event.
+static func _run(w: World, frames: int) -> Array:
+	var all: Array = []
+	for i in frames:
+		all.append_array(w.step(InputFrame.neutral()))
+	return all
+
+
+static func _hits_on(ev: Array, by: int, target: int) -> int:
+	return ev.filter(func(e: Dictionary) -> bool:
+		return e.case == "hit" and int(e.get("attacker", -1)) == by and int(e.get("target", -1)) == target).size()
+
+
+## World.step replaces every fighter with a copy: fetch again after each step.
+func _sides() -> void:
+	var w := _arena([["forgedSoldier", 520], ["scrapDrone", 900]])
+	check(w.opposed(w.controlled(), _kind(w, "forgedSoldier")) and not w.opposed(_kind(w, "forgedSoldier"), _kind(w, "scrapDrone"))
+		and not w.opposed(w.controlled(), _kind(w, "orion")), "untouched, sides are teams")
+	w.step(_special())
+	var s := _kind(w, "forgedSoldier")
+	check(not w.opposed(w.controlled(), s) and w.opposed(s, _kind(w, "scrapDrone")) and not w.opposed(s, _kind(w, "orion")),
+		"turned, it changes sides")
+
+	# A turned soldier walks to the nearest enemy and hurts it, at the swing's own damage.
+	w = _live([["forgedSoldier", 470], ["zealot", 760]])
+	_kind(w, "zealot").ai_cooldown = 100000
+	# Not already swinging at her when she turns it: that swing would stay theirs.
+	_kind(w, "forgedSoldier").ai_cooldown = 100000
+	w.step(_special())
+	_kind(w, "forgedSoldier").ai_cooldown = 0
+	var zid := _kind(w, "zealot").id
+	var sid := _kind(w, "forgedSoldier").id
+	var hp0 := _kind(w, "zealot").hp
+	var ev := _run(w, 200)
+	check(_kind(w, "zealot").hp < hp0, "a turned soldier hurts an enemy")
+	var hit: Array = ev.filter(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.attacker) == sid and int(e.target) == zid)
+	check(not hit.is_empty() and float(hit[0].damage) == t.spec("forgedSoldier").attacks[0].damage, "at the swing's own damage")
+	check(w.controlled().hp == w.controlled().spec.max_hp and _kind(w, "orion").hp == _kind(w, "orion").spec.max_hp,
+		"and never hurts a hero")
+
+	# Heroes' hits pass through it.
+	w = _arena([["forgedSoldier", 450]])
+	w.step(_special())
+	hp0 = _kind(w, "forgedSoldier").hp
+	for i in 30:
+		w.step(InputFrame.make(0.0, false, false, i % 10 == 0))
+	check(_kind(w, "forgedSoldier").hp == hp0, "her swings pass through a turned machine")
+
+	# An AI Orion leaves it alone; another enemy goes for it.
+	w = _live([["scrapDrone", 330], ["forgedSoldier", 290]])
+	w.controlled().facing = -1.0
+	_kind(w, "orion").pos.x = 600.0
+	_kind(w, "orion").ai_cooldown = 0
+	w.step(_special())
+	var did := _kind(w, "scrapDrone").id
+	check(_kind(w, "scrapDrone").turned_frames == 240, "the drone is turned")
+	var hp_d := _kind(w, "scrapDrone").hp
+	ev = _run(w, 240)
+	check(_hits_on(ev, _kind(w, "orion").id, did) == 0, "Orion never hits a turned machine")
+	check(w.fighter(did) == null or not w.fighter(did).is_alive() or w.fighter(did).hp < hp_d, "another enemy fights it")
+
+	# A turned Dogma Frame wards no enemy and no hero; untouched, it wards the soldier.
+	w = _arena([["dogmaFrame", 470], ["forgedSoldier", 560]])
+	_kind(w, "dogmaFrame").awake = true
+	check(w.is_warded(_kind(w, "forgedSoldier").id), "the frame wards a soldier")
+	w.step(_special())
+	check(_kind(w, "dogmaFrame").turned_frames == 240 and not w.is_warded(_kind(w, "forgedSoldier").id)
+		and not w.is_warded(w.controlled().id), "turned, it wards no one")
+
+	# It goes back at 240 frames and fights the heroes again.
+	w = _arena([["forgedSoldier", 520], ["scrapDrone", 900]])
+	w.step(_special())
+	_run(w, 240)
+	check(w.opposed(w.controlled(), _kind(w, "forgedSoldier")), "back on its side")
+
+	# A swing started while turned finishes against enemies; one started before the turn, against heroes.
+	w = _arena([["forgedSoldier", 520], ["scrapDrone", 900]])
+	w.step(_special())
+	_kind(w, "forgedSoldier").enter_attack(0)
+	_kind(w, "forgedSoldier").turned_frames = 2
+	_run(w, 3)
+	s = _kind(w, "forgedSoldier")
+	check(s.turned_frames == 0 and s.state == Fighter.St.ATTACK and not w.opposed(s, w.controlled()),
+		"a swing started turned stays on her side")
+	w = _arena([["forgedSoldier", 520]])
+	_kind(w, "forgedSoldier").enter_attack(0)
+	w.step(_special())
+	s = _kind(w, "forgedSoldier")
+	check(s.turned_frames == 240 and s.state == Fighter.St.ATTACK and w.opposed(s, w.controlled()),
+		"a swing started before the turn stays theirs")
+
+	# A lit turned drone's blast hurts enemies only.
+	w = _arena([["scrapDrone", 440], ["forgedSoldier", 480]])
+	w.step(_special())
+	did = _kind(w, "scrapDrone").id
+	w.fighter(did).enter(Fighter.St.FUSE)
+	hp0 = _kind(w, "forgedSoldier").hp
+	_run(w, 70)
+	check((w.fighter(did) == null or not w.fighter(did).is_alive()) and _kind(w, "forgedSoldier").hp < hp0, "a turned drone's blast hurts an enemy")
+	check(w.controlled().hp == w.controlled().spec.max_hp, "and not her")
+
+
+func _jolt() -> void:
+	var w := _live([["zealot", 460]])
+	w.step(_special())
+	var zid := _kind(w, "zealot").id
+	var started := 0
+	for i in 170:
+		for e: Dictionary in w.step(InputFrame.neutral()):
+			if e.case == "swing" and int(e.id) == zid:
+				started += 1
+	check(started == 0 and w.fighter(zid).jolted_frames > 0, "a jolted enemy starts no attack")
+	check(w.fighter(zid).team == "enemy" and w.opposed(w.fighter(zid), w.controlled()), "and stays on its side")
+	# Its clock, like every clock, stands still in hit-stop.
+	_run(w, 60)
+	check(w.fighter(zid).jolted_frames == 0, "the jolt wears off")
+	# A swing already started finishes.
+	w = _arena([["zealot", 460]])
+	_kind(w, "zealot").enter_attack(0)
+	w.step(_special())
+	var z := _kind(w, "zealot")
+	check(z.jolted_frames == 180 and z.state == Fighter.St.ATTACK, "a swing already started goes on")
+
+
+func _counts() -> void:
+	var w := _arena([["forgedSoldier", 520]])
+	w.step(_special())
+	check(w.enemies_left() == 1, "a turned machine still counts as an enemy")
+	# A boss's help turned still counts as its help.
+	w = _arena([["lineWarden", 900], ["forgedSoldier", 520]])
+	w.step(_special())
+	var b := _kind(w, "lineWarden")
+	var allies: Array = w.fighters.filter(func(f: Fighter) -> bool: return f.team == b.team and f.is_alive() and f.id != b.id)
+	check(allies.size() == 1 and (allies[0] as Fighter).turned_frames == 240, "the Warden still counts it as help")

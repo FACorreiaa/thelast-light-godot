@@ -298,14 +298,21 @@ func step(input: InputFrame) -> Array:
 			var foes: Array[Fighter] = []
 			var allies: Array[Fighter] = []
 			for s in snapshot:
-				if s.team != f.team and s.is_alive() and not s.spec.immortal and absf(s.pos.y - f.pos.y) <= sight \
+				if opposed(s, f) and s.is_alive() and not s.spec.immortal and absf(s.pos.y - f.pos.y) <= sight \
 						and (s.team == "enemy" or s.awake):
 					foes.append(s)
-			# A decoy is nobody's ally: the partner neither follows it nor counts it.
+			# A decoy is nobody's ally: the partner neither follows it nor counts it. A turned machine's allies are
+			# the heroes; its own side still counts it as theirs (a boss's help stays its help, Rewire).
 			for s in snapshot:
-				if s.team == f.team and s.is_alive() and not s.spec.is_decoy:
+				if (s.team == f.team if f.turned_frames == 0 else not opposed(s, f)) and s.is_alive() and not s.spec.is_decoy:
 					allies.append(s)
 			inp = Brains.think(f.spec.brain, f, foes, allies, tuning, rng)
+			# Port-only (Rewire): a jolted enemy cannot start an attack, nor call on its special.
+			if f.jolted_frames > 0:
+				inp.attack = false
+				inp.special = false
+				f.attack_buffer = 0
+				f.special_buffer = 0
 			# Port-only (Progression): the room-wide calls the partner brain cannot make, before _navigate so its
 			# eclipse stripping still applies.
 			if f.team == "hero" and f.step > 0 and (shelter_wanted(f) or switchback_wanted(f)):
@@ -812,7 +819,7 @@ func _end_dodge(f: Fighter, events: Array) -> void:
 func _overlapping_foe(f: Fighter) -> int:
 	var me := f.hurtbox()
 	for g in fighters:
-		if g.team != f.team and g.is_alive() and not g.spec.is_decoy and g.hurtbox().intersects(me):
+		if opposed(g, f) and g.is_alive() and not g.spec.is_decoy and g.hurtbox().intersects(me):
 			return g.id
 	return -1
 
@@ -1248,7 +1255,7 @@ func _apply_effects(events: Array) -> void:
 				var w := float(e["width"])
 				var warning := int(e["warning"])
 				for h in fighters:
-					if h.team != me.team and h.is_alive() and h.awake and not h.spec.is_decoy:
+					if opposed(h, me) and h.is_alive() and h.awake and not h.spec.is_decoy:
 						# Where they will be when it lands, if they keep going.
 						var ahead := h.pos.x + h.vel.x * float(warning) / Tuning.FRAMES_PER_SECOND
 						var x := Sw.min_d(Sw.max_d(ahead, arena_lo + w / 2.0), arena_hi - w / 2.0)
@@ -1268,7 +1275,7 @@ func _apply_effects(events: Array) -> void:
 func _strike_columns(me: Fighter, columns: int, width: float) -> Array[float]:
 	var xs: Array[float] = []
 	for f in fighters:
-		if f.team != me.team and f.is_alive() and f.awake:
+		if opposed(f, me) and f.is_alive() and f.awake:
 			xs.append(f.pos.x)
 	var tries := 0
 	while xs.size() < columns and tries < 40:
@@ -1290,7 +1297,7 @@ func _dazzle(me: Fighter, radius: float, frames: int, looking_at: bool, events: 
 	events.append({"case": "flared" if looking_at else "eclipsed", "id": me.id, "at": centre, "radius": radius})
 	for t in fighters.size():
 		var h := fighters[t]
-		if not (h.team != me.team and h.is_alive() and not h.spec.is_decoy and not h.is_dodge_invulnerable()):
+		if not (opposed(h, me) and h.is_alive() and not h.spec.is_decoy and not h.is_dodge_invulnerable()):
 			continue
 		var dx := me.pos.x - h.pos.x
 		var dy := centre.y - (h.pos.y + h.spec.height / 2.0)
@@ -1309,7 +1316,7 @@ func _dazzle(me: Fighter, radius: float, frames: int, looking_at: bool, events: 
 func _lobbed(lob: Dictionary, me: Fighter, events: Array) -> void:
 	var target: Fighter = null
 	for f in fighters:
-		if f.team != me.team and f.is_alive() and f.awake:
+		if opposed(f, me) and f.is_alive() and f.awake:
 			if target == null or absf(f.pos.x - me.pos.x) < absf(target.pos.x - me.pos.x):
 				target = f
 	# Port-only: a thrower close enough is drawn by the hero holding the line (Valen).
@@ -1445,11 +1452,35 @@ func _rewire(me: Fighter, t: int, events: Array) -> void:
 		events.append({"case": "cancelled", "id": g.id, "by": me.id})
 	elif is_machine(me, g):
 		g.turned_frames = int(sp["turnFrames"])
+		g.awake = true
 		g.turned_by = me.id
 		events.append({"case": "rewired", "id": g.id, "by": me.id})
 	else:
 		g.jolted_frames = int(sp["joltFrames"])
 		events.append({"case": "jolted", "id": g.id, "by": me.id})
+
+
+## Port-only (Rewire): the side `f` fights on. A turned machine fights for the heroes; a swing or a lit fuse keeps the
+## side it was started on. With nothing turned this is the team.
+static func side(f: Fighter) -> String:
+	if f.team == "hero":
+		return "hero"
+	var turned := f.turned_swing if f.state == Fighter.St.ATTACK or f.state == Fighter.St.FUSE else f.turned_frames > 0
+	return "hero" if turned else "enemy"
+
+
+## Whether `a` and `b` fight each other: with nothing turned, whether their teams differ.
+static func opposed(a: Fighter, b: Fighter) -> bool:
+	return side(a) != side(b)
+
+
+## Enemies still standing; a turned machine still counts.
+func enemies_left() -> int:
+	var n := 0
+	for f in fighters:
+		if f.team == "enemy" and f.is_alive() and not f.spec.immortal:
+			n += 1
+	return n
 
 
 ## Whether `g` is one of the machines `me`'s Rewire turns (the list is in her special).
@@ -1825,7 +1856,7 @@ func _resolve_hits(events: Array) -> void:
 			if t == a:
 				continue
 			var tf := fighters[t]
-			if not (tf.team != fighters[a].team and tf.is_alive() and (tf.awake or tf.team == "enemy")
+			if not (opposed(tf, fighters[a]) and tf.is_alive() and (tf.awake or tf.team == "enemy")
 					and not fighters[a].hit_ids.has(tf.id) and box.intersects(tf.hurtbox())):
 				continue
 			fighters[a].hit_ids[tf.id] = true
@@ -1851,7 +1882,7 @@ func _resolve_hits(events: Array) -> void:
 ## invulnerability, or a parry.
 static func _meets_hit_itself(target: Fighter, attacker: Fighter) -> bool:
 	return target.is_dodge_invulnerable() or target.invulnerable > 0 \
-		or (target.is_parrying() and attacker.team == "enemy")
+		or (target.is_parrying() and side(attacker) == "enemy")
 
 
 func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Array) -> void:
@@ -1893,7 +1924,7 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 			events.append({"case": "swing", "id": target.id, "index": target.spec.attacks.size() - 1})
 		return
 
-	if target.is_parrying() and attacker.team == "enemy":
+	if target.is_parrying() and side(attacker) == "enemy":
 		fighters[a].enter(Fighter.St.STAGGERED, tuning.parry_stagger)
 		fighters[a].vel.x = -attacker.facing * 120.0
 		hit_stop = maxi(hit_stop, tuning.parry_hit_stop)
@@ -1913,7 +1944,7 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 			fighters[t] = g
 		return
 
-	if attacker.team == "enemy" and _sheltered(t, events):
+	if side(attacker) == "enemy" and _sheltered(t, events):
 		return
 
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
@@ -1989,7 +2020,7 @@ func _flare(di: int, events: Array) -> void:
 	var reach := float(ab.reach)
 	var centre := d.hurtbox().center()
 	for g in fighters:
-		if g.team == d.team or not g.is_alive() or not g.awake or g.spec.boss \
+		if not opposed(g, d) or not g.is_alive() or not g.awake or g.spec.boss \
 				or g.state in [Fighter.St.FUSE, Fighter.St.DEAD, Fighter.St.PHASE_SHIFT]:
 			continue
 		if absf(g.pos.x - d.pos.x) <= reach and absf(g.pos.y - d.pos.y) <= 220.0:
@@ -2079,7 +2110,7 @@ func _explode(id: int, events: Array) -> void:
 	events.append({"case": "died", "id": id})
 
 	for t in fighters.size():
-		if not (fighters[t].team != source.team and fighters[t].is_alive()):
+		if not (opposed(fighters[t], source) and fighters[t].is_alive()):
 			continue
 		var target := fighters[t].copy()
 		if target.team == "hero" and not target.awake:
@@ -2270,11 +2301,7 @@ func _housekeeping(events: Array) -> void:
 
 	if waves.is_empty():
 		return
-	var remaining := false
-	for f in fighters:
-		if f.team == "enemy" and f.is_alive() and not f.spec.immortal:
-			remaining = true
-			break
+	var remaining := enemies_left() > 0
 	if wave_live and not remaining:
 		wave_live = false
 		wave_delay = tuning.wave_delay
@@ -2670,7 +2697,7 @@ func is_warded(id: int) -> bool:
 	if f == null or not f.is_alive() or f.spec.ward_radius != 0.0 or f.spec.boss:
 		return false
 	for g in fighters:
-		if g.spec.ward_radius > 0.0 and g.is_alive() and g.awake and g.team == f.team \
+		if g.spec.ward_radius > 0.0 and g.is_alive() and g.awake and g.team == f.team and not opposed(g, f) \
 				and absf(g.pos.x - f.pos.x) <= g.spec.ward_radius and absf(g.pos.y - f.pos.y) <= tuning.ward_height:
 			return true
 	return false
