@@ -34,10 +34,12 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/$tpz" "$base/$tpz"
           curl -fsSL -o "$RUNNER_TEMP/SHA512-SUMS.txt" "$base/SHA512-SUMS.txt"
           (cd "$RUNNER_TEMP" && grep -E " ($zip|$tpz)\$" SHA512-SUMS.txt | sha512sum -c -)
-          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/godot"
+          # windows-latest no longer ships unzip; 7-Zip is on the image.
+          7z x -y -o"$RUNNER_TEMP/godot" "$RUNNER_TEMP/$zip" >/dev/null
           dest="$APPDATA/Godot/export_templates/${GODOT_VERSION/-/.}"
           mkdir -p "$dest"
-          unzip -q -j "$RUNNER_TEMP/$tpz" 'templates/windows_*x86_64*' 'templates/version.txt' -d "$dest"
+          7z e -y -o"$dest" "$RUNNER_TEMP/$tpz" 'templates/windows_*x86_64*' 'templates/version.txt' >/dev/null
+          ls "$dest"
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe" >> "$GITHUB_ENV"
 
       - name: Export
