@@ -7,7 +7,7 @@ extends Node2D
 ## y-up units: positions, paths and rotations carry over unchanged. Render randomness has its own generator;
 ## world.rng belongs to the simulation.
 ##
-## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen  --snapshot DIR
+## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra  --snapshot DIR
 ## --frames N (quit after N rendered frames)  --all-chapters (include chapters marked hidden in index.json; --level N
 ## counts them too).
 
@@ -1223,6 +1223,8 @@ func _ability_hint(e: Dictionary) -> void:
 		seen.append(key)
 		hud.show_hint(String(h.text))
 		_save_progress()
+		# One hint per moment: Relay's and Overclock's share Rewire's, and show on the first and the next.
+		return
 
 
 func _show_hint() -> void:
@@ -1498,6 +1500,59 @@ func _react(events: Array) -> void:
 			"switchReady":
 				# Only Switchback's hint reads it.
 				pass
+			# Port-only: Elyra's Rewire and her abilities.
+			"rewired":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 56, Palette.CYAN)
+					_popup("REWIRED", _top(f), Palette.CYAN, 14)
+				sound.play("checkpoint", 0.7)
+				haptics.rigid(0.6)
+			"jolted":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_sparks(_mid(f), Palette.CYAN, 10)
+					_popup("JOLTED", _top(f), Palette.CYAN, 14)
+				sound.play("blocked", 0.6)
+			"cancelled":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_sparks(_mid(f), Palette.CYAN, 14)
+					_popup("CANCELLED", _top(f), Palette.CYAN, 16)
+				shake = maxf(shake, 3)
+				sound.play("parry", 0.7)
+				haptics.rigid(0.7)
+			"unrewired":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.motes(world_node, v(_mid(f)), Palette.CYAN, 6)
+			"pulled":
+				var f := world.fighter(e["id"])
+				var by := world.fighter(e["by"])
+				if f != null and by != null:
+					Effects.lob(world_node, v(_mid(f)), v(_mid(by)), Palette.CYAN, 0.15)
+					_sparks(_mid(f), Palette.CYAN, 6)
+				sound.play("dodge", 0.7)
+			"overclocked":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 70, Palette.WHITE)
+					_popup("OVERCLOCK", _top(f), Palette.WHITE, 16)
+				shake = maxf(shake, 3)
+				sound.play("heavyHit", 0.5)
+				haptics.rigid(0.8)
+			"backfired":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_sparks(_mid(f), Palette.CYAN, 16)
+					_flash_node(f.id)
+				shake = maxf(shake, 3)
+				sound.play("heavyHit", 0.6)
+			"burnedOut":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.burst(world_node, v(_mid(f)), Palette.WHITE, 18, 260, 0.35, 6)
+				sound.play("explosion", 0.4)
 			"decoyBurst":
 				Effects.explosion(world_node, v(e["at"]), float(e["radius"]))
 				_ring(e["at"], e["radius"], Palette.GOLD)
