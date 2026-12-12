@@ -586,3 +586,17 @@ func _bots() -> void:
 		for e: Dictionary in w.step(InputFrame.neutral()):
 			turned = turned or (e.case == "rewired" and int(e.by) == _kind(w, "elyra").id)
 	check(turned, "an AI-run Elyra rewires")
+	# The autopilot never swings at a machine she turned: it fights beside her.
+	w = _awake([["scrapDrone", 460]])
+	var drone := _kind(w, "scrapDrone")
+	drone.turned_frames = 200
+	drone.turned_by = w.controlled().id
+	drone.ai_cooldown = 100000
+	pilot = Autopilot.new(true)
+	var swung := false
+	for i in 60:
+		var inp := pilot.input_for(w)
+		swung = swung or inp.attack
+		w.step(inp)
+		_kind(w, "scrapDrone").ai_cooldown = 100000
+	check(not swung, "the autopilot leaves her turned machine alone")
