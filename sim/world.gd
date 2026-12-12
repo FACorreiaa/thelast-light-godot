@@ -681,6 +681,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "follow_through" if Progression.has(f, "follow_through") else ""
 		"seraphine":
 			return "binding_bolt" if Progression.has(f, "binding_bolt") else ""
+		"elyra":
+			return "tether" if Progression.has(f, "tether") else ""
 	return ""
 
 
@@ -1420,6 +1422,27 @@ func _resolve_commands(events: Array) -> void:
 		events.append({"case": "commanded", "by": me.id, "target": fighters[pick].id})
 
 
+## Port-only: Tether (Elyra). Fighter `t` ends `gap` units in front of fighter `a`'s front edge; over a gap in the floor it
+## stops short, with its whole width on ground. Bosses, rooted and armored enemies stay where they are.
+func _pull(a: int, t: int, gap: float, events: Array) -> void:
+	var me := fighters[a]
+	var g := fighters[t]
+	if g.spec.boss or g.spec.rooted or g.spec.armored or not g.is_alive():
+		return
+	var from := g.pos.x
+	var x := me.pos.x + me.facing * (me.spec.width / 2.0 + g.spec.width / 2.0 + gap)
+	var back := 1.0 if from > x else -1.0
+	# Walk back toward where it stood until there is floor under it (a hoverer needs none).
+	var half := g.spec.width / 2.0
+	while not g.spec.hovers and not (has_ground(x - half, g.pos.y) and has_ground(x + half, g.pos.y)) and (from - x) * back > 0.0:
+		x += back * 4.0
+	if (from - x) * back <= 0.0:
+		return
+	g.pos.x = x
+	g.vel.x = 0.0
+	events.append({"case": "pulled", "id": g.id, "by": me.id, "to": x})
+
+
 ## Port-only: Elyra's Rewire. Turns a machine, jolts a person, or cancels a boss's wind-up; spent only when it does one.
 ## A turned machine whose hero is gone goes back.
 func _resolve_rewires(events: Array) -> void:
@@ -1440,6 +1463,11 @@ func _resolve_rewires(events: Array) -> void:
 		if t < 0:
 			continue
 		_rewire(me, t, events)
+		# Port-only: Relay (Progression) takes a second non-boss enemy near the first.
+		if not fighters[t].spec.boss and me.step > 0 and Progression.has(me, "relay"):
+			var second := relay_target(me, t)
+			if second >= 0:
+				_rewire(me, second, events)
 		me.special_cooldown = int(me.spec.special["cooldown"])
 
 
@@ -1517,6 +1545,22 @@ func rewire_target(me: Fighter, exclude: int = -1) -> int:
 			pick = t
 			pick_ahead = ahead
 	return pick if pick >= 0 else boss
+
+
+## Relay's second target: the nearest non-boss enemy within the ability's range of fighter `first`, or -1.
+func relay_target(me: Fighter, first: int) -> int:
+	var range_x := float(Progression.load_default().ability(me.kind, "relay")["range"])
+	var height := float(me.spec.special["reachHeight"])
+	var c := fighters[first]
+	var pick := -1
+	for t in fighters.size():
+		var g := fighters[t]
+		if t == first or g.team == me.team or not g.is_alive() or g.spec.immortal or g.spec.is_decoy or g.spec.boss \
+				or g.turned_frames > 0 or g.jolted_frames > 0 or absf(g.pos.x - c.pos.x) > range_x or absf(g.pos.y - c.pos.y) > height:
+			continue
+		if pick < 0 or absf(g.pos.x - c.pos.x) < absf(fighters[pick].pos.x - c.pos.x):
+			pick = t
+	return pick
 
 
 ## The index of the fighter `me`'s Command would mark now: the nearest foe in range, ahead if any is; -1 for none.
@@ -1852,6 +1896,8 @@ func _resolve_hits(events: Array) -> void:
 		var attack := fighters[a].current_attack()
 		if box == null or attack == null:
 			continue
+		# Port-only: Tether (Elyra) pulls the first enemy its line hits, on the frame it first hits.
+		var pulls := attack.effect.has("pull") and fighters[a].hit_ids.is_empty()
 		for t in fighters.size():
 			if t == a:
 				continue
@@ -1872,7 +1918,11 @@ func _resolve_hits(events: Array) -> void:
 				fighters[a].hit_ids[fighters[guard].id] = true
 				_land(attack, a, guard, contact, events)
 			else:
+				var before := events.size()
 				_land(attack, a, t, contact, events)
+				if pulls and events.slice(before).any(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.target) == tf.id):
+					pulls = false
+					_pull(a, t, float(attack.effect["pull"]), events)
 			# A parry staggers the attacker and ends its swing.
 			if fighters[a].hitbox() == null:
 				break

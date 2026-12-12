@@ -24,6 +24,9 @@ func _init() -> void:
 	_sides()
 	_jolt()
 	_counts()
+	_track()
+	_tether()
+	_relay()
 	print("elyra: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -349,3 +352,106 @@ func _counts() -> void:
 	var b := _kind(w, "lineWarden")
 	var allies: Array = w.fighters.filter(func(f: Fighter) -> bool: return f.team == b.team and f.is_alive() and f.id != b.id)
 	check(allies.size() == 1 and (allies[0] as Fighter).turned_frames == 240, "the Warden still counts it as help")
+
+
+func _track() -> void:
+	var p := Progression.load_default()
+	check(p.abilities("elyra").map(func(a: Dictionary) -> String: return String(a.id)) == ["tether", "relay", "overclock"],
+		"her track")
+	check(p.abilities("elyra").map(func(a: Dictionary) -> String: return String(a.name)) == ["Tether", "Rewire: Relay", "Overclock"],
+		"the approved names")
+	check(p.abilities("elyra").map(func(a: Dictionary) -> String: return String(a.card)) == [
+		"A last swing ends your chain and pulls what it hits to you.",
+		"Your rewire takes a second enemy nearby.",
+		"Special while a machine is turned: it fights twice as hard, then burns out."], "the approved card text")
+	var s := p.slot("elyra", "tether")
+	check(s != null and s.reach == 180.0 and s.damage == 12.0 and float(s.effect.get("pull", 0.0)) == 10.0, "Tether's line")
+
+
+## Elyra presses attack every frame until her chain's last swing starts (or `frames` pass), then lets go; returns the events.
+static func _chain(w: World, frames := 60) -> Array:
+	var all: Array = []
+	var pressing := true
+	for i in frames:
+		var ev := w.step(InputFrame.make(0.0, false, false, pressing))
+		all.append_array(ev)
+		if ev.any(func(e: Dictionary) -> bool: return e.case == "swing" and (int(e.index) == 1 and e.has("slot") or e.get("slot", "") == "tether")):
+			pressing = false
+	return all
+
+
+## Elyra on a floor that ends at `edge`, another from `far` on; `enemies` as in the arena.
+func _ledge(edge: float, far: float, enemies: Array, step: int) -> World:
+	var placed: Array = []
+	for e: Array in enemies:
+		placed.append({"kind": e[0], "pos": {"x": float(e[1]), "y": 0.0}})
+	var lv := Level.from_data({
+		"name": "Ledge test", "width": 2000.0, "start": {"x": 400.0, "y": 0.0},
+		"platforms": [P1._plat(-200, edge, 0), P1._plat(far, 2200, 0)],
+		"hazards": [], "levers": [], "plates": [], "gates": [], "checkpoints": [], "pickups": [], "enemies": placed,
+		"partner": null, "boss": null, "twin": null, "scenes": [], "exitX": 1900.0, "killY": -260.0})
+	var w := World.from_level(lv, "elyra", t, 1, -1, {}, {"elyra": step})
+	w.controlled().pos.x = 400.0
+	w.controlled().facing = 1.0
+	for f: Fighter in w.fighters:
+		if f.team == "enemy":
+			f.awake = false
+			f.ai_cooldown = 100000
+	return w
+
+
+func _tether() -> void:
+	var w := _arena([["scrapDrone", 560]], 1)
+	var ev: Array = []
+	for i in 60:
+		ev.append_array(w.step(InputFrame.make(0.0, false, false, not _has(ev, "pulled"))))
+		if _has(ev, "pulled"):
+			break
+	var d := _kind(w, "scrapDrone")
+	check(ev.any(func(e: Dictionary) -> bool: return e.case == "swing" and e.get("slot", "") == "tether"), "a third press throws the line")
+	check(_has(ev, "pulled") and d.hp < d.spec.max_hp, "it hits and pulls")
+	var gap := (d.pos.x - w.controlled().pos.x) * w.controlled().facing
+	var want := w.controlled().spec.width / 2.0 + d.spec.width / 2.0 + 10.0
+	check(absf(gap - want) < 1.0, "it ends just in front of her (%.1f, want %.1f)" % [gap, want])
+
+	w = _arena([["scrapDrone", 560]], 0)
+	ev = _chain(w)
+	check(not ev.any(func(e: Dictionary) -> bool: return e.get("slot", "") == "tether") and not _has(ev, "pulled"), "no line before step 1")
+
+	# A boss or a rooted enemy is not moved.
+	for kind: String in ["lineWarden", "dummy"]:
+		w = _arena([[kind, 560]], 1)
+		ev = _chain(w)
+		check(not _has(ev, "pulled") and absf(_kind(w, kind).pos.x - 560.0) < 40.0, "%s is not pulled" % kind)
+
+	# Over a gap it stops short, on the enemy's own ground.
+	w = _ledge(430.0, 520.0, [["scrapDrone", 560]], 1)
+	ev = _chain(w)
+	d = _kind(w, "scrapDrone")
+	check(d != null and _has(ev, "pulled") and d.pos.x >= 520.0 and d.on_ground and d.is_alive(),
+		"over a gap it stops at the edge (x %.0f)" % (d.pos.x if d != null else -1.0))
+
+
+func _relay() -> void:
+	var w := _arena([["forgedSoldier", 520], ["scrapDrone", 650]], 2)
+	var ev := w.step(_special())
+	check(_kind(w, "forgedSoldier").turned_frames == 240 and _kind(w, "scrapDrone").turned_frames == 240
+		and _count(ev, "rewired") == 2, "Relay turns a second machine")
+	w = _arena([["forgedSoldier", 520], ["scrapDrone", 650]], 1)
+	w.step(_special())
+	check(_kind(w, "scrapDrone").turned_frames == 0, "not before step 2")
+	w = _arena([["forgedSoldier", 520], ["scrapDrone", 760]], 2)
+	w.step(_special())
+	check(_kind(w, "scrapDrone").turned_frames == 0, "not past 200 from the first")
+	w = _arena([["zealot", 520], ["ratborn", 600]], 2)
+	w.step(_special())
+	check(_kind(w, "zealot").jolted_frames == 180 and _kind(w, "ratborn").jolted_frames == 180, "it jolts a second person")
+	w = _arena([["forgedSoldier", 520], ["lineWarden", 600]], 2)
+	_winding(_kind(w, "lineWarden"))
+	ev = w.step(_special())
+	check(not _has(ev, "cancelled") and _kind(w, "lineWarden").state == Fighter.St.ATTACK, "a boss is never the second")
+	w = _arena([["lineWarden", 600], ["scrapDrone", 750]], 2)
+	_winding(_kind(w, "lineWarden"))
+	ev = w.step(_special())
+	check(_has(ev, "cancelled") and _kind(w, "scrapDrone").turned_frames == 0, "a boss cancel takes no second")
+	check(w.controlled().special_cooldown == 720, "one cooldown for both")
