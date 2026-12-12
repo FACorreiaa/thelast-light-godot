@@ -27,6 +27,7 @@ func _init() -> void:
 	_track()
 	_tether()
 	_relay()
+	_overclock()
 	print("elyra: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -455,3 +456,68 @@ func _relay() -> void:
 	ev = w.step(_special())
 	check(_has(ev, "cancelled") and _kind(w, "scrapDrone").turned_frames == 0, "a boss cancel takes no second")
 	check(w.controlled().special_cooldown == 720, "one cooldown for both")
+
+
+func _overclock() -> void:
+	# Below step 3, a press during a rewire does nothing.
+	var w := _arena([["forgedSoldier", 520], ["scrapDrone", 900]], 2)
+	w.step(_special())
+	_run(w, 30)
+	var ev := w.step(_special())
+	check(not _has(ev, "overclocked") and _kind(w, "forgedSoldier").turned_frames > 0, "no Overclock before step 3")
+
+	# At step 3: every machine she turned, 90 frames of double damage and no gap, then it burns out, once.
+	w = _arena([["forgedSoldier", 520], ["scrapDrone", 620], ["zealot", 1000]], 3)
+	w.step(_special())
+	var sid := _kind(w, "forgedSoldier").id
+	var did := _kind(w, "scrapDrone").id
+	_run(w, 30)
+	ev = w.step(_special())
+	check(_count(ev, "overclocked") == 2, "both turned machines are overclocked")
+	check(w.fighter(sid).overclock_frames == 90 and w.controlled().special_cooldown == 720, "90 frames, and the cooldown starts over")
+	w.fighter(sid).ai_cooldown = 500
+	w.step(InputFrame.neutral())
+	check(w.fighter(sid).ai_cooldown == 0, "no gap between its attacks")
+	var all := _run(w, 95)
+	check(_count(all, "burnedOut") == 2 and not w.fighter(sid).is_alive(), "then they burn out, once each")
+	check(_count(all, "unrewired") == 0, "burning out is not going back")
+
+	# Double damage (the zealot out of Relay's reach, so it is neither jolted nor staggered).
+	w = _arena([["forgedSoldier", 470], ["zealot", 700]], 3)
+	_kind(w, "forgedSoldier").ai_cooldown = 100000
+	w.step(_special())
+	sid = _kind(w, "forgedSoldier").id
+	_kind(w, "zealot").ai_cooldown = 100000
+	w.step(_special())
+	w.fighter(sid).ai_cooldown = 0
+	all = _run(w, 90)
+	var hits: Array = all.filter(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.attacker) == sid)
+	check(not hits.is_empty() and float(hits[0].damage) == 2.0 * t.spec("forgedSoldier").attacks[0].damage, "double damage")
+
+	# A machine that died before the press is skipped.
+	w = _arena([["forgedSoldier", 520], ["scrapDrone", 620]], 3)
+	w.step(_special())
+	did = _kind(w, "scrapDrone").id
+	w.fighter(did).hp = 0.0
+	w.fighter(did).enter(Fighter.St.DEAD)
+	_run(w, 2)
+	ev = w.step(_special())
+	check(_count(ev, "overclocked") == 1, "a dead one is skipped")
+
+	# On a jolted person: a second shock, 10 damage and 60 frames of stagger, once.
+	w = _arena([["zealot", 520]], 3)
+	w.step(_special())
+	var zid := _kind(w, "zealot").id
+	var hp0 := w.fighter(zid).hp
+	_run(w, 20)
+	ev = w.step(_special())
+	check(w.fighter(zid).hp == hp0 - 10.0 and w.fighter(zid).state == Fighter.St.STAGGERED, "a jolted person backfires")
+	_run(w, 2)
+	ev = w.step(_special())
+	check(not _has(ev, "overclocked") and w.fighter(zid).hp == hp0 - 10.0, "once")
+
+	# Nothing turned or jolted: the press is a plain Rewire, or nothing on cooldown.
+	w = _arena([["forgedSoldier", 900]], 3)
+	w.controlled().special_cooldown = 100
+	ev = w.step(_special())
+	check(not _has(ev, "overclocked") and w.controlled().special_cooldown < 100, "nothing to overclock: nothing")

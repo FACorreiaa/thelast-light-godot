@@ -447,7 +447,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
-	# Port-only: Rewire's clocks (Elyra).
+	# Port-only: Rewire's clocks (Elyra). An overclocked machine attacks with no gap, then burns out.
+	if f.overclock_frames > 0:
+		f.overclock_frames -= 1
+		f.ai_cooldown = 0
+		if f.overclock_frames == 0 and f.is_alive():
+			f.turned_frames = 0
+			f.turned_by = -1
+			f.hp = 0.0
+			f.enter(Fighter.St.DEAD)
+			events.append({"case": "burnedOut", "id": f.id})
+			events.append({"case": "died", "id": f.id})
 	if f.turned_frames > 0:
 		f.turned_frames -= 1
 		if f.turned_frames == 0:
@@ -571,6 +581,11 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				# the world does it with the decoys.
 				f.special_buffer = 0
 				f.wants_switch = true
+			elif f.step > 0 and f.special_buffer > 0 and Progression.has(f, "overclock") and overclockable(f):
+				# Port-only: Overclock (Progression). Special while a machine she turned, or a person she jolted, stands;
+				# cooldown or not. The world does it.
+				f.special_buffer = 0
+				f.wants_overclock = true
 			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
@@ -1453,6 +1468,9 @@ func _resolve_rewires(events: Array) -> void:
 			g.turned_by = -1
 			events.append({"case": "unrewired", "id": g.id})
 	for i in fighters.size():
+		if fighters[i].wants_overclock:
+			fighters[i].wants_overclock = false
+			_overclock(i, events)
 		if not fighters[i].wants_rewire:
 			continue
 		fighters[i].wants_rewire = false
@@ -1545,6 +1563,50 @@ func rewire_target(me: Fighter, exclude: int = -1) -> int:
 			pick = t
 			pick_ahead = ahead
 	return pick if pick >= 0 else boss
+
+
+## Whether `me` has something to Overclock: a machine she turned, or a jolted enemy, standing.
+func overclockable(me: Fighter) -> bool:
+	for g in fighters:
+		if g.is_alive() and g.team != me.team and ((g.turned_frames > 0 and g.turned_by == me.id and g.overclock_frames == 0)
+				or g.jolted_frames > 0):
+			return true
+	return false
+
+
+## Port-only: Overclock (Progression). Every machine fighter `i` turned fights twice as hard for the ability's frames,
+## then burns out; every jolted enemy takes a second shock instead. The cooldown starts over.
+func _overclock(i: int, events: Array) -> void:
+	var me := fighters[i]
+	var ab := Progression.load_default().ability(me.kind, "overclock")
+	var any := false
+	for t in fighters.size():
+		var g := fighters[t]
+		if not g.is_alive() or g.team == me.team:
+			continue
+		if g.turned_frames > 0 and g.turned_by == me.id and g.overclock_frames == 0:
+			g.overclock_frames = int(ab["frames"])
+			g.turned_frames = g.overclock_frames + 1
+			g.ai_cooldown = 0
+			events.append({"case": "overclocked", "id": g.id, "by": me.id})
+			any = true
+		elif g.jolted_frames > 0:
+			g.jolted_frames = 0
+			_hurt(t, float(ab["backfireDamage"]), me.id, g.hurtbox().center(), 0.0, int(ab["backfireStagger"]), events)
+			if fighters[t].is_alive() and not fighters[t].spec.boss:
+				fighters[t].enter(Fighter.St.STAGGERED, int(ab["backfireStagger"]))
+			events.append({"case": "backfired", "id": g.id, "by": me.id})
+			any = true
+	if any:
+		me.special_cooldown = int(me.spec.special["cooldown"])
+
+
+## The damage scale of an overclocked machine's swings: its rewirer's Overclock.
+func _overclock_scale(f: Fighter) -> float:
+	var by := fighter(f.turned_by)
+	if by == null:
+		return 1.0
+	return float(Progression.load_default().ability(by.kind, "overclock").get("damageScale", 1.0))
 
 
 ## Relay's second target: the nearest non-boss enemy within the ability's range of fighter `first`, or -1.
@@ -1999,7 +2061,8 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
-	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0), attacker.id, contact,
+	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0)
+		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)
 	# Port-only: an ability swing's slow (Binding Bolt) leaves a boss its pace; the fight is the boss's.

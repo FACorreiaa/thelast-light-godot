@@ -57,6 +57,9 @@ var turned_by: int = -1
 var jolted_frames: int = 0
 ## The side a swing or a lit fuse was started on: true when it was started turned.
 var turned_swing: bool = false
+## Port-only: Overclock. A turned machine fights twice as hard, then burns out.
+var overclock_frames: int = 0
+var wants_overclock: bool = false
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -156,6 +159,8 @@ func copy() -> Fighter:
 	f.turned_by = turned_by
 	f.jolted_frames = jolted_frames
 	f.turned_swing = turned_swing
+	f.overclock_frames = overclock_frames
+	f.wants_overclock = wants_overclock
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -344,6 +349,10 @@ func _port_canon() -> Dictionary:
 		out["joltedFrames"] = jolted_frames
 	if turned_swing:
 		out["turnedSwing"] = true
+	if overclock_frames != 0:
+		out["overclockFrames"] = overclock_frames
+	if wants_overclock:
+		out["wantsOverclock"] = true
 	return out
 
 
