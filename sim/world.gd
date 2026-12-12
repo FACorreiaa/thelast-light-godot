@@ -324,6 +324,9 @@ func step(input: InputFrame) -> Array:
 				var toward := hold_wanted(f)
 				if toward != 0.0:
 					inp = InputFrame.make(toward * Brains.FACING_NUDGE, false, false, false, false, true)
+			elif f.spec.special.get("case", "") == "rewire" and f.is_actionable() and (rewire_wanted(f) or overclock_wanted(f)):
+				# Elyra under AI. Step 0 included: Rewire is hers from the start.
+				inp.special = true
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -1607,6 +1610,37 @@ func _overclock_scale(f: Fighter) -> float:
 	if by == null:
 		return 1.0
 	return float(Progression.load_default().ability(by.kind, "overclock").get("damageScale", 1.0))
+
+
+## Port-only (Elyra's bots): Rewire is worth it when what it takes is a boss winding up, or anyone with a second enemy
+## within 320 of her. A press with nothing to take is never wanted.
+func rewire_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "rewire" or f.special_cooldown > 0 or not f.is_alive():
+		return false
+	var t := rewire_target(f)
+	if t < 0:
+		return false
+	if fighters[t].spec.boss:
+		return true
+	var near := 0
+	for g in fighters:
+		if opposed(g, f) and g.is_alive() and g.awake and not g.spec.immortal and not g.spec.is_decoy \
+				and absf(g.pos.x - f.pos.x) <= 320.0 and absf(g.pos.y - f.pos.y) <= 120.0:
+			near += 1
+	return near >= 2
+
+
+## Port-only (Elyra's bots): Overclock when a machine she turned is fighting (an enemy within 200 of it) with under
+## 120 frames left.
+func overclock_wanted(f: Fighter) -> bool:
+	if f.step <= 0 or not Progression.has(f, "overclock"):
+		return false
+	for g in fighters:
+		if g.is_alive() and g.turned_by == f.id and g.turned_frames > 0 and g.turned_frames < 120 and g.overclock_frames == 0:
+			for e in fighters:
+				if opposed(e, g) and e.team == "enemy" and e.is_alive() and absf(e.pos.x - g.pos.x) <= 200.0:
+					return true
+	return false
 
 
 ## Relay's second target: the nearest non-boss enemy within the ability's range of fighter `first`, or -1.

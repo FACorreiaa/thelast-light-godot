@@ -542,6 +542,9 @@ func _slice2(me: Fighter, world: World) -> InputFrame:
 
 
 func _kit_special(me: Fighter, world: World) -> InputFrame:
+	# Port-only: Elyra's Overclock runs on her cooldown, so it comes first.
+	if me.is_actionable() and world.overclock_wanted(me):
+		return InputFrame.make(0.0, false, false, false, false, true)
 	if not (me.special_cooldown == 0 and me.is_actionable()):
 		return null
 	match me.spec.special.get("case", ""):
@@ -560,6 +563,8 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"rewire":
+			return InputFrame.make(0.0, false, false, false, false, true) if world.rewire_wanted(me) else null
 		"hold":
 			var toward := world.hold_wanted(me)
 			return InputFrame.make(toward * 0.02, false, false, false, false, true) if toward != 0.0 else null

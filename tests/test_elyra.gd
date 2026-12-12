@@ -28,6 +28,8 @@ func _init() -> void:
 	_tether()
 	_relay()
 	_overclock()
+	_wants()
+	_bots()
 	print("elyra: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -521,3 +523,66 @@ func _overclock() -> void:
 	w.controlled().special_cooldown = 100
 	ev = w.step(_special())
 	check(not _has(ev, "overclocked") and w.controlled().special_cooldown < 100, "nothing to overclock: nothing")
+
+
+## Awake enemies, idle.
+func _awake(enemies: Array, step := 0) -> World:
+	var w := _arena(enemies, step)
+	for f: Fighter in w.fighters:
+		if f.team == "enemy":
+			f.awake = true
+	return w
+
+
+func _wants() -> void:
+	var w := _awake([["forgedSoldier", 900], ["scrapDrone", 1000]])
+	check(not w.rewire_wanted(w.controlled()), "nothing near her: no")
+	w = _awake([["forgedSoldier", 520], ["scrapDrone", 700]])
+	check(w.rewire_wanted(w.controlled()), "a machine in reach and two enemies near: yes")
+	w = _awake([["forgedSoldier", 520]])
+	check(not w.rewire_wanted(w.controlled()), "a lone machine: no")
+	w = _awake([["zealot", 520], ["ratborn", 650]])
+	check(w.rewire_wanted(w.controlled()), "a person in reach and two near: yes (a jolt)")
+	w = _awake([["forgedSoldier", 520], ["scrapDrone", 700]])
+	w.controlled().special_cooldown = 5
+	check(not w.rewire_wanted(w.controlled()), "on cooldown: no")
+	w = _awake([["dummy", 520], ["dummy", 600]])
+	check(not w.rewire_wanted(w.controlled()), "training dummies: no")
+	w = _awake([["lineWarden", 560]])
+	check(not w.rewire_wanted(w.controlled()), "an idle boss: no")
+	_winding(_kind(w, "lineWarden"))
+	check(w.rewire_wanted(w.controlled()), "a boss winding up in reach: yes")
+
+	# Overclock: a turned machine fighting, under 120 frames left.
+	# The drone starts out of Relay's reach, then comes close.
+	w = _awake([["forgedSoldier", 520], ["scrapDrone", 900]], 3)
+	w.step(_special())
+	_kind(w, "scrapDrone").pos.x = 640.0
+	var s := _kind(w, "forgedSoldier")
+	check(not w.overclock_wanted(w.controlled()), "fresh turn: not yet")
+	s.turned_frames = 100
+	check(w.overclock_wanted(w.controlled()), "under 2 s left, enemies near it: yes")
+	w = _awake([["forgedSoldier", 520], ["scrapDrone", 620]], 2)
+	w.step(_special())
+	_kind(w, "forgedSoldier").turned_frames = 100
+	check(not w.overclock_wanted(w.controlled()), "below step 3: no")
+
+
+func _bots() -> void:
+	# The autopilot rewires into a crowd of machines.
+	var w := _awake([["forgedSoldier", 560], ["scrapDrone", 700], ["scrapDrone", 760]])
+	var pilot := Autopilot.new(true)
+	var turned := false
+	for i in 120:
+		for e: Dictionary in w.step(pilot.input_for(w)):
+			turned = turned or e.case == "rewired"
+	check(turned, "the autopilot rewires")
+	# Elyra run by the AI (the player on Orion) does too.
+	w = _awake([["forgedSoldier", 560], ["scrapDrone", 700], ["scrapDrone", 760]])
+	var orion := _kind(w, "orion")
+	w.controlled_id = orion.id
+	turned = false
+	for i in 120:
+		for e: Dictionary in w.step(InputFrame.neutral()):
+			turned = turned or (e.case == "rewired" and int(e.by) == _kind(w, "elyra").id)
+	check(turned, "an AI-run Elyra rewires")
