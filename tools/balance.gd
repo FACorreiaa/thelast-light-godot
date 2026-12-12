@@ -9,6 +9,8 @@ extends SceneTree
 ## or whose lowest HP falls below half of step 0's, is flagged "worse?" (an ability that costs, such as Shelter
 ## spending Seraphine's heal on a ward). "Hit" and "Walled" are the mean times a fight the lead was hit, and Valen's wall
 ## stopped something, won or lost.
+## For Elyra a second table follows: Rewire's uses per fight (turned, jolted, cancelled) and the damage her turned
+## machines dealt beside her own.
 
 const BOSSES := ["protocol", "wardens_gate", "lamp_row", "cinder_vault", "cloister_gate", "oracles_terrace",
 	"masons_span", "heart"]
@@ -27,6 +29,7 @@ func _init() -> void:
 		elif a.begins_with("--leads="):
 			leads = Array(a.trim_prefix("--leads=").split(",", false))
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
+	var rewire_rows: Array[String] = []
 	print("| Level | Lead | Step | Wins | Lowest HP | Mean frames | Hit | Walled | Flag |")
 	print("|---|---|---|---|---|---|---|---|---|")
 	for id: String in levels:
@@ -46,6 +49,14 @@ func _init() -> void:
 				if st == 0:
 					base = r
 				print("| %s | %s | %d | %d/%d | %.0f | %.0f | %.1f | %.1f | %s |" % [id, lead, st, r.wins, seeds, r.lowest, r.frames, r.hit, r.walled, flag])
+				if lead == "elyra":
+					rewire_rows.append("| %s | %d | %.1f | %.1f | %.1f | %.0f | %.0f |" % [id, st, r.turned, r.jolted, r.cancelled, r.turned_dmg, r.own_dmg])
+	if not rewire_rows.is_empty():
+		print("")
+		print("| Level | Step | Turned | Jolted | Cancelled | Turned machines' damage | Hers |")
+		print("|---|---|---|---|---|---|---|")
+		for row: String in rewire_rows:
+			print(row)
 	quit()
 
 
@@ -63,6 +74,9 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 	var frames := 0
 	var hit := 0
 	var walled := 0
+	var uses := {"rewired": 0, "jolted": 0, "cancelled": 0}
+	var turned_dmg := 0.0
+	var own_dmg := 0.0
 	for seed in range(1, seeds + 1):
 		var t := Tuning.load_default()
 		var w := World.from_level(Level.load_id(id), lead, t, seed, -1, {}, {lead: step, "orion": step})
@@ -72,6 +86,15 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 			for e: Dictionary in w.step(pilot.input_for(w)):
 				if e.case == "walled":
 					walled += 1
+				elif uses.has(e.case):
+					uses[e.case] += 1
+				elif e.case == "hit" and w.fighter(e.attacker) != null and w.fighter(e.target) != null \
+						and w.fighter(e.target).team == "enemy":
+					var by := w.fighter(e.attacker)
+					if by.kind == lead:
+						own_dmg += float(e.damage)
+					elif by.team == "enemy":
+						turned_dmg += float(e.damage)
 				elif e.case == "hit" and w.fighter(e.target) != null and w.fighter(e.target).kind == lead:
 					hit += 1
 			n += 1
@@ -84,4 +107,6 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 					hp = f.hp
 			lowest = minf(lowest, hp)
 	return {"wins": wins, "lowest": lowest if wins > 0 else -1.0, "frames": float(frames) / maxf(1.0, float(wins)),
-		"hit": float(hit) / float(seeds), "walled": float(walled) / float(seeds)}
+		"hit": float(hit) / float(seeds), "walled": float(walled) / float(seeds),
+		"turned": float(uses.rewired) / float(seeds), "jolted": float(uses.jolted) / float(seeds),
+		"cancelled": float(uses.cancelled) / float(seeds), "turned_dmg": turned_dmg / float(seeds), "own_dmg": own_dmg / float(seeds)}

@@ -84,6 +84,9 @@ The creator picked **A** (DEC-028).
 | Dodge | 16 frames at 540, safe on frames 1-10, cooldown 26 | Caelen 16 at 560, safe 1-11, cooldown 24 |
 | Parry window | 6 | Caelen 8, the others 6 |
 
+As built (2026-12-10): no number above changed; she finishes every level on her route with them. Her arc and
+Tether's line strike low (from 14 units up) so they reach a Scrap Drone.
+
 She fights with a charged tool, not a sword. Two swings (windup / active / recovery, damage, reach):
 **3/4/12, 9, 70** (a jab) and **6/4/18, 15, 110** (a thin arc that reaches further). Less damage than Caelen; she
 makes up for it with whoever she turns.
