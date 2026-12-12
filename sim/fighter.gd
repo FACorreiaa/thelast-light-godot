@@ -49,6 +49,12 @@ var swing_scale: float = 1.0
 var special_buffer: int = 0
 var wants_command: bool = false
 var wants_special: bool = false
+## Port-only: Elyra's Rewire. A turned machine fights for the heroes; a jolted enemy cannot start an attack.
+var wants_rewire: bool = false
+var turned_frames: int = 0
+## The hero who turned it; -1 for none.
+var turned_by: int = -1
+var jolted_frames: int = 0
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -143,6 +149,10 @@ func copy() -> Fighter:
 	f.special_buffer = special_buffer
 	f.wants_command = wants_command
 	f.wants_special = wants_special
+	f.wants_rewire = wants_rewire
+	f.turned_frames = turned_frames
+	f.turned_by = turned_by
+	f.jolted_frames = jolted_frames
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -319,8 +329,16 @@ func _port_canon() -> Dictionary:
 		out["wantsSwitch"] = true
 	if stop_press:
 		out["stopPress"] = true
+	if wants_rewire:
+		out["wantsRewire"] = true
+	if turned_frames != 0:
+		out["turnedFrames"] = turned_frames
+	if turned_by >= 0:
+		out["turnedBy"] = turned_by
+	if jolted_frames != 0:
+		out["joltedFrames"] = jolted_frames
 	return out
 
 
 static func team_of(k: String) -> String:
-	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "decoy"] else "enemy"
+	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "decoy"] else "enemy"

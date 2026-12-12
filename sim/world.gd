@@ -332,6 +332,7 @@ func step(input: InputFrame) -> Array:
 	_hold_back(snapshot)
 	_shoulder(events)
 	_resolve_commands(events)
+	_resolve_rewires(events)
 	_resolve_specials(events)
 	_fade_summons(events)
 	_resolve_hits(events)
@@ -439,6 +440,14 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
+	# Port-only: Rewire's clocks (Elyra).
+	if f.turned_frames > 0:
+		f.turned_frames -= 1
+		if f.turned_frames == 0:
+			f.turned_by = -1
+			events.append({"case": "unrewired", "id": f.id})
+	if f.jolted_frames > 0:
+		f.jolted_frames -= 1
 	# Port-only: the slice-2 ability clocks (Progression).
 	if f.shelter_frames > 0:
 		f.shelter_frames -= 1
@@ -570,6 +579,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						events.append({"case": "guarded", "id": f.id})
 					"heal", "decoy":
 						f.wants_special = true
+					"rewire":
+						# Port-only: Elyra's Rewire needs the other fighters; the world does it after everyone has moved.
+						f.wants_rewire = true
 					"hold":
 						# Port-only: Hold the Line. A press in the air is used up and costs nothing.
 						if f.on_ground:
@@ -1399,6 +1411,81 @@ func _resolve_commands(events: Array) -> void:
 		fighters[pick].mark_scale = float(sp["damageScale"])
 		fighters[i].special_cooldown = int(sp["cooldown"])
 		events.append({"case": "commanded", "by": me.id, "target": fighters[pick].id})
+
+
+## Port-only: Elyra's Rewire. Turns a machine, jolts a person, or cancels a boss's wind-up; spent only when it does one.
+## A turned machine whose hero is gone goes back.
+func _resolve_rewires(events: Array) -> void:
+	for t in fighters.size():
+		var g := fighters[t]
+		if g.turned_frames > 0 and (g.turned_by < 0 or not fighter(g.turned_by).is_alive() or not g.is_alive()):
+			g.turned_frames = 0
+			g.turned_by = -1
+			events.append({"case": "unrewired", "id": g.id})
+	for i in fighters.size():
+		if not fighters[i].wants_rewire:
+			continue
+		fighters[i].wants_rewire = false
+		var me := fighters[i]
+		if me.spec.special.get("case", "") != "rewire":
+			continue
+		var t := rewire_target(me)
+		if t < 0:
+			continue
+		_rewire(me, t, events)
+		me.special_cooldown = int(me.spec.special["cooldown"])
+
+
+## Rewire lands on fighter `t`: a boss's wind-up is cancelled, a machine turned, anyone else jolted.
+func _rewire(me: Fighter, t: int, events: Array) -> void:
+	var g := fighters[t]
+	var sp := me.spec.special
+	if g.spec.boss:
+		g.enter(Fighter.St.IDLE if g.on_ground else Fighter.St.AIR)
+		events.append({"case": "cancelled", "id": g.id, "by": me.id})
+	elif is_machine(me, g):
+		g.turned_frames = int(sp["turnFrames"])
+		g.turned_by = me.id
+		events.append({"case": "rewired", "id": g.id, "by": me.id})
+	else:
+		g.jolted_frames = int(sp["joltFrames"])
+		events.append({"case": "jolted", "id": g.id, "by": me.id})
+
+
+## Whether `g` is one of the machines `me`'s Rewire turns (the list is in her special).
+static func is_machine(me: Fighter, g: Fighter) -> bool:
+	return g.kind in Array(me.spec.special.get("machines", []))
+
+
+static func _winding_up(g: Fighter) -> bool:
+	var a := g.current_attack()
+	return a != null and g.state_frame < a.windup
+
+
+## The index of the fighter `me`'s Rewire takes now, -1 for none: the nearest non-boss enemy in reach, in front first;
+## otherwise a boss winding up an attack. `exclude` is skipped (Relay's first target).
+func rewire_target(me: Fighter, exclude: int = -1) -> int:
+	var sp := me.spec.special
+	var reach := float(sp["reach"])
+	var height := float(sp["reachHeight"])
+	var pick := -1
+	var pick_ahead := false
+	var boss := -1
+	for t in fighters.size():
+		var g := fighters[t]
+		if t == exclude or g.team == me.team or not g.is_alive() or g.spec.immortal or g.spec.is_decoy \
+				or g.turned_frames > 0 or absf(g.pos.x - me.pos.x) > reach or absf(g.pos.y - me.pos.y) > height:
+			continue
+		if g.spec.boss:
+			if _winding_up(g) and (boss < 0 or absf(g.pos.x - me.pos.x) < absf(fighters[boss].pos.x - me.pos.x)):
+				boss = t
+			continue
+		var ahead := (g.pos.x - me.pos.x) * me.facing >= 0.0
+		if pick < 0 or (ahead and not pick_ahead) or (ahead == pick_ahead
+				and absf(g.pos.x - me.pos.x) < absf(fighters[pick].pos.x - me.pos.x)):
+			pick = t
+			pick_ahead = ahead
+	return pick if pick >= 0 else boss
 
 
 ## The index of the fighter `me`'s Command would mark now: the nearest foe in range, ahead if any is; -1 for none.
