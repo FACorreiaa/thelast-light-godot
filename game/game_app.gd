@@ -3,12 +3,12 @@ extends Node
 ## The scene, the story and the menus around them. Port of `Game` and `GameView` in LastLightApp.swift.
 ## The menus call these methods; the scene asks for the pause menu through `pause_requested`.
 ##
-## Command line (after `--`), besides GameScene's: --menu paused|factions|settings|chapters|results|chapter
+## Command line (after `--`), besides GameScene's: --menu paused|factions|heroes|settings|chapters|results|chapter
 ## opens that menu, for checking it by screenshot. --demo, --level, --room and --scene skip the title.
 
 signal screen_changed
 
-enum Screen { TITLE, PLAYING, PAUSED, FACTION_PICK, RESULTS }
+enum Screen { TITLE, PLAYING, PAUSED, FACTION_PICK, RESULTS, HERO_PICK }
 enum Sheet { NONE, SETTINGS, CHAPTERS }
 
 var scene := GameScene.new()
@@ -23,6 +23,8 @@ var sheet := Sheet.NONE:
 	set(v):
 		sheet = v
 		screen_changed.emit()
+## The faction whose heroes the hero pick shows (screen HERO_PICK).
+var picked_faction := ""
 ## The results screen's numbers while screen is RESULTS (GameScene._level_result).
 var result: Dictionary = {}
 ## Whether this results screen's chapter epilogue has played (it plays once, on the way out).
@@ -76,6 +78,9 @@ func _ready() -> void:
 				screen = Screen.PAUSED
 			"factions":
 				screen = Screen.FACTION_PICK
+			"heroes":
+				picked_faction = "dawnfaith"
+				screen = Screen.HERO_PICK
 			"settings":
 				sheet = Sheet.SETTINGS
 			"chapters":
@@ -172,7 +177,17 @@ func new_game() -> void:
 	screen = Screen.FACTION_PICK
 
 
-## Starts a new run as this faction's lead: every story choice is forgotten.
+## A faction is chosen at New Game: its only lead starts at once, or the hero pick opens (DEC-026).
+func pick_faction(id: String) -> void:
+	var leads := MenuOverlay.leads_of(id)
+	if leads.size() == 1:
+		begin(leads[0])
+		return
+	picked_faction = id
+	screen = Screen.HERO_PICK
+
+
+## Starts a new run as this lead: every story choice is forgotten.
 func begin(p_lead: String) -> void:
 	sheet = Sheet.NONE
 	story.muted = GameScene.PREVIEW_LEADS.has(p_lead)

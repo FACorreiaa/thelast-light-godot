@@ -22,12 +22,25 @@
           "requires": {
             "lead": "seraphine"
           },
-          "otherwise": "nimue",
+          "otherwise": "valen",
           "next": "seraphine2"
         },
         "seraphine2": {
           "speaker": "ORION",
           "text": "Lanterns on every stall. Here, light is something you can buy."
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Lamps on every stall, and children selling them.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "nimue",
+          "next": "valen2"
+        },
+        "valen2": {
+          "speaker": "ORION",
+          "text": "You watch the children. I will watch the crowd."
         },
         "nimue": {
           "speaker": "NIMUE",
@@ -70,6 +83,14 @@
           "requires": {
             "lead": "seraphine"
           },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Ratborn. Hungry, not wicked. I'll strike to stop them, nothing more.",
+          "requires": {
+            "lead": "valen"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -102,6 +123,14 @@
           "text": "Every gate on this canal has a price painted on it.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "A price on every gate. Light, water, passage. Is anything here free?",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },
@@ -159,12 +188,25 @@
           "requires": {
             "lead": "seraphine"
           },
-          "otherwise": "nimue",
+          "otherwise": "valen",
           "next": "seraphine2"
         },
         "seraphine2": {
           "speaker": "ORION",
           "text": "A Night Weaver. One of them is not there. Strike the one that does not flicker."
+        },
+        "valen": {
+          "speaker": "ORION",
+          "text": "Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "nimue",
+          "next": "valen2"
+        },
+        "valen2": {
+          "speaker": "VALEN",
+          "text": "Then I strike the one that's real."
         },
         "nimue": {
           "speaker": "NIMUE",
@@ -201,6 +243,14 @@
           "text": "Sanctuary bread on those crates. Ours. Sold here at three times what it cost us.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Foundry crates. Whoever buys from the machines is no better than they are.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue"
         },
@@ -241,12 +291,26 @@
           "requires": {
             "lead": "seraphine"
           },
-          "otherwise": "nimue",
+          "otherwise": "valen",
           "next": "seraphine2"
         },
         "seraphine2": {
           "speaker": "SERAPHINE",
           "text": "I know now.",
+          "next": "price"
+        },
+        "valen": {
+          "speaker": "CINDER KING",
+          "text": "A Dawnfaith blade, walking with a Foundry machine. Now I've seen everything for sale.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "nimue",
+          "next": "valen2"
+        },
+        "valen2": {
+          "speaker": "VALEN",
+          "text": "Not everything.",
           "next": "price"
         },
         "nimue": {
@@ -296,6 +360,15 @@
           "text": "His ledgers have our seal on them. I will carry that home too.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Our seal, in the same book as the Foundry's. I don't know what to do with that.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -350,6 +423,15 @@
           "text": "He puts them out one by one. As if light were his to take back.",
           "requires": {
             "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "One man putting out the lights while people watch from their doors. Not while I stand here.",
+          "requires": {
+            "lead": "valen"
           },
           "otherwise": "nimue",
           "next": "trusted"
