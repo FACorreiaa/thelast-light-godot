@@ -10,8 +10,8 @@
 ## In the games
 
 A third Dawnfaith lead beside Seraphine and Valen, with Orion as her partner (DEC-031, 2026-12-13; before that, "story
-only in the first release"). Not in the game yet. Her special is **Recite** (DEC-031); the rest of how she plays is
-PROPOSED in `docs/superpowers/specs/2026-12-13-lira-kit-design.md`.
+only in the first release"). Not in the game yet. Her moves are approved (DEC-032); gameplay, not canon:
+ `docs/superpowers/specs/2026-12-13-lira-kit-design.md`.
 
 ## Personality (PROPOSED)
 

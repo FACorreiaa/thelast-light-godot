@@ -72,7 +72,7 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    The Repair Bay is the hardest opening on health and stays so (DEC-030: "Harder = better").
    Still open: the creator's feel and pixel verdicts.
    **Lira is next** (DEC-031): a third Dawnfaith lead; her special is Recite. Kit design in
-   `docs/superpowers/specs/2026-12-13-lira-kit-design.md` (DRAFT-020), awaiting the creator's verdict.
+   `docs/superpowers/specs/2026-12-13-lira-kit-design.md` approved (DEC-032), building on `feat/lira-kit`.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);

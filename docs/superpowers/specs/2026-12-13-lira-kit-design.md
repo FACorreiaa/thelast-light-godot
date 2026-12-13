@@ -1,8 +1,8 @@
-# Lira, the Scholar: how she plays (design, DRAFT-020)
+# Lira, the Scholar: how she plays (design)
 
-Status: **PROPOSED, awaiting the creator's verdict.** Two calls already made (2026-12-13, DEC-031). Still open: the three
-abilities and their card text, the world claim, and the design as a whole. Every number is a starting value until
-measured. Nothing is built until this document is approved.
+Status: **approved by the creator, 2026-12-13** (DEC-032): the names and card text ("Approve all"), her reading as
+gameplay, not canon ("Gameplay only (Recommended)"), and the design as a whole ("Approve, build it"). Every number is a
+starting value until measured.
 
 ## Intent
 
@@ -17,8 +17,6 @@ when everyone else would swing.
   her, she and Orion strike harder and faster for about 6 seconds. If she is hit, the reading is lost.
 - **She is a third Dawnfaith lead** (picked "Third Dawnfaith lead (Recommended)"): New Game → The Dawnfaith →
   Seraphine, Valen or Lira, through all four chapters with Orion as her partner.
-
-"Recite" was offered as a placeholder name. It is used below and is part of question 1.
 
 ## Two specs
 
@@ -101,9 +99,10 @@ half the time. A second reading never stacks; it starts the time again.
 
 **Switching heroes while she reads does not stop her.** The player can start the reading, switch to Orion, and keep the
 enemies off her. Left to herself she **reads to the end**: she does not dodge or break off, as a partner normally would,
-because the player has taken on guarding her. The lift stays on both whoever is in hand. If one of them falls, the other keeps it.
+because the player has taken on guarding her. The lift stays on both whoever is in hand. If one of them falls, the other
+keeps it.
 
-## Her track (PROPOSED)
+## Her track (approved, DEC-032)
 
 The shape every hero has: a new move, a special upgrade that changes behaviour, a signature move. No stat bumps.
 
@@ -148,10 +147,10 @@ time runs out. It must not look like Seraphine's Shelter (a gold ward) or Valen'
 
 On the HUD the special reads RECITE.
 
-## World claim to approve
+## World claim (decided, DEC-032)
 
-- That Lira's reading makes her and a machine strike harder and faster: **gameplay, not canon** (recommended, as for
-  Elyra's Rewire). Her magical specialities are UNKNOWN on her page and stay so. Nothing on screen says what she reads,
+- That Lira's reading makes her and a machine strike harder and faster: **gameplay, not canon**, as for
+  Elyra's Rewire. Her magical specialities are UNKNOWN on her page and stay so. Nothing on screen says what she reads,
   whether it is magic, the Light or only courage, or why it works on Orion.
 
 ## Reaching her before the story exists
@@ -172,8 +171,8 @@ On the HUD the special reads RECITE.
 ## How we know it works
 
 - A test per rule of Recite: on the ground, in the air, with no awake enemy near (free), finished, and lost each way
-  (enemy, hazard, dodge, ground, brought back), with the right cooldown each time; the damage and recovery of both heroes while lifted and after; the parry window
-  unchanged; no stacking; switching to Orion mid-reading, with her reading to the
+  (enemy, hazard, dodge, ground, brought back), with the right cooldown each time; the damage and recovery of both
+  heroes while lifted and after; the parry window unchanged; no stacking; switching to Orion mid-reading, with her reading to the
   end; a late special press not firing Last Word; one hero falling.
 - A test for each ability with and without its step.
 - The bot finishes every level as Lira at the chapter's step. New reference runs are recorded for her; none of the
@@ -183,12 +182,13 @@ On the HUD the special reads RECITE.
   to ease her.
 - The creator plays her.
 
-## Questions for the creator
+## Decided with the creator (DEC-032, 2026-12-13)
 
-1. **The names and card text:** Recite, Turn the Page, Recite: Read On, Last Word.
-2. **The world claim:** gameplay, not canon?
-3. **The design as a whole,** including three rules added here: she can only read with an awake enemy near, a lost reading
-   costs 3 seconds, and the player can switch to Orion to guard her while she reads to the end.
+1. **The names and card text:** approved as written.
+2. **The world claim:** gameplay, not canon.
+3. **The design as a whole:** approved, "build it", with the three rules added in this draft: she can only read with an
+   awake enemy near, a lost reading costs 3 seconds, and the player can switch to Orion to guard her while she reads to
+   the end.
 
 ## Left to the builder
 
