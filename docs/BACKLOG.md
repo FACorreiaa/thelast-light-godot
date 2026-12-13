@@ -69,6 +69,7 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    `docs/superpowers/specs/2026-12-10-elyra-kit-design.md`, approved (DEC-028). **Kit built**; balance
    in `docs/balance/2026-12-10-elyra.md`. **Story built** (DEC-029, `docs/superpowers/specs/2026-12-13-elyra-story-design.md`):
    New Game → The Foundry → Elyra, opening at The Repair Bay, her line in all 21 shared scenes, her epilogue.
+   The Repair Bay is the hardest opening on health and stays so (DEC-030: "Harder = better").
    Still open: the creator's feel and pixel verdicts.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
