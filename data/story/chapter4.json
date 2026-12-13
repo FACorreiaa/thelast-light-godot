@@ -25,6 +25,14 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Half-built, and still building. I never saw a work order for any of this.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -74,6 +82,15 @@
           "text": "I've broken machines all my life. The one beside me learned to stand in front of people. Yours never did.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Whatever you were built for, I don't believe it had to be this.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -148,7 +165,7 @@
           "requires": {
             "lead": "valen"
           },
-          "otherwise": "nimue",
+          "otherwise": "elyra",
           "next": "valen_trusted"
         },
         "valen_trusted": {
@@ -162,6 +179,27 @@
         "valen_watched": {
           "speaker": "ORION",
           "text": "Ask, then strike. That is already more than you gave me."
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Everyone wants it broken, or running again. I'm staying until someone understands it first.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "nimue",
+          "next": "elyra_trusted"
+        },
+        "elyra_trusted": {
+          "speaker": "ORION",
+          "text": "Then I will stay too. I know what it is to be a machine someone wants to fix.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "elyra_watched"
+        },
+        "elyra_watched": {
+          "speaker": "ORION",
+          "text": "Stay, then. Watch it the way you watched me."
         },
         "nimue": {
           "speaker": "NIMUE",

@@ -90,34 +90,36 @@ func _port_scenes(lib: Story.Library, index: Dictionary) -> int:
 				if got != want[scene]:
 					print("MISMATCH %s for %s: %s" % [scene, flags, got])
 					bad += 1
-	return bad + _valen_scenes(lib)
+	return bad + _valen_scenes(lib) + _elyra_scenes(lib)
+
+
+## What Orion adds in a shared scene after the lead's line, by the trust choice. The same for every lead.
+const WARDEN := {"trusted": "ORION|The Line Warden. Its guard faces forward and it turns slowly. I will hold its eye. Go round.",
+	"watched": "ORION|The Line Warden. You wanted me in front, so I will stand where it looks. Get behind it."}
+const PROTOCOL := {"trusted": "ORION|You kept me beside you to the end. I would like to keep walking, if you will have me.",
+	"watched": "ORION|You can stop watching me now. Or keep watching. I would understand either."}
+const VAULT := {"trusted": "ORION|He bought and sold. Someone was always buying from the other side.",
+	"watched": "ORION|Someone was always buying from the other side. You will want to watch me read these."}
+const LAMP := {"trusted": "ORION|Nothing touches him in the dark. Strike a lamp to light it, and hit him while he stands in it. I will drive him toward the light.",
+	"watched": "ORION|Nothing touches him in the dark. Light a lamp near him and strike before he puts it out. Every lamp burns down."}
+const SWORN := {"trusted": "ORION|If one falls alone, the other raises it. Wear them down evenly, and bring them down together.",
+	"watched": "ORION|If one falls alone, the other raises it. They must fall within moments of each other."}
+const ORACLE := {"trusted": "ORION|She was sure. Being sure is not the same as being right.",
+	"watched": "ORION|You watch me for lies. Watch the certain ones too."}
+const HEART := {"trusted": "ORION|I cannot tell you it is wrong. I can tell you it never asked.",
+	"watched": "ORION|It is certain. I told you to watch the certain ones."}
+const ROAD := "ORION|These ones believe. Hurting them will not make them stop. It makes them faster."
 
 
 ## Valen's lines in the 22 shared scenes (DEC-026), each followed by the scene's shared tail for both Orion choices, and
 ## never a line meant for another lead.
 func _valen_scenes(lib: Story.Library) -> int:
-	var tw := func(t: String, w: String) -> Dictionary: return {"trusted": t, "watched": w}
-	var warden: Dictionary = tw.call("ORION|The Line Warden. Its guard faces forward and it turns slowly. I will hold its eye. Go round.",
-		"ORION|The Line Warden. You wanted me in front, so I will stand where it looks. Get behind it.")
-	var protocol: Dictionary = tw.call("ORION|You kept me beside you to the end. I would like to keep walking, if you will have me.",
-		"ORION|You can stop watching me now. Or keep watching. I would understand either.")
-	var vault: Dictionary = tw.call("ORION|He bought and sold. Someone was always buying from the other side.",
-		"ORION|Someone was always buying from the other side. You will want to watch me read these.")
-	var lamp: Dictionary = tw.call("ORION|Nothing touches him in the dark. Strike a lamp to light it, and hit him while he stands in it. I will drive him toward the light.",
-		"ORION|Nothing touches him in the dark. Light a lamp near him and strike before he puts it out. Every lamp burns down.")
-	var sworn: Dictionary = tw.call("ORION|If one falls alone, the other raises it. Wear them down evenly, and bring them down together.",
-		"ORION|If one falls alone, the other raises it. They must fall within moments of each other.")
-	var oracle: Dictionary = tw.call("ORION|She was sure. Being sure is not the same as being right.",
-		"ORION|You watch me for lies. Watch the certain ones too.")
-	var heart: Dictionary = tw.call("ORION|I cannot tell you it is wrong. I can tell you it never asked.",
-		"ORION|It is certain. I told you to watch the certain ones.")
-	var epilogue: Dictionary = tw.call("ORION|Ask me first. I know most of them.", "ORION|Ask, then strike. That is already more than you gave me.")
-	var road := "ORION|These ones believe. Hurting them will not make them stop. It makes them faster."
+	var epilogue := {"trusted": "ORION|Ask me first. I know most of them.", "watched": "ORION|Ask, then strike. That is already more than you gave me."}
 	var want := {
 		"hall.enter": [["VALEN|I've broken them one at a time on the roads. Here they stand in rows."], {}],
 		"locks.arrive": [["VALEN|Every door here waits to be told to open. Like everything the Foundry made."], {}],
-		"warden.wake": [["VALEN|A guard that only faces forward. I know how to stand like that."], warden],
-		"protocol.end": [["VALEN|It gave the orders, and the machines obeyed. I know what that looks like now."], protocol],
+		"warden.wake": [["VALEN|A guard that only faces forward. I know how to stand like that."], WARDEN],
+		"protocol.end": [["VALEN|It gave the orders, and the machines obeyed. I know what that looks like now."], PROTOCOL],
 		"market.arrive": [["VALEN|Lamps on every stall, and children selling them.",
 			"ORION|You watch the children. I will watch the crowd."], {}],
 		"market.ratborn": [["VALEN|Ratborn. Hungry, not wicked. I'll strike to stop them, nothing more."], {}],
@@ -127,29 +129,75 @@ func _valen_scenes(lib: Story.Library) -> int:
 		"docks.arrive": [["VALEN|Foundry crates. Whoever buys from the machines is no better than they are."], {}],
 		"vault.wake": [["CINDER KING|A Dawnfaith blade, walking with a Foundry machine. Now I've seen everything for sale.",
 			"VALEN|Not everything.", "CINDER KING|Everything has a price. Even light. Especially light."], {}],
-		"vault.end": [["VALEN|Our seal, in the same book as the Foundry's. I don't know what to do with that."], vault],
+		"vault.end": [["VALEN|Our seal, in the same book as the Foundry's. I don't know what to do with that."], VAULT],
 		"lamp.wake": [["LAMPLIGHTER|Light costs. This row hasn't paid.",
-			"VALEN|One man putting out the lights while people watch from their doors. Not while I stand here."], lamp],
-		"road.arrive": [["VALEN|Dawnfaith land, and a Foundry machine at my side. Stay behind me, Orion.", road], {}],
+			"VALEN|One man putting out the lights while people watch from their doors. Not while I stand here."], LAMP],
+		"road.arrive": [["VALEN|Dawnfaith land, and a Foundry machine at my side. Stay behind me, Orion.", ROAD], {}],
 		"bells.arrive": [["VALEN|The hour bells. I've never heard them silent."], {}],
 		"cloister.arrive": [["VALEN|They light every wall in here, and leave the road outside dark."], {}],
 		"sworn.wake": [["SWORN SHIELD|We swore it together.", "SWORN SPEAR|We keep it together.",
-			"VALEN|They'll keep that oath to their last breath. Someone should ask who it still protects."], sworn],
+			"VALEN|They'll keep that oath to their last breath. Someone should ask who it still protects."], SWORN],
 		"stair.arrive": [["VALEN|A long climb, and no cover. Stay behind me."], {}],
 		"oracle.wake": [["VALEN|You watched every step we took. Then you saw what walks beside me.",
 			"LAST ORACLE|I have seen how this ends. The light goes out, and everyone is finally still.",
 			"LAST ORACLE|I will not stop it. I will only make it gentle."], {}],
-		"oracle.end": [["VALEN|She called it gentle. Nothing that makes everyone still is gentle."], oracle],
+		"oracle.end": [["VALEN|She called it gentle. Nothing that makes everyone still is gentle."], ORACLE],
 		"approach.arrive": [["VALEN|Machines building over a drowned city. Everything I ever hunted, in one place."], {}],
 		"heart.end": [["VOICE|You have stopped the work. You have not stopped the reason for it.",
 			"VOICE|Every living thing burns a little of the light that is left. Mine do not.",
 			"VOICE|Look at the sun. Then tell me I am wrong.",
-			"VALEN|I've broken machines all my life. The one beside me learned to stand in front of people. Yours never did."], heart],
+			"VALEN|I've broken machines all my life. The one beside me learned to stand in front of people. Yours never did."], HEART],
 		"engine.epilogue": [["VALEN|There are still machines on the roads. From now on I ask what they're guarding before I break them."], epilogue],
 	}
-	var bad := _breach(lib)
+	return _breach(lib) + _lead_scenes(lib, "valen", want)
+
+
+## Elyra's lines in the same 22 scenes (DEC-029).
+func _elyra_scenes(lib: Story.Library) -> int:
+	var epilogue := {"trusted": "ORION|Then I will stay too. I know what it is to be a machine someone wants to fix.",
+		"watched": "ORION|Stay, then. Watch it the way you watched me."}
+	var want := {
+		"hall.enter": [["ELYRA|The Machine Hall. I've signed off on half these units. Every one passed inspection."], {}],
+		"locks.arrive": [["ELYRA|I keep these locks oiled. I never asked what they were keeping in."], {}],
+		"warden.wake": [["ELYRA|It's following its last order. That isn't a fault. That's the design."], WARDEN],
+		"protocol.end": [["ELYRA|I signed off on its repairs for years. I never once read the rules it judged by."], PROTOCOL],
+		"market.arrive": [["ELYRA|Foundry parts on market stalls, and every one still carries its stock mark."], {}],
+		"market.ratborn": [["ELYRA|Ratborn. Hungry, that's all. Knock them down and let them run."], {}],
+		"canal.arrive": [["ELYRA|A toll on the water. Someone built a system and forgot who it was for."], {}],
+		"roofs.arrive": [["ORION|Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+			"ELYRA|Then I test both."], {}],
+		"docks.arrive": [["ELYRA|Shipping crates under Foundry seals. I've signed manifests like these."], {}],
+		"vault.wake": [["CINDER KING|A Foundry engineer. Come to fix my scales?", "ELYRA|I came to see whose goods they weigh.",
+			"CINDER KING|Everything has a price. Even light. Especially light."], {}],
+		"vault.end": [["ELYRA|Our seal, page after page. I balanced books like these and never asked where the goods went."], VAULT],
+		"lamp.wake": [["LAMPLIGHTER|Light costs. This row hasn't paid.",
+			"ELYRA|He's putting out the lamps one by one. Someone should ask him why before we stop him."], LAMP],
+		"road.arrive": [["ELYRA|Dawnfaith land. They'll see the Foundry's armour before they see me.", ROAD], {}],
+		"bells.arrive": [["ELYRA|Silent bells. A broken linkage, probably. Probably."], {}],
+		"cloister.arrive": [["ELYRA|Every wall lit by hand. It still runs as tight as anything we build."], {}],
+		"sworn.wake": [["SWORN SHIELD|We swore it together.", "SWORN SPEAR|We keep it together.",
+			"ELYRA|Two of them, moving as one. Whoever trained them left no room for a second opinion."], SWORN],
+		"stair.arrive": [["ELYRA|No lift, no rail. They want you to earn the top."], {}],
+		"oracle.wake": [["ELYRA|You saw us coming. Then you know I didn't come to break anything.",
+			"LAST ORACLE|I have seen how this ends. The light goes out, and everyone is finally still.",
+			"LAST ORACLE|I will not stop it. I will only make it gentle."], {}],
+		"oracle.end": [["ELYRA|She was sure there was only one way. I've never once found only one way."], ORACLE],
+		"approach.arrive": [["ELYRA|Half-built, and still building. I never saw a work order for any of this."], {}],
+		"heart.end": [["VOICE|You have stopped the work. You have not stopped the reason for it.",
+			"VOICE|Every living thing burns a little of the light that is left. Mine do not.",
+			"VOICE|Look at the sun. Then tell me I am wrong.",
+			"ELYRA|Whatever you were built for, I don't believe it had to be this."], HEART],
+		"engine.epilogue": [["ELYRA|Everyone wants it broken, or running again. I'm staying until someone understands it first."], epilogue],
+	}
+	return _lead_scenes(lib, "elyra", want)
+
+
+## Each scene of `want` (scene -> [lines, Orion's line by the trust choice]) shows `lead` exactly those lines for both
+## choices, and never a line spoken by another lead.
+func _lead_scenes(lib: Story.Library, lead: String, want: Dictionary) -> int:
+	var bad := 0
 	if want.size() != 22:
-		print("MISMATCH Valen's table has %d scenes, not 22" % want.size())
+		print("MISMATCH %s's table has %d scenes, not 22" % [lead, want.size()])
 		bad += 1
 	for scene: String in want:
 		for choice: String in ["trusted", "watched"]:
@@ -157,13 +205,14 @@ func _valen_scenes(lib: Story.Library) -> int:
 			var tail: Dictionary = want[scene][1]
 			if tail.has(choice):
 				lines.append(tail[choice])
-			var got := _lines(lib, scene, {"lead": "valen", "orion": choice})
+			var got := _lines(lib, scene, {"lead": lead, "orion": choice})
 			if got != lines:
-				print("MISMATCH Valen %s (%s): %s" % [scene, choice, got])
+				print("MISMATCH %s %s (%s): %s" % [lead, scene, choice, got])
 				bad += 1
 			for l: String in got:
-				if l.begins_with("CAELEN|") or l.begins_with("SERAPHINE|") or l.begins_with("NIMUE|"):
-					print("MISMATCH Valen %s shows another lead's line: %s" % [scene, l])
+				var by := l.get_slice("|", 0).to_lower()
+				if by != lead and by in ["caelen", "seraphine", "nimue", "valen", "elyra"]:
+					print("MISMATCH %s %s shows another lead's line: %s" % [lead, scene, l])
 					bad += 1
 	return bad
 

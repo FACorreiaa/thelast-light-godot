@@ -279,6 +279,14 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "The Machine Hall. I've signed off on half these units. Every one passed inspection.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -321,6 +329,15 @@
           "text": "It gave the orders, and the machines obeyed. I know what that looks like now.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "I signed off on its repairs for years. I never once read the rules it judged by.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -383,6 +400,15 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "It's following its last order. That isn't a fault. That's the design.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue",
           "next": "trusted"
         },
@@ -441,6 +467,14 @@
           "text": "Every door here waits to be told to open. Like everything the Foundry made.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "I keep these locks oiled. I never asked what they were keeping in.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },
