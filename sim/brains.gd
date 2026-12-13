@@ -1149,6 +1149,10 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 			return _mv(dir * FACING_NUDGE, true)
 		if me.ai_cooldown == 0:
 			me.ai_cooldown = rng.int_closed(tuning.partner_attack_gap.lower, tuning.partner_attack_gap.upper)
+			# Port-only: lifted (Lira's Recite), it waits less between attacks.
+			if me.lift_frames > 0:
+				@warning_ignore("integer_division")
+				me.ai_cooldown -= me.ai_cooldown / int(tuning.lira.special["recoveryCut"])
 			return _mv(dir * FACING_NUDGE, true)
 		return _mv(dir * FACING_NUDGE)
 

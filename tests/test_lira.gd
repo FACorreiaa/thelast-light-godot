@@ -22,6 +22,9 @@ func _init() -> void:
 	_reading()
 	_lost()
 	_guarded()
+	_lift()
+	_harder()
+	_faster()
 	print("lira: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -260,3 +263,138 @@ func _guarded() -> void:
 	z.state_frame = z.current_attack().windup - 1
 	ev = _idle(w, 20)
 	check(_count(ev, "absorbed") == 1 and _count(ev, "readingLost") == 0 and _reads(w), "a hit Orion takes for her does not break it")
+
+
+## An arena where she has just finished a reading.
+func _lifted(step := 0, foe_x := 800.0) -> World:
+	var w := _arena(step, foe_x)
+	w.step(_special())
+	_idle(w, 60)
+	return w
+
+
+func _lift() -> void:
+	var w := _arena()
+	w.step(_special())
+	_kind(w, "orion").pos.x = 100.0
+	var ev := _idle(w, 60)
+	var me := _kind(w, "lira")
+	var orion := _kind(w, "orion")
+	check(me.lift_frames == 360 and orion.lift_frames == 360, "both are lifted for 360 frames (%d, %d)" % [me.lift_frames, orion.lift_frames])
+	check(_count(ev, "lifted") == 2 and ev.any(func(e: Dictionary) -> bool: return e.case == "lifted" and e.id == orion.id and e.by == me.id), "said for each, and by whom")
+	ev = _idle(w, 359)
+	check(_kind(w, "lira").lift_frames == 1 and _count(ev, "unlifted") == 0, "it runs its time")
+	ev = _idle(w, 2)
+	check(_kind(w, "lira").lift_frames == 0 and _kind(w, "orion").lift_frames == 0 and _count(ev, "unlifted") == 2, "and ends once for each")
+	# Orion not with her yet, or fallen: hers alone.
+	for how: String in ["asleep", "fallen"]:
+		w = _arena()
+		w.step(_special())
+		orion = _kind(w, "orion")
+		if how == "asleep":
+			orion.awake = false
+			orion.pos.x = 1800.0
+		else:
+			orion.hp = 0.0
+			orion.enter(Fighter.St.DEAD)
+		_idle(w, 60)
+		check(_kind(w, "lira").lift_frames == 360 and _kind(w, "orion").lift_frames == 0, "Orion %s is not lifted" % how)
+	# One falling leaves the other's.
+	w = _lifted()
+	me = _kind(w, "lira")
+	me.hp = 0.0
+	me.enter(Fighter.St.DEAD)
+	_idle(w, 10)
+	check(_kind(w, "orion").lift_frames == 350 and w.controlled().kind == "orion", "Lira falling leaves Orion's lift")
+	check(World.from_level(P1.arena([], true), "lira", t, 1).fighters.all(func(f: Fighter) -> bool: return f.lift_frames == 0 and not f.reading),
+		"a new world starts with none")
+
+
+## The damage fighter `kind` does to a dummy with swing `index` (or slot), lifted or not.
+func _damage(kind: String, lifted: bool, index: int, staggered := false, slot := "", scale := 1.0) -> float:
+	var w := _arena(3, 460.0)
+	var f := _kind(w, kind)
+	w.control(f.id)
+	f = _kind(w, kind)
+	f.pos.x = 400.0
+	f.facing = 1.0
+	if lifted:
+		f.lift_frames = 100
+	if staggered:
+		_kind(w, "dummy").enter(Fighter.St.STAGGERED, 60)
+	f.enter_attack(index)
+	if slot != "":
+		f.slot = slot
+		f.slot_attack = Progression.load_default().slot(kind, slot)
+	f.swing_scale = scale
+	f.hit_ids = {}
+	f.state_frame = f.current_attack().windup
+	var ev: Array = []
+	w._resolve_hits(ev)
+	for e: Dictionary in ev:
+		if e.case == "hit" and e.attacker == f.id:
+			return e.damage
+	return -1.0
+
+
+func _harder() -> void:
+	for kind: String in ["lira", "orion"]:
+		for i in 2:
+			var base: float = t.spec(kind).attacks[i].damage
+			check(_damage(kind, false, i) == base, "%s's swing %d is as tuned without a lift" % [kind, i])
+			check(is_equal_approx(_damage(kind, true, i), base * 1.3), "and 1.3 times with one (%.2f)" % _damage(kind, true, i))
+			check(is_equal_approx(_damage(kind, true, i, true), base * 1.3 * t.stagger_damage_bonus), "on top of a stagger's bonus")
+	var follow := Progression.load_default().slot("orion", "follow_through").damage
+	check(is_equal_approx(_damage("orion", true, 1, false, "follow_through"), follow * 1.3), "an ability swing too")
+	var counter := float(t.orion.special["counterScale"])
+	check(is_equal_approx(_damage("orion", true, 1, false, "", counter), t.orion.attacks[1].damage * counter * 1.3), "and Adapt's counter")
+
+
+## Frames from a press to the end of swing `index`, and the windup and active frames seen on the way.
+func _swing_frames(kind: String, lifted: bool, index: int) -> Array:
+	var w := _arena(0, 1800.0)
+	w.control(_kind(w, kind).id)
+	var f := _kind(w, kind)
+	if lifted:
+		f.lift_frames = 300
+	f.enter_attack(index)
+	var seen := [0, 0, 0, 0]
+	for i in 80:
+		var now := _kind(w, kind)
+		if now.state != Fighter.St.ATTACK:
+			break
+		match now.attack_phase():
+			Fighter.Phase.WINDUP: seen[0] += 1
+			Fighter.Phase.ACTIVE: seen[1] += 1
+			Fighter.Phase.RECOVERY: seen[2] += 1
+		seen[3] += 1 if now.is_parrying() else 0
+		w.step(InputFrame.neutral())
+	return seen
+
+
+func _faster() -> void:
+	for kind: String in ["lira", "orion"]:
+		for i in 2:
+			var a: Specs.AttackSpec = t.spec(kind).attacks[i]
+			var parry := t.spec(kind).parry_window
+			check(_swing_frames(kind, false, i) == [a.windup, a.active, a.recovery, parry], "%s's swing %d as tuned: %s" % [kind, i, _swing_frames(kind, false, i)])
+			@warning_ignore("integer_division")
+			var cut := a.recovery - a.recovery / 3
+			check(_swing_frames(kind, true, i) == [a.windup, a.active, cut, parry], "lifted, only its recovery is a third shorter: %s" % [_swing_frames(kind, true, i)])
+	# An AI Orion's pause: the same draw, a third shorter, and the generator left the same.
+	var gaps: Array = []
+	var states: Array = []
+	for lifted in [false, true]:
+		var w := _arena(0, 440.0)
+		var o := _kind(w, "orion")
+		o.pos.x = 400.0
+		o.ai_cooldown = 0
+		o.lift_frames = 100 if lifted else 0
+		var foes: Array[Fighter] = [_kind(w, "dummy")]
+		var allies: Array[Fighter] = [w.controlled(), o]
+		Brains.partner(o, foes, allies, t, w.rng)
+		gaps.append(o.ai_cooldown)
+		states.append(w.rng.double_half_open(0.0, 1.0))
+	@warning_ignore("integer_division")
+	check(int(gaps[0]) >= 22 and int(gaps[1]) == int(gaps[0]) - int(gaps[0]) / 3, "Orion's pause is a third shorter: %s" % [gaps])
+	check(states[0] == states[1], "with the same random numbers after")

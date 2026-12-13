@@ -347,6 +347,7 @@ func step(input: InputFrame) -> Array:
 	_resolve_commands(events)
 	_resolve_rewires(events)
 	_resolve_specials(events)
+	_resolve_lifts(events)
 	_fade_summons(events)
 	_resolve_hits(events)
 	_apply_effects(events)
@@ -472,6 +473,11 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			events.append({"case": "unrewired", "id": f.id})
 	if f.jolted_frames > 0:
 		f.jolted_frames -= 1
+	# Port-only: Recite's lift (Lira).
+	if f.lift_frames > 0:
+		f.lift_frames -= 1
+		if f.lift_frames == 0:
+			events.append({"case": "unlifted", "id": f.id})
 	# Port-only: the slice-2 ability clocks (Progression).
 	if f.shelter_frames > 0:
 		f.shelter_frames -= 1
@@ -580,7 +586,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 					_start_slot(f, _finisher_id(f), inp, events)
 			elif f.state_frame >= a.windup + a.active and _can_dodge(f):
 				_start_dodge(f, inp, events)
-			elif f.state_frame >= a.total():
+			elif f.state_frame >= swing_total(f, a):
 				f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
 		Fighter.St.IDLE, Fighter.St.RUN, Fighter.St.AIR:
 			if absf(inp.move_x) > 0.01:
@@ -697,6 +703,31 @@ func recite_open(f: Fighter) -> bool:
 				and (e.spec.boss or absf(e.pos.y - f.pos.y) <= tuning.wake_height):
 			return true
 	return false
+
+
+## Port-only: a finished reading lifts every hero standing with her, however far; the order is hers.
+func _resolve_lifts(events: Array) -> void:
+	for by in fighters:
+		if by.lift_order == 0:
+			continue
+		for f in fighters:
+			if f.team == "hero" and f.is_alive() and f.awake and not f.spec.is_decoy:
+				f.lift_frames = by.lift_order
+				events.append({"case": "lifted", "id": f.id, "by": by.id})
+		by.lift_order = 0
+
+
+## Port-only: how much harder a lifted hero hits.
+func lift_scale(f: Fighter) -> float:
+	return float(tuning.lira.special["damageScale"]) if f.lift_frames > 0 else 1.0
+
+
+## Port-only: how long `f`'s swing `a` lasts: a lifted hero recovers sooner.
+func swing_total(f: Fighter, a: Specs.AttackSpec) -> int:
+	if f.lift_frames <= 0:
+		return a.total()
+	@warning_ignore("integer_division")
+	return a.total() - a.recovery / int(tuning.lira.special["recoveryCut"])
 
 
 ## Port-only: a reading that ended before its time, however it did, is lost and costs the short cooldown.
@@ -2145,7 +2176,7 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
 	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0)
-		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0), attacker.id, contact,
+		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0) * lift_scale(attacker), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)
 	# Port-only: an ability swing's slow (Binding Bolt) leaves a boss its pace; the fight is the boss's.

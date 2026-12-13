@@ -66,6 +66,8 @@ var wants_overclock: bool = false
 var reading: bool = false
 ## What the world does to both heroes' lift after everyone has moved: above 0 gives that many frames, -1 ends it.
 var lift_order: int = 0
+## Frames left of Recite's lift: its swings hit harder and recover sooner.
+var lift_frames: int = 0
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -169,6 +171,7 @@ func copy() -> Fighter:
 	f.wants_overclock = wants_overclock
 	f.reading = reading
 	f.lift_order = lift_order
+	f.lift_frames = lift_frames
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -365,6 +368,8 @@ func _port_canon() -> Dictionary:
 		out["reading"] = true
 	if lift_order != 0:
 		out["liftOrder"] = lift_order
+	if lift_frames != 0:
+		out["liftFrames"] = lift_frames
 	return out
 
 
