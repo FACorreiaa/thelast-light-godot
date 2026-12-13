@@ -7,7 +7,7 @@ extends Node2D
 ## y-up units: positions, paths and rotations carry over unchanged. Render randomness has its own generator;
 ## world.rng belongs to the simulation.
 ##
-## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra  --snapshot DIR
+## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra|lira  --snapshot DIR
 ## --frames N (quit after N rendered frames)  --all-chapters (include chapters marked hidden in index.json; --level N
 ## counts them too).
 
@@ -207,9 +207,8 @@ static func route(p_lead: String, all := OS.get_cmdline_user_args().has("--all-c
 
 
 ## Leads that can be played with --lead before their story exists, and whose route they borrow. They are in no menu,
-## no scene plays for them, and nothing they do is saved. Empty since Elyra's story (DEC-029); the next hero's kit
-## starts here, e.g. {"lira": "seraphine"}.
-const PREVIEW_LEADS: Dictionary = {}
+## no scene plays for them, and nothing they do is saved. Lira is here until her story exists (DEC-031).
+const PREVIEW_LEADS: Dictionary = {"lira": "seraphine"}
 
 
 ## The lead whose levels `p_lead` plays.

@@ -357,4 +357,4 @@ func _port_canon() -> Dictionary:
 
 
 static func team_of(k: String) -> String:
-	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "decoy"] else "enemy"
+	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira", "decoy"] else "enemy"
