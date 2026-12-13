@@ -191,6 +191,22 @@ On the HUD the special reads RECITE.
    awake enemy near, a lost reading costs 3 seconds, and the player can switch to Orion to guard her while she reads to
    the end.
 
+## As built (2026-12-13)
+
+No approved number changed. What was left open, or found while building:
+
+- **Turn the Page** throws about 100 units on the ground, in the air and off a ledge alike, and stuns for 40 frames.
+  Ordinary knockback moves an enemy only about 50, so it is a throw of its own. It also throws a staggered enemy (a
+  longer stagger is kept) and one with poise mid-swing. A front shield blocks it; a lit drone still goes off.
+- **Read On** is accepted from the 15th frame of the reading to its last.
+- **A training dummy counts as an awake enemy**, so she can practise beside one (there is one in the Foundry Yard).
+- **An AI Lira spends Last Word only in the lift's last second.** Her blow does 0.6 damage as a partner, and using it
+  early would take the lift off the player's Orion.
+- **The bots read only for someone they could fight from where they stand.** Reading for a soldier a step above gave it
+  time to take the edge, and the bot then could not get past it (the Corona Stair).
+- **The autopilot, for every hero,** no longer presses the next swing from the air over eclipse ground. Her second swing
+  is long enough that the ground went before it ended.
+
 ## Left to the builder
 
 The push distance of Turn the Page, sounds (from the existing set), pose timing, the bot's exact thresholds, how the
