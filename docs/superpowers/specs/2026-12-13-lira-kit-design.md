@@ -204,8 +204,8 @@ No approved number changed. What was left open, or found while building:
   early would take the lift off the player's Orion.
 - **The bots read only for someone they could fight from where they stand.** Reading for a soldier a step above gave it
   time to take the edge, and the bot then could not get past it (the Corona Stair).
-- **The autopilot, for every hero,** no longer presses the next swing from the air over eclipse ground. Her second swing
-  is long enough that the ground went before it ended.
+- **The autopilot, playing Lira,** does not press the next swing from the air over eclipse ground. Her second swing is
+  long enough that the ground went before it ended. The other heroes' recorded runs do press there, so they keep to it.
 
 ## Left to the builder
 

@@ -46,9 +46,9 @@ func input_for(world: World) -> InputFrame:
 	var escape := world.eclipse_escape(me)
 	if escape != 0.0:
 		return InputFrame.make(escape, false, out.jump_held)
-	# Port-only: nor a next swing pressed in the air over it: the press would land into the chain (found with Lira,
-	# whose second swing is the longest).
-	if out.attack and me.state == Fighter.St.ATTACK and world.above_eclipse(me):
+	# Port-only: nor, for Lira, a next swing pressed in the air over it: the press would land into the chain, and her
+	# second swing outlasts the ground. The others' recorded runs press there and get away with it.
+	if out.attack and me.spec.special.get("case", "") == "recite" and me.state == Fighter.St.ATTACK and world.above_eclipse(me):
 		out.attack = false
 	# Port-only: no ability swing out of a window (Sunburst, Shadowstep) that would outlast the ground.
 	if out.attack and world.link_outlasts_ground(me):
