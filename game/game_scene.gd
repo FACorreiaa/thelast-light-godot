@@ -800,7 +800,8 @@ static func _open(f: Fighter) -> bool:
 
 
 static func special_name(sp: Dictionary) -> String:
-	return {"command": "COMMAND", "adapt": "ADAPT", "heal": "LIGHT LISTENS", "decoy": "LANTERN TRICK"}.get(sp.get("case", ""), "")
+	return {"command": "COMMAND", "adapt": "ADAPT", "heal": "LIGHT LISTENS", "decoy": "LANTERN TRICK", "hold": "HOLD THE LINE",
+		"rewire": "REWIRE"}.get(sp.get("case", ""), "")
 
 
 func _debug_text() -> String:

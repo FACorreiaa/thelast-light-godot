@@ -753,7 +753,8 @@ func _elyra_run() -> void:
 	await _frames(2)
 
 
-## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen.
+## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen, and
+## the Foundry one with Caelen then Elyra (DEC-029).
 func _hero_pick() -> void:
 	var app := await _launch()
 	var texts := func() -> Array:
@@ -762,7 +763,9 @@ func _hero_pick() -> void:
 		return app.menus.find_children("*", "TextureRect", true, false).size()
 	app.new_game()
 	await _frames(2)
-	check(portraits.call() == 4, "the faction pick shows four heroes on three cards (%d)" % portraits.call())
+	check(portraits.call() == 5, "the faction pick shows five heroes on three cards (%d)" % portraits.call())
+	check(texts.call().has("Caelen · Elyra") and texts.call().count("Two ways in. Choose your hero next.") == 2,
+		"the Foundry card names both heroes")
 	check(texts.call().has("Seraphine · Valen") and texts.call().has("Two ways in. Choose your hero next."),
 		"the Dawnfaith card names both heroes")
 	app.pick_faction("dawnfaith")
@@ -790,12 +793,32 @@ func _hero_pick() -> void:
 	(app.menus._keys[KEY_1] as Callable).call()
 	await _frames(2)
 	check(app.scene.lead == "seraphine" and app.scene.world.level.name == "The Sun Gauges", "1 chooses Seraphine, at the Sun Gauges")
-	for pair: Array in [[KEY_1, "caelen"], [KEY_3, "nimue"]]:
+	for pair: Array in [[KEY_1, "caelen", "Awakening"], [KEY_2, "elyra", "The Repair Bay"]]:
 		app.new_game()
 		await _frames(2)
+		(app.menus._keys[KEY_1] as Callable).call()
+		await _frames(2)
+		check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == "foundry", "1 on the faction pick opens the Foundry's hero pick")
+		var f: Array = texts.call()
+		check(portraits.call() == 2 and f.find("Caelen") >= 0 and f.find("Caelen") < f.find("Elyra"), "Caelen, then Elyra")
+		check(f.has("THE ENGINEER") and f.has("“There's always another way.”")
+			and f.has("Bring the defector unit in for correction. Not for scrap."), "Elyra's card")
 		(app.menus._keys[pair[0]] as Callable).call()
 		await _frames(2)
-		check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == pair[1], "a one-hero faction starts at once: %s" % pair[1])
+		check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == pair[1] and app.scene.world.level.name == pair[2],
+			"the Foundry's hero pick starts %s at %s" % [pair[1], pair[2]])
+	app.new_game()
+	await _frames(2)
+	(app.menus._keys[KEY_3] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == "nimue", "a one-hero faction starts at once: nimue")
+	# Every hero's special is named beside its star.
+	var tuning := Tuning.load_default()
+	for s: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra"]:
+		check(GameScene.special_name(tuning.spec(s).special) != "", "%s's special has a name on screen" % s)
+	# Who is speaking can be told by colour: the leads never look like Orion beside them.
+	for s: String in ["CAELEN", "SERAPHINE", "NIMUE", "VALEN", "ELYRA"]:
+		check(DialogueView.colour_for(s) != DialogueView.colour_for("ORION"), "%s's name is not in Orion's colour" % s)
 	app.new_game()
 	await _frames(2)
 	(app.menus._keys[KEY_2] as Callable).call()
