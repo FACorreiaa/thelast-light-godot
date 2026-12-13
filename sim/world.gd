@@ -320,6 +320,9 @@ func step(input: InputFrame) -> Array:
 			# Valen under AI: when to hold, and what to do while holding. Step 0 included: the hold is his from the start.
 			if f.state == Fighter.St.HOLD_LINE:
 				inp = holding_input(f)
+			elif f.state == Fighter.St.RECITE:
+				# Lira under AI reads to the end: whoever has the stick is guarding her.
+				inp = InputFrame.neutral()
 			elif f.spec.special.get("case", "") == "hold":
 				var toward := hold_wanted(f)
 				if toward != 0.0:
@@ -353,6 +356,7 @@ func step(input: InputFrame) -> Array:
 	_puzzle_rules(events)
 	_level_rules(events)
 	_housekeeping(events)
+	_lost_readings(events)
 	_cue_scenes(events)
 	frame += 1
 	return events
@@ -510,6 +514,21 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.enter(Fighter.St.IDLE)
 			elif inp.move_x * f.facing > 0.1 and Progression.has(f, "advance") and _can_advance(f):
 				f.vel.x = f.facing * float(Progression.load_default().ability(f.kind, "advance").speed)
+		Fighter.St.RECITE:
+			# Port-only: Lira reads where she stands. A dodge or the ground going ends it here, a hit elsewhere; each
+			# leaves `reading` set, and _lost_readings settles it. Only the hand on the stick dodges out of it.
+			f.vel.x = 0.0
+			if not f.on_ground:
+				f.enter(Fighter.St.AIR)
+			elif f.id == controlled_id and _can_dodge(f):
+				_start_dodge(f, inp, events)
+			elif f.state_frame >= f.state_duration:
+				var sp := f.spec.special
+				f.reading = false
+				f.special_cooldown = int(sp["cooldown"])
+				f.lift_order = int(sp["liftFrames"])
+				f.enter(Fighter.St.IDLE)
+				events.append({"case": "recited", "id": f.id, "frames": f.lift_order})
 		Fighter.St.FUSE:
 			var sd := f.spec.self_destruct
 			f.vel.x = inp.move_x * f.spec.run_speed * sd.speed_factor
@@ -617,6 +636,15 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 							f.dodge_buffer = 0
 							f.enter(Fighter.St.HOLD_LINE, int(sp["frames"]))
 							events.append({"case": "heldLine", "id": f.id})
+					"recite":
+						# Port-only: Recite. In the air, or with nobody awake near, a press is used up and costs nothing.
+						if recite_open(f):
+							f.vel.x = 0.0
+							f.attack_buffer = 0
+							f.dodge_buffer = 0
+							f.reading = true
+							f.enter(Fighter.St.RECITE, int(sp["frames"]))
+							events.append({"case": "reciting", "id": f.id})
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
@@ -657,6 +685,27 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 	if f.riposte_frames > 0:
 		f.riposte_frames -= 1
 	return explodes
+
+
+## Port-only: whether Lira may start a reading: on the ground, with an awake enemy as near as enemies wake (a boss at
+## any height).
+func recite_open(f: Fighter) -> bool:
+	if not f.on_ground:
+		return false
+	for e in fighters:
+		if opposed(e, f) and e.is_alive() and e.awake and absf(e.pos.x - f.pos.x) <= tuning.wake_range \
+				and (e.spec.boss or absf(e.pos.y - f.pos.y) <= tuning.wake_height):
+			return true
+	return false
+
+
+## Port-only: a reading that ended before its time, however it did, is lost and costs the short cooldown.
+func _lost_readings(events: Array) -> void:
+	for f in fighters:
+		if f.reading and f.state != Fighter.St.RECITE:
+			f.reading = false
+			f.special_cooldown = int(f.spec.special["lostCooldown"])
+			events.append({"case": "readingLost", "id": f.id})
 
 
 func _can_dodge(f: Fighter) -> bool:

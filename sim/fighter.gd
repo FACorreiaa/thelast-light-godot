@@ -4,11 +4,13 @@ extends RefCounted
 
 enum St { IDLE, RUN, AIR, ATTACK, DODGE, HITSTUN, STAGGERED, FUSE, GUARD_STANCE, PHASE_SHIFT, DEAD,
 	## Port-only: Valen's Hold the Line.
-	HOLD_LINE }
+	HOLD_LINE,
+	## Port-only: Lira's Recite.
+	RECITE }
 enum Phase { NONE, WINDUP, ACTIVE, RECOVERY }
 
 const STATE_NAMES := ["idle", "run", "air", "attack", "dodge", "hitstun", "staggered", "fuse",
-	"guardStance", "phaseShift", "dead", "holdLine"]
+	"guardStance", "phaseShift", "dead", "holdLine", "recite"]
 
 var id: int
 ## FighterKind case name ("caelen", "scrapDrone").
@@ -60,6 +62,10 @@ var turned_swing: bool = false
 ## Port-only: Overclock. A turned machine fights twice as hard, then burns out.
 var overclock_frames: int = 0
 var wants_overclock: bool = false
+## Port-only: Lira's Recite. Set while she reads; set without the state, the reading was lost.
+var reading: bool = false
+## What the world does to both heroes' lift after everyone has moved: above 0 gives that many frames, -1 ends it.
+var lift_order: int = 0
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -161,6 +167,8 @@ func copy() -> Fighter:
 	f.turned_swing = turned_swing
 	f.overclock_frames = overclock_frames
 	f.wants_overclock = wants_overclock
+	f.reading = reading
+	f.lift_order = lift_order
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -353,6 +361,10 @@ func _port_canon() -> Dictionary:
 		out["overclockFrames"] = overclock_frames
 	if wants_overclock:
 		out["wantsOverclock"] = true
+	if reading:
+		out["reading"] = true
+	if lift_order != 0:
+		out["liftOrder"] = lift_order
 	return out
 
 
