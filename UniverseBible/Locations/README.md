@@ -44,6 +44,7 @@ Ember and amber, coal black, copper, fabric awnings, hanging lanterns, rooftops,
 | The Cinder Vault | WORKING (DEC-013) | Behind the docks; the Cinder King's ledgers |
 | The Undercroft | WORKING (DEC-012) | Nimue's route under the Foundry |
 | The Breach | WORKING (DEC-026) | A gap in the Foundry's outer wall; Valen's way in |
+| The Repair Bay | WORKING (DEC-029) | A floor of the Foundry where its machines are mended; Elyra's opening |
 
 ## The Dimmed (name LOCKED, LC-006; everything else PROPOSED)
 

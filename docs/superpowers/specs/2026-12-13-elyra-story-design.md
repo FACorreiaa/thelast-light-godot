@@ -1,8 +1,9 @@
 # Elyra's story: design (DRAFT-019)
 
-Status: **PROPOSED, awaiting the creator's verdict.** Two calls already made (2026-12-13), in the creator's words:
-"Sent for him (Recommended)" for her opening, and "Stays at the Heart (Recommended)" for her epilogue. Still open:
-the lines below, and seven world claims.
+Status: **APPROVED (DEC-029, 2026-12-13).** The creator's words: "Sent for him (Recommended)" for her opening, "Stays at
+the Heart (Recommended)" for her epilogue, "Approve as written" for her lines, card and order of scenes, "She repaired
+it" for the `protocol.end` line (the safer variant was not picked), and "Approve all six" for the other world claims
+(WC-034 to WC-037).
 
 ## Intent
 

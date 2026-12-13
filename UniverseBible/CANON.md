@@ -51,6 +51,10 @@ register, the register wins until the conflict is resolved.
 | WC-031 | The Breach and Valen's hunt | There is a gap in the Foundry's outer wall, the Breach, that a person can walk through. Valen has hunted the Foundry's machines all his life on the roads outside it, so its machines come out beyond its walls. He comes in through the Breach to hunt the rest; a machine swings at his back and Orion takes the blow ("Machines don't do that."). Why the machines come out stays UNKNOWN. | DEC-026 |
 | WC-032 | Valen in the Cities | Children sell lamps in the Ember Market. The Cinder King knows Dawnfaith armour on sight ("A Dawnfaith blade, walking with a Foundry machine."). | DEC-026 |
 | WC-033 | Orion learned | Orion learned to stand in front of people (Valen to the AI's voice: "The one beside me learned to stand in front of people. Yours never did."). It says Orion changed, not who built him or why. | DEC-026 |
+| WC-034 | The Repair Bay and Orion's order | The Repair Bay is a floor of the Foundry where its machines are mended. An order went out to bring Orion in "for correction", not for scrap; Elyra carries it. Who issued it stays UNKNOWN: it names no author, and neither the Foundry's people, the Protocol nor the AI is implied. | DEC-029 |
+| WC-035 | Elyra's work | She inspects and maintains the Foundry's machines and works, and signs its paperwork. She signed off on the Protocol's repairs for years (its hardware) and "never once read the rules it judged by". The people who maintain a machine are not the AI. Her rank and who she answers to stay UNKNOWN. | DEC-029 |
+| WC-036 | Elyra in the Cities | Foundry parts reach the Ember Market still carrying their stock marks. The Cinder King knows a Foundry engineer on sight ("A Foundry engineer. Come to fix my scales?"). | DEC-029 |
+| WC-037 | Elyra's belief | Elyra believes the AI did not have to become what it did ("Whatever you were built for, I don't believe it had to be this."). It is her belief only. What it was built for, and whether it can be corrected, stay UNKNOWN. | DEC-029 |
 
 ## SHIPPED: in a build players have played
 

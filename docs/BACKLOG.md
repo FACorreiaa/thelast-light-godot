@@ -67,8 +67,9 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    his line in all 22 shared scenes, his epilogue. Still open: the creator's feel and pixel verdicts.
    **Elyra is next** (DEC-027): a second Foundry lead beside Caelen; her special is Rewire. Kit design in
    `docs/superpowers/specs/2026-12-10-elyra-kit-design.md`, approved (DEC-028). **Kit built**: playable with
-   `--lead elyra` on Caelen's route, not in the menus; balance in `docs/balance/2026-12-10-elyra.md`. Her story comes
-   after, in its own spec. Still open: the creator's feel and pixel verdicts.
+   `--lead elyra` on Caelen's route, not in the menus; balance in `docs/balance/2026-12-10-elyra.md`. **Story
+   approved** (DEC-029): `docs/superpowers/specs/2026-12-13-elyra-story-design.md`, building on `feat/elyra-story`.
+   Still open: the creator's feel and pixel verdicts.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);
