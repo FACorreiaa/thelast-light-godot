@@ -35,12 +35,20 @@
           "requires": {
             "lead": "valen"
           },
-          "otherwise": "nimue",
+          "otherwise": "elyra",
           "next": "valen2"
         },
         "valen2": {
           "speaker": "ORION",
           "text": "You watch the children. I will watch the crowd."
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Foundry parts on market stalls, and every one still carries its stock mark.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "nimue"
         },
         "nimue": {
           "speaker": "NIMUE",
@@ -91,6 +99,14 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Ratborn. Hungry, that's all. Knock them down and let them run.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -131,6 +147,14 @@
           "text": "A price on every gate. Light, water, passage. Is anything here free?",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "A toll on the water. Someone built a system and forgot who it was for.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },
@@ -201,12 +225,25 @@
           "requires": {
             "lead": "valen"
           },
-          "otherwise": "nimue",
+          "otherwise": "elyra",
           "next": "valen2"
         },
         "valen2": {
           "speaker": "VALEN",
           "text": "Then I strike the one that's real."
+        },
+        "elyra": {
+          "speaker": "ORION",
+          "text": "Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "nimue",
+          "next": "elyra2"
+        },
+        "elyra2": {
+          "speaker": "ELYRA",
+          "text": "Then I test both."
         },
         "nimue": {
           "speaker": "NIMUE",
@@ -251,6 +288,14 @@
           "text": "Foundry crates. Whoever buys from the machines is no better than they are.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Shipping crates under Foundry seals. I've signed manifests like these.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },
@@ -305,12 +350,26 @@
           "requires": {
             "lead": "valen"
           },
-          "otherwise": "nimue",
+          "otherwise": "elyra",
           "next": "valen2"
         },
         "valen2": {
           "speaker": "VALEN",
           "text": "Not everything.",
+          "next": "price"
+        },
+        "elyra": {
+          "speaker": "CINDER KING",
+          "text": "A Foundry engineer. Come to fix my scales?",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "nimue",
+          "next": "elyra2"
+        },
+        "elyra2": {
+          "speaker": "ELYRA",
+          "text": "I came to see whose goods they weigh.",
           "next": "price"
         },
         "nimue": {
@@ -369,6 +428,15 @@
           "text": "Our seal, in the same book as the Foundry's. I don't know what to do with that.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Our seal, page after page. I balanced books like these and never asked where the goods went.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -432,6 +500,15 @@
           "text": "One man putting out the lights while people watch from their doors. Not while I stand here.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "He's putting out the lamps one by one. Someone should ask him why before we stop him.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "trusted"

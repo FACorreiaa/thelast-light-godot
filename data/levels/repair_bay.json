@@ -1,0 +1,221 @@
+{
+  "name": "The Repair Bay",
+  "width": 3900.0,
+  "start": {
+    "x": 120.0,
+    "y": 0.0
+  },
+  "platforms": [
+    {
+      "box": {
+        "minX": -200.0,
+        "minY": -460.0,
+        "maxX": 1640.0,
+        "maxY": 0.0
+      },
+      "oneWay": false,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 1180.0,
+        "minY": 72.0,
+        "maxX": 1300.0,
+        "maxY": 90.0
+      },
+      "oneWay": true,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 1350.0,
+        "minY": 157.0,
+        "maxX": 1470.0,
+        "maxY": 175.0
+      },
+      "oneWay": true,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 1530.0,
+        "minY": -18.0,
+        "maxX": 1630.0,
+        "maxY": 0.0
+      },
+      "oneWay": true,
+      "travel": {
+        "x": 0.0,
+        "y": 170.0
+      },
+      "period": 240
+    },
+    {
+      "box": {
+        "minX": 1640.0,
+        "minY": -460.0,
+        "maxX": 2460.0,
+        "maxY": 150.0
+      },
+      "oneWay": false,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 2460.0,
+        "minY": -460.0,
+        "maxX": 4100.0,
+        "maxY": 0.0
+      },
+      "oneWay": false,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    }
+  ],
+  "hazards": [
+    {
+      "box": {
+        "minX": 3330.0,
+        "minY": 0.0,
+        "maxX": 3362.0,
+        "maxY": 150.0
+      },
+      "damage": 12.0,
+      "period": 150,
+      "onFrames": 70,
+      "phase": 0,
+      "warning": 30
+    }
+  ],
+  "levers": [],
+  "plates": [],
+  "gates": [],
+  "checkpoints": [
+    {
+      "x": 1720.0,
+      "y": 150.0
+    },
+    {
+      "x": 2620.0,
+      "y": 0.0
+    }
+  ],
+  "pickups": [
+    {
+      "id": 1,
+      "pos": {
+        "x": 420.0,
+        "y": 40.0
+      },
+      "secret": false
+    },
+    {
+      "id": 2,
+      "pos": {
+        "x": 1410.0,
+        "y": 220.0
+      },
+      "secret": true
+    },
+    {
+      "id": 3,
+      "pos": {
+        "x": 2340.0,
+        "y": 190.0
+      },
+      "secret": false
+    },
+    {
+      "id": 4,
+      "pos": {
+        "x": 3580.0,
+        "y": 40.0
+      },
+      "secret": false
+    }
+  ],
+  "enemies": [
+    {
+      "kind": "scrapDrone",
+      "pos": {
+        "x": 820.0,
+        "y": 0.0
+      }
+    },
+    {
+      "kind": "scrapDrone",
+      "pos": {
+        "x": 900.0,
+        "y": 0.0
+      }
+    },
+    {
+      "kind": "sentryCore",
+      "pos": {
+        "x": 1980.0,
+        "y": 190.0
+      }
+    },
+    {
+      "kind": "forgedSoldier",
+      "pos": {
+        "x": 2960.0,
+        "y": 0.0
+      }
+    },
+    {
+      "kind": "scrapDrone",
+      "pos": {
+        "x": 3050.0,
+        "y": 0.0
+      }
+    },
+    {
+      "kind": "scrapDrone",
+      "pos": {
+        "x": 3130.0,
+        "y": 0.0
+      }
+    }
+  ],
+  "partner": {
+    "kind": "orion",
+    "pos": {
+      "x": 2240.0,
+      "y": 150.0
+    }
+  },
+  "boss": null,
+  "twin": null,
+  "scenes": [
+    {
+      "scene": "repair.arrive",
+      "cue": "start"
+    },
+    {
+      "scene": "repair.orion",
+      "cue": "partnerJoins"
+    }
+  ],
+  "exitX": 3700.0,
+  "killY": -260.0
+}

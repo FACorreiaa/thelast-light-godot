@@ -29,12 +29,12 @@ func _init(p_story: StoryPresenter) -> void:
 	_refresh()
 
 
-## Each speaker in their faction's light.
+## Each speaker in their faction's light. Orion keeps the Foundry's cyan; its leads are white, to tell them from him.
 static func colour_for(speaker: String) -> Color:
 	match speaker:
-		"CAELEN":
+		"CAELEN", "ELYRA":
 			return Color(1, 1, 1, 0.85)
-		"SERAPHINE":
+		"SERAPHINE", "VALEN":
 			return Color(1.0, 0.82, 0.4)
 		"NIMUE":
 			return Color(0.78, 0.58, 1.0)

@@ -21,6 +21,8 @@
 - He speaks in every lead's epilogue, by the trust choice (ALTERNATE, DEC-021; lines in `Games/TheLastLight2D.md`).
 - He meets Valen by taking a machine's blow meant for Valen's back (WC-031), and he "learned to stand in front of
   people" (WC-033, DEC-026).
+- He meets Elyra when she comes to the Repair Bay with an order to bring him in for correction; he tells her "Nothing
+  went wrong. I stopped obeying." (WC-034, DEC-029). Who issued the order is UNKNOWN.
 
 ## Personality (PROPOSED)
 

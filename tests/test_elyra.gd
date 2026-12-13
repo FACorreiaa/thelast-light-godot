@@ -30,6 +30,7 @@ func _init() -> void:
 	_overclock()
 	_wants()
 	_bots()
+	_repair_bay()
 	print("elyra: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -53,12 +54,49 @@ func _body() -> void:
 		and int(sp["turnFrames"]) == 240 and int(sp["joltFrames"]) == 180, "Rewire")
 	check(Array(sp["machines"]) == ["scrapDrone", "forgedSoldier", "sentryCore", "dogmaFrame"], "the machines")
 	check(Fighter.team_of("elyra") == "hero", "she is a hero")
-	check(GameScene.route_lead("elyra") == "caelen", "she plays Caelen's route")
-	check(GameScene.route("elyra") == GameScene.route("caelen"), "the same levels")
+	# Her story (DEC-029): her own opening, then Caelen's levels; no longer a preview.
+	var mine := GameScene.route("elyra")
+	check(mine[0] == "repair_bay", "she opens at the Repair Bay")
+	check(mine.slice(1) == GameScene.route("caelen").slice(1), "then plays the Foundry route")
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
 	for c: Dictionary in index.chapters:
-		check(not (c.route as Dictionary).has("elyra"), "no story route of hers in %s" % c.id)
-	check(not index.factions.any(func(f: Dictionary) -> bool: return f.lead == "elyra"), "she leads no faction yet")
+		check((c.route as Dictionary).has("elyra"), "she has a route in %s" % c.id)
+	check(index.factions.any(func(f: Dictionary) -> bool: return f.id == "foundry" and f.lead == "elyra" and f.opening == "repair_bay"),
+		"she is a Foundry lead, opening at the Repair Bay")
+	check(not GameScene.PREVIEW_LEADS.has("elyra"), "she is no longer a preview lead")
+
+
+## Her opening teaches Rewire: only machines, two of them in reach of each other before Orion joins, and the bot, at her
+## real health, turns one of those before he does and reaches the gate.
+func _repair_bay() -> void:
+	var lv := Level.load_id("repair_bay")
+	var machines: Array = t.elyra.special["machines"]
+	var reach := float(t.elyra.special["reach"])
+	var alone: Array = lv.enemies.filter(func(e: Level.Placement) -> bool: return e.pos.x < lv.partner.pos.x)
+	check(lv.enemies.all(func(e: Level.Placement) -> bool: return e.kind in machines), "every enemy there can be turned")
+	check(alone.size() >= 2 and absf(alone[0].pos.x - alone[1].pos.x) < reach, "the first two stand within Rewire's reach")
+	for seed in [1, 2, 3]:
+		var w := World.from_level(lv, "elyra", t, seed, -1, {}, {"elyra": 0, "orion": 0})
+		var pilot := Autopilot.new(true)
+		var turned := false
+		var joined := false
+		var early := false
+		var downs := 0
+		for i in 60 * 120:
+			if w.is_over:
+				break
+			for e: Dictionary in w.step(pilot.input_for(w)):
+				turned = turned or e.case == "rewired"
+				if e.case == "joined":
+					joined = true
+					early = turned
+		var hp := 0.0
+		for f: Fighter in w.fighters:
+			if f.kind == "elyra":
+				hp = f.hp
+		print("repair bay, seed %d: complete %s in %.0f s, she ends on %.0f of %.0f" % [seed, w.is_complete, w.frame / 60.0, hp, t.elyra.max_hp])
+		check(w.is_complete, "she gets through the Repair Bay, seed %d" % seed)
+		check(joined and early, "and turns a machine before Orion joins, seed %d" % seed)
 
 
 ## Elyra (controlled, facing right at x 400) and Orion in an arena, the enemies asleep and idle.

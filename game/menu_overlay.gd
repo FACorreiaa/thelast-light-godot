@@ -10,8 +10,8 @@ const PANEL_FILL := Color(0.02, 0.04, 0.08, 0.94)
 
 ## New Game: the factions, in order, and their leads (DEC-026: a faction with more than one opens a hero pick).
 const FACTION_CARDS := [
-	{"faction": "foundry", "leads": ["caelen"], "name": "THE FOUNDRY", "themes": "Science · Control · Redemption",
-		"colour": Color(0.35, 0.92, 1.0)},
+	{"faction": "foundry", "leads": ["caelen", "elyra"], "name": "THE FOUNDRY", "themes": "Science · Control · Redemption",
+		"motive": "Two ways in. Choose your hero next.", "colour": Color(0.35, 0.92, 1.0)},
 	{"faction": "dawnfaith", "leads": ["seraphine", "valen"], "name": "THE DAWNFAITH", "themes": "Faith · Sacrifice · Renewal",
 		"motive": "Two ways in. Choose your hero next.", "colour": Color(1.0, 0.82, 0.4)},
 	{"faction": "lanternCities", "leads": ["nimue"], "name": "THE LANTERN CITIES", "themes": "Trade · Survival · Opportunity",
@@ -19,10 +19,12 @@ const FACTION_CARDS := [
 ]
 
 ## What each lead's card says. Titles and quotes come from the concept art; the motive lines are the creator's
-## approved writing (DEC-012; Valen's DEC-026).
+## approved writing (DEC-012; Valen's DEC-026, Elyra's DEC-029).
 const LEAD_CARDS := {
 	"caelen": {"title": "The Creator", "quote": "I built a solution. I didn't expect it to feel like this.",
 		"motive": "Wake on the line. Find out what you built."},
+	"elyra": {"title": "The Engineer", "quote": "There's always another way.",
+		"motive": "Bring the defector unit in for correction. Not for scrap."},
 	"seraphine": {"title": "The Oracle", "quote": "The light listens. Even now.",
 		"motive": "Walk into the Foundry to see what it knows about the light."},
 	"valen": {"title": "The Paladin", "quote": "As long as one light still burns, we fight.",

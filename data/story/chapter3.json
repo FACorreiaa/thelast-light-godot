@@ -27,6 +27,15 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Dawnfaith land. They'll see the Foundry's armour before they see me.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue",
           "next": "orion"
         },
@@ -74,6 +83,14 @@
           "text": "The hour bells. I've never heard them silent.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Silent bells. A broken linkage, probably. Probably.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },
@@ -133,6 +150,14 @@
           "text": "They light every wall in here, and leave the road outside dark.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Every wall lit by hand. It still runs as tight as anything we build.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },
@@ -195,6 +220,15 @@
           "text": "They'll keep that oath to their last breath. Someone should ask who it still protects.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Two of them, moving as one. Whoever trained them left no room for a second opinion.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -269,6 +303,14 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "No lift, no rail. They want you to earn the top.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -329,6 +371,15 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra",
+          "next": "oracle"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "You saw us coming. Then you know I didn't come to break anything.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue",
           "next": "oracle"
         },
@@ -383,6 +434,15 @@
           "text": "She called it gentle. Nothing that makes everyone still is gentle.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "She was sure there was only one way. I've never once found only one way.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "orion"

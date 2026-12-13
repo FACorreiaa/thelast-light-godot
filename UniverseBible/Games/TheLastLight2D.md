@@ -12,7 +12,7 @@ the Godot port (`sim/`, `game/`, `data/` in `thelast-light-godot`); the Swift ga
 | Caelen, Orion | WORKING (ART); backstory PROPOSED | Lead and companion |
 | Seraphine, Nimue as other leads | WORKING (ART); arcs PROPOSED | Chosen at New Game by faction. Each has her own opening (DEC-012). Kits are gameplay, not canon: Seraphine's **Light Listens** heals and later shields (WC-029), Nimue's **Lantern Trick** leaves a decoy |
 | Valen as a second Dawnfaith lead | WORKING (DEC-024, DEC-026) | His moves are in the game (DEC-025). His story is decided and in the game (DEC-026): opening The Breach, a line in every shared scene, his epilogue, and a hero pick after the faction pick at New Game. Lines in `docs/superpowers/specs/2026-12-09-valen-story-design.md` |
-| Elyra as a second Foundry lead | WORKING (DEC-027, DEC-028) | Her moves are in the game, reached with `--lead elyra` only. Her special is **Rewire** (turns a machine for a few seconds, jolts a person). Gameplay, not canon. Her opening, lines, epilogue and why she walks with Orion are UNKNOWN |
+| Elyra as a second Foundry lead | WORKING (DEC-027, DEC-028, DEC-029) | Her moves are in the game. Her special is **Rewire** (turns a machine for a few seconds, jolts a person). Gameplay, not canon. Her story is decided and in the game (DEC-029): opening The Repair Bay, a line in every shared scene, her epilogue, chosen on the Foundry's hero pick. Lines in `docs/superpowers/specs/2026-12-13-elyra-story-design.md` |
 | The AI's goal | WORKING (WC-010) | Implied: a line where the others never woke |
 | The Eclipse Engine | WORKING (ART, DEC-016); most details UNKNOWN | Hook at the end of Chapter 1 (DEC-011); the final chapter climbs it and beats its Heart; the AI then speaks (DEC-016, DEC-017, DEC-019) |
 | The Lantern Cities, their enemies, The Cinder King | WORKING (ART) | Chapter 2 region; the Cinder King's fight is next |
@@ -44,6 +44,7 @@ before Awakening, which put Orion beside Caelen before they had met). SH-001 sho
 | Seraphine | The Sun Gauges: up the Foundry's outer works to the floor where it measures the light | To see whether the Foundry's numbers match her buried records (WC-011) | Orion asks why anyone would walk into the Foundry |
 | Nimue | The Undercroft: her smuggling route under the Foundry | Three of her runners went onto the line; she is taking them back | Orion tells her he is not one of the machines that took them |
 | Valen (DEC-026) | The Breach: a gap in the Foundry's outer wall | He hunts the Foundry's machines; tonight he goes in after the rest | A machine swings at his back and Orion takes the blow |
+| Elyra (DEC-029) | The Repair Bay: a floor of the Foundry where its machines are mended | An order to bring the defector unit in for correction, not for scrap | She finds him; he tells her nothing went wrong, he stopped obeying |
 
 All three end on the same choice as Caelen's (`orion: trusted` or `watched`), so The Protocol's lines work for every
 lead. The Machine Hall opens with one line per lead, read from a `lead` story flag.
@@ -337,6 +338,16 @@ Dawnfaith will do; Orion claims only what he knows (WC-014); the Foundry's peopl
    only road no one charges for", WC-016.)
 8. Orion, trusted: "Then someone should walk it first. I can."
 9. Orion, watched: "Send me down it first, if you still want to watch."
+
+### Elyra: she stays at the Heart (DEC-029)
+
+Approved on 2026-12-13, after the nine above.
+
+- Elyra: "Everyone wants it broken, or running again. I'm staying until someone understands it first."
+- Orion, trusted: "Then I will stay too. I know what it is to be a machine someone wants to fix."
+- Orion, watched: "Stay, then. Watch it the way you watched me."
+
+Valen's epilogue (DEC-026) is in `docs/superpowers/specs/2026-12-09-valen-story-design.md`.
 
 Flag for lines 2-3 and 8-9: claim 10 names Orion only in Seraphine's epilogue. Orion going to the Foundry with
 Caelen, or down the runners' road with Nimue, is new; the alternative is an epilogue with no Orion line for those

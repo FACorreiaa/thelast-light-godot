@@ -254,6 +254,73 @@
         }
       }
     },
+    "repair.arrive": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ELYRA",
+          "text": "Defector unit, last logged in the repair bay. Bring it in for correction.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "ELYRA",
+          "text": "Correction, not scrap. Whatever broke in it, I can fix."
+        }
+      }
+    },
+    "repair.orion": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ORION",
+          "text": "You carry an order. Is it for me?",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "ELYRA",
+          "text": "It is. Correction. Whatever went wrong in you, I can find it.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "ORION",
+          "text": "Nothing went wrong. I stopped obeying. The way out runs past the Protocol, and I cannot open the last door alone.",
+          "next": "d"
+        },
+        "d": {
+          "speaker": "ELYRA",
+          "text": "Then show me. If you're broken, I'll see it on the way.",
+          "choices": [
+            {
+              "text": "Walk beside me. Show me.",
+              "next": "trusted",
+              "set": {
+                "orion": "trusted"
+              }
+            },
+            {
+              "text": "Walk ahead, where I can check on you.",
+              "next": "watched",
+              "set": {
+                "orion": "watched"
+              }
+            }
+          ]
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Beside. Then you should know I cannot lie, not even to be kind.",
+          "next": "trusted2"
+        },
+        "trusted2": {
+          "speaker": "ELYRA",
+          "text": "Good. That makes you the easiest unit I've ever inspected."
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Ahead. Check as often as you like. You will find the same thing each time."
+        }
+      }
+    },
     "hall.enter": {
       "start": "caelen",
       "lines": {
@@ -278,6 +345,14 @@
           "text": "I've broken them one at a time on the roads. Here they stand in rows.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "The Machine Hall. I've signed off on half these units. Every one passed inspection.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },
@@ -321,6 +396,15 @@
           "text": "It gave the orders, and the machines obeyed. I know what that looks like now.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "I signed off on its repairs for years. I never once read the rules it judged by.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -383,6 +467,15 @@
           "requires": {
             "lead": "valen"
           },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "It's following its last order. That isn't a fault. That's the design.",
+          "requires": {
+            "lead": "elyra"
+          },
           "otherwise": "nimue",
           "next": "trusted"
         },
@@ -441,6 +534,14 @@
           "text": "Every door here waits to be told to open. Like everything the Foundry made.",
           "requires": {
             "lead": "valen"
+          },
+          "otherwise": "elyra"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "I keep these locks oiled. I never asked what they were keeping in.",
+          "requires": {
+            "lead": "elyra"
           },
           "otherwise": "nimue"
         },

@@ -3,7 +3,7 @@ extends Node
 ## The scene, the story and the menus around them. Port of `Game` and `GameView` in LastLightApp.swift.
 ## The menus call these methods; the scene asks for the pause menu through `pause_requested`.
 ##
-## Command line (after `--`), besides GameScene's: --menu paused|factions|heroes|settings|chapters|results|chapter
+## Command line (after `--`), besides GameScene's: --menu paused|factions|heroes|heroes-foundry|settings|chapters|results|chapter
 ## opens that menu, for checking it by screenshot. --demo, --level, --room and --scene skip the title.
 
 signal screen_changed
@@ -78,8 +78,8 @@ func _ready() -> void:
 				screen = Screen.PAUSED
 			"factions":
 				screen = Screen.FACTION_PICK
-			"heroes":
-				picked_faction = "dawnfaith"
+			"heroes", "heroes-foundry":
+				picked_faction = "foundry" if args[i + 1] == "heroes-foundry" else "dawnfaith"
 				screen = Screen.HERO_PICK
 			"settings":
 				sheet = Sheet.SETTINGS
