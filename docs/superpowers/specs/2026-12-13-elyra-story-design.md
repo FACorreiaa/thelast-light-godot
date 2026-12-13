@@ -2,7 +2,7 @@
 
 Status: **PROPOSED, awaiting the creator's verdict.** Two calls already made (2026-12-13), in the creator's words:
 "Sent for him (Recommended)" for her opening, and "Stays at the Heart (Recommended)" for her epilogue. Still open:
-the lines below, and five world claims.
+the lines below, and seven world claims.
 
 ## Intent
 
@@ -11,7 +11,8 @@ PR #8). DEC-028 left "why she walks with Orion, her opening, her lines and her e
 her what every other lead has, so she can go on the New Game screen:
 
 1. an opening that ends on the same `orion: trusted` / `watched` choice as the others;
-2. one line in each of the 21 shared scenes that branch per lead (Chapters 1 to 4);
+2. one line in each of the 21 shared scenes that branch per lead (Chapters 1 to 4; checked against the data: 21 plus
+   `engine.epilogue`);
 3. a personal epilogue;
 4. her card on the hero pick that already exists (DEC-026: a faction with more than one lead gets a second screen;
    the Foundry now has two).
@@ -54,8 +55,8 @@ Scene `repair.arrive` (start of level):
 
 Scene `repair.orion` (where the others meet Orion):
 
-1. ORION: You were sent to bring me in.
-2. ELYRA: For correction. Whatever went wrong in you, I can find it.
+1. ORION: You carry an order. Is it for me?
+2. ELYRA: It is. Correction. Whatever went wrong in you, I can find it.
 3. ORION: Nothing went wrong. I stopped obeying. The way out runs past the Protocol, and I cannot open the last door
    alone.
 4. ELYRA: Then show me. If you're broken, I'll see it on the way.
@@ -87,7 +88,7 @@ The motive line is what she believes at the start, not what happens.
 | `hall.enter` | ELYRA: The Machine Hall. I've signed off on half these units. Every one passed inspection. ⚑3 |
 | `locks.arrive` | ELYRA: I keep these locks oiled. I never asked what they were keeping in. ⚑3 |
 | `warden.wake` | ELYRA: It's following its last order. That isn't a fault. That's the design. |
-| `protocol.end` | ELYRA: I kept its rules running for years. I never once read them all. ⚑3 |
+| `protocol.end` | ELYRA: I signed off on its repairs for years. I never once read the rules it judged by. ⚑6 |
 
 ### Chapter 2
 
@@ -98,7 +99,7 @@ The motive line is what she believes at the start, not what happens.
 | `canal.arrive` | ELYRA: A toll on the water. Someone built a system and forgot who it was for. |
 | `roofs.arrive` | ORION: Night Weavers keep these roofs. If you see two of one, one of them is not there. · then ELYRA: Then I test both. |
 | `docks.arrive` | ELYRA: Shipping crates under Foundry seals. I've signed manifests like these. ⚑3 |
-| `vault.wake` | CINDER KING: A Foundry engineer. Come to fix my scales? · ELYRA: I came to see whose goods they weigh. · then the shared "price" line |
+| `vault.wake` | CINDER KING: A Foundry engineer. Come to fix my scales? ⚑7 · ELYRA: I came to see whose goods they weigh. · then the shared "price" line |
 | `vault.end` | ELYRA: Our seal, page after page. I balanced books like these and never asked where the goods went. |
 | `lamp.wake` | ELYRA: He's putting out the lamps one by one. Someone should ask him why before we stop him. |
 
@@ -108,7 +109,7 @@ The motive line is what she believes at the start, not what happens.
 |---|---|
 | `road.arrive` | ELYRA: Dawnfaith land. They'll see the Foundry's armour before they see me. |
 | `bells.arrive` | ELYRA: Silent bells. A broken linkage, probably. Probably. |
-| `cloister.arrive` | ELYRA: Every wall lit by hand. No machine in sight, and it still runs like one. |
+| `cloister.arrive` | ELYRA: Every wall lit by hand. It still runs as tight as anything we build. |
 | `sworn.wake` | ELYRA: Two of them, moving as one. Whoever trained them left no room for a second opinion. |
 | `stair.arrive` | ELYRA: No lift, no rail. They want you to earn the top. |
 | `oracle.wake` | ELYRA: You saw us coming. Then you know I didn't come to break anything. |
@@ -118,8 +119,8 @@ The motive line is what she believes at the start, not what happens.
 
 | Scene | Line |
 |---|---|
-| `approach.arrive` | ELYRA: Half-built, and still building. Nobody signed a work order for this. |
-| `heart.end` | ELYRA: You were built to decide for all of us. I don't believe that was the only way to build you. ⚑5 |
+| `approach.arrive` | ELYRA: Half-built, and still building. I never saw a work order for any of this. |
+| `heart.end` | ELYRA: Whatever you were built for, I don't believe it had to be this. ⚑5 |
 
 ## Decision 2 (made): her epilogue, "Stays at the Heart" (ALTERNATE, like the others)
 
@@ -139,21 +140,29 @@ Orion's trusted line closes her opening (she came to fix him). His watched line 
    or the AI could each have issued it, and that stays UNKNOWN. "Correction" as a Foundry practice for machines is
    new.
 3. **Elyra's work:** she inspects and maintains the Foundry's machines and works, and signs its paperwork (`hall.enter`,
-   `locks.arrive`, `protocol.end`, `docks.arrive`, `vault.end`). This answers part of "her professional history"
+   `locks.arrive`, `docks.arrive`, `vault.end`). This answers part of "her professional history"
    (UNKNOWN on her page) and nothing about her rank or who she answers to.
 4. **Foundry parts reach the Ember Market still carrying stock marks** (local colour; agrees with Caelen's "Foundry
    crates, on market stalls").
-5. **Elyra believes the AI could have been built another way** (`heart.end`). Her belief only; whether it can be
-   corrected stays UNKNOWN.
+5. **Elyra believes the AI did not have to be what it became** (`heart.end`). Her belief only. The line does not say
+   what it was built for, and whether it can be corrected stays UNKNOWN.
+6. **She repaired the Protocol for years** (`protocol.end`). Its hardware, not its rules: the people who maintain a
+   machine are still not the AI. Safer variant, if Foundry staff should stay away from the Protocol: "It judged by
+   rules I never once read."
+7. **The Cinder King knows a Foundry engineer on sight** (`vault.wake`; the same kind of claim as Valen's armour,
+   WC-031 to WC-033).
 
-Claims already approved and reused: Orion cannot lie (DEC-012); the Foundry's seal is in the Cinder King's ledgers
-(DEC-013); the Heart is halted and the AI speaks (DEC-019, DEC-020); "the way out runs past the Protocol" and "the
+Claims already approved and reused: Orion cannot lie (DEC-012), and claims only what he knows, so he asks rather
+than tells in `repair.orion` (WC-014); the Foundry's seal is in the Cinder King's ledgers (Caelen's shipped `vault.end`
+line); the Heart is halted and the AI speaks (DEC-019, DEC-020); "the way out runs past the Protocol" and "the
 last door" (SH-002).
 
 ## Guards kept
 
 - No line names Caelen, her rank, her superiors, or Halvard.
-- No line says the AI can or cannot be corrected. `heart.end` and the epilogue are her belief and her intention.
+- No line says what the AI was built for, or that it can or cannot be corrected. `heart.end` and the epilogue are her
+  belief and her intention.
+- `approach.arrive` is what she saw, not a claim that nobody in the Foundry authorised the Engine.
 - The order in `repair.arrive` has no author.
 - Her trust in the system costs her on screen: `protocol.end` and `vault.end` are admissions, and nobody comforts her.
 - Her quote ("There's always another way") is echoed once, in `oracle.end`, not spoken outright.

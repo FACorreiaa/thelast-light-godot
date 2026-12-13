@@ -45,7 +45,7 @@ decision are listed separately.
 | DRAFT-009 | 2026-11-16 | The Lock Works, a Chapter 1 puzzle level between the Machine Hall and the Warden's Gate: its name and the lead and Orion lines. | Games/TheLastLight2D, Locations |
 | DRAFT-010 | 2026-11-18 | Chapter 2 additions: the Lamplighter (mid-boss) and the Lamp Row, the Toll Canal puzzle level, and their lead and Orion lines. | Games/TheLastLight2D, Locations, Bestiary/LanternCities |
 | DRAFT-011 | 2026-11-18 | Chapter 3 additions: the Sworn (mid-boss) at the Cloister Gate, the Bell Tower puzzle level, and their lines. | Games/TheLastLight2D, Locations, Bestiary/Dawnfaith |
-| DRAFT-019 | 2026-12-13 | Elyra's story: her lines in the 21 shared scenes, her opening scenes and card, her epilogue lines, and five world claims (the Repair Bay; an order to bring Orion in "for correction", author UNKNOWN; her work; Foundry stock marks in the Ember Market; her belief about the AI). Already chosen by the creator: "Sent for him (Recommended)" (her opening, The Repair Bay) and "Stays at the Heart (Recommended)" (her epilogue). | docs/superpowers/specs/2026-12-13-elyra-story-design.md |
+| DRAFT-019 | 2026-12-13 | Elyra's story: her lines in the 21 shared scenes, her opening scenes and card, her epilogue lines, and seven world claims (the Repair Bay; an order to bring Orion in "for correction", author UNKNOWN; her work; Foundry stock marks in the Ember Market; her belief about the AI; she repaired the Protocol; the Cinder King knows a Foundry engineer). Already chosen by the creator: "Sent for him (Recommended)" (her opening, The Repair Bay) and "Stays at the Heart (Recommended)" (her epilogue). | docs/superpowers/specs/2026-12-13-elyra-story-design.md |
 
 ## How to amend
 
