@@ -4,11 +4,13 @@ extends RefCounted
 
 enum St { IDLE, RUN, AIR, ATTACK, DODGE, HITSTUN, STAGGERED, FUSE, GUARD_STANCE, PHASE_SHIFT, DEAD,
 	## Port-only: Valen's Hold the Line.
-	HOLD_LINE }
+	HOLD_LINE,
+	## Port-only: Lira's Recite.
+	RECITE }
 enum Phase { NONE, WINDUP, ACTIVE, RECOVERY }
 
 const STATE_NAMES := ["idle", "run", "air", "attack", "dodge", "hitstun", "staggered", "fuse",
-	"guardStance", "phaseShift", "dead", "holdLine"]
+	"guardStance", "phaseShift", "dead", "holdLine", "recite"]
 
 var id: int
 ## FighterKind case name ("caelen", "scrapDrone").
@@ -60,6 +62,16 @@ var turned_swing: bool = false
 ## Port-only: Overclock. A turned machine fights twice as hard, then burns out.
 var overclock_frames: int = 0
 var wants_overclock: bool = false
+## Port-only: Lira's Recite. Set while she reads; set without the state, the reading was lost.
+var reading: bool = false
+## What the world does to both heroes' lift after everyone has moved: above 0 gives that many frames, -1 ends it.
+var lift_order: int = 0
+## Frames left of Recite's lift: its swings hit harder and recover sooner.
+var lift_frames: int = 0
+## Port-only: Read On, used once in a reading.
+var read_on: bool = false
+## Port-only: thrown by Turn the Page; friction slows it in the air as on the ground, so a throw goes as far anywhere.
+var thrown: bool = false
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -161,6 +173,11 @@ func copy() -> Fighter:
 	f.turned_swing = turned_swing
 	f.overclock_frames = overclock_frames
 	f.wants_overclock = wants_overclock
+	f.reading = reading
+	f.lift_order = lift_order
+	f.lift_frames = lift_frames
+	f.read_on = read_on
+	f.thrown = thrown
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -266,6 +283,7 @@ func is_actionable() -> bool:
 
 func enter(new_state: St, duration: int = 0) -> void:
 	state = new_state
+	thrown = false
 	# Port-only (Rewire): a swing or a fuse keeps the side it was started on.
 	turned_swing = turned_frames > 0 and (new_state == St.ATTACK or new_state == St.FUSE)
 	state_frame = 0
@@ -353,8 +371,18 @@ func _port_canon() -> Dictionary:
 		out["overclockFrames"] = overclock_frames
 	if wants_overclock:
 		out["wantsOverclock"] = true
+	if reading:
+		out["reading"] = true
+	if lift_order != 0:
+		out["liftOrder"] = lift_order
+	if lift_frames != 0:
+		out["liftFrames"] = lift_frames
+	if read_on:
+		out["readOn"] = true
+	if thrown:
+		out["thrown"] = true
 	return out
 
 
 static func team_of(k: String) -> String:
-	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "decoy"] else "enemy"
+	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira", "decoy"] else "enemy"

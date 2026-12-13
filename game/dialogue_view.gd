@@ -34,7 +34,7 @@ static func colour_for(speaker: String) -> Color:
 	match speaker:
 		"CAELEN", "ELYRA":
 			return Color(1, 1, 1, 0.85)
-		"SERAPHINE", "VALEN":
+		"SERAPHINE", "VALEN", "LIRA":
 			return Color(1.0, 0.82, 0.4)
 		"NIMUE":
 			return Color(0.78, 0.58, 1.0)

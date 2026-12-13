@@ -492,7 +492,7 @@ func _init() -> void:
 		# the kit check above already plays each of their fights to the end.
 		if level.eclipse_period <= 0 or level.boss != null:
 			continue
-		for lead in ["caelen", "seraphine", "nimue", "valen", "elyra"]:
+		for lead in ["caelen", "seraphine", "nimue", "valen", "elyra", "lira"]:
 			for fights in [false, true]:
 				for seed in [1, 2, 3]:
 					var cs := Progression.chapter_step(id)

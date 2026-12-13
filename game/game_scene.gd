@@ -7,7 +7,7 @@ extends Node2D
 ## y-up units: positions, paths and rotations carry over unchanged. Render randomness has its own generator;
 ## world.rng belongs to the simulation.
 ##
-## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra  --snapshot DIR
+## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra|lira  --snapshot DIR
 ## --frames N (quit after N rendered frames)  --all-chapters (include chapters marked hidden in index.json; --level N
 ## counts them too).
 
@@ -207,9 +207,8 @@ static func route(p_lead: String, all := OS.get_cmdline_user_args().has("--all-c
 
 
 ## Leads that can be played with --lead before their story exists, and whose route they borrow. They are in no menu,
-## no scene plays for them, and nothing they do is saved. Empty since Elyra's story (DEC-029); the next hero's kit
-## starts here, e.g. {"lira": "seraphine"}.
-const PREVIEW_LEADS: Dictionary = {}
+## no scene plays for them, and nothing they do is saved. Lira is here until her story exists (DEC-031).
+const PREVIEW_LEADS: Dictionary = {"lira": "seraphine"}
 
 
 ## The lead whose levels `p_lead` plays.
@@ -801,7 +800,7 @@ static func _open(f: Fighter) -> bool:
 
 static func special_name(sp: Dictionary) -> String:
 	return {"command": "COMMAND", "adapt": "ADAPT", "heal": "LIGHT LISTENS", "decoy": "LANTERN TRICK", "hold": "HOLD THE LINE",
-		"rewire": "REWIRE"}.get(sp.get("case", ""), "")
+		"rewire": "REWIRE", "recite": "RECITE"}.get(sp.get("case", ""), "")
 
 
 func _debug_text() -> String:
@@ -1501,6 +1500,46 @@ func _react(events: Array) -> void:
 			"switchReady":
 				# Only Switchback's hint reads it.
 				pass
+			# Port-only: Lira's Recite and her abilities.
+			"reciting":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.motes(world_node, v(_mid(f)), Palette.GOLD, 5)
+				sound.play("checkpoint", 0.4)
+			"readOn":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_popup("READ ON", _top(f), Palette.GOLD, 14)
+				sound.play("checkpoint", 0.6)
+				haptics.rigid(0.4)
+			"readingLost":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_popup("LOST", _top(f), Palette.STEEL, 14)
+				sound.play("blocked", 0.6)
+			"recited":
+				shake = maxf(shake, 2)
+				sound.play("checkpoint", 1.0)
+				haptics.rigid(0.7)
+			"lifted":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 60, Palette.GOLD)
+			"unlifted":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.motes(world_node, v(_mid(f)), Palette.GOLD, 4)
+			"lastWord":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 80, Palette.WHITE)
+					_popup("LAST WORD", _top(f), Palette.GOLD, 16)
+				shake = maxf(shake, 4)
+				sound.play("heavySwing", 1.0)
+				haptics.rigid(0.9)
+			"thrown":
+				_dust(e["id"], 12, 60)
+				sound.play("heavyHit", 0.5)
 			# Port-only: Elyra's Rewire and her abilities.
 			"rewired":
 				var f := world.fighter(e["id"])

@@ -38,7 +38,7 @@ static func _ids(list: Array) -> Array:
 
 func _data() -> void:
 	var p := Progression.load_default()
-	for kind: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra"]:
+	for kind: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira"]:
 		var steps: Array = p.abilities(kind).map(func(a: Dictionary) -> int: return int(a.step))
 		check(steps == [1, 2, 3], "%s has one ability per step: %s" % [kind, steps])
 	check(_ids(p.abilities("seraphine")) == ["binding_bolt", "shelter", "sunburst"], "Seraphine's track")

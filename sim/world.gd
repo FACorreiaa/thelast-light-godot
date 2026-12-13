@@ -320,6 +320,14 @@ func step(input: InputFrame) -> Array:
 			# Valen under AI: when to hold, and what to do while holding. Step 0 included: the hold is his from the start.
 			if f.state == Fighter.St.HOLD_LINE:
 				inp = holding_input(f)
+			elif f.state == Fighter.St.RECITE:
+				# Lira under AI reads to the end: whoever has the stick is guarding her.
+				inp = InputFrame.make(0.0, false, false, false, false, read_on_wanted(f))
+			elif f.spec.special.get("case", "") == "recite":
+				# Step 0 included: Recite is hers from the start.
+				var word := last_word_wanted(f)
+				if word != 0.0 or recite_wanted(f):
+					inp = InputFrame.make(word * Brains.FACING_NUDGE, false, false, false, false, true)
 			elif f.spec.special.get("case", "") == "hold":
 				var toward := hold_wanted(f)
 				if toward != 0.0:
@@ -344,6 +352,7 @@ func step(input: InputFrame) -> Array:
 	_resolve_commands(events)
 	_resolve_rewires(events)
 	_resolve_specials(events)
+	_resolve_lifts(events)
 	_fade_summons(events)
 	_resolve_hits(events)
 	_apply_effects(events)
@@ -353,6 +362,7 @@ func step(input: InputFrame) -> Array:
 	_puzzle_rules(events)
 	_level_rules(events)
 	_housekeeping(events)
+	_lost_readings(events)
 	_cue_scenes(events)
 	frame += 1
 	return events
@@ -468,6 +478,11 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			events.append({"case": "unrewired", "id": f.id})
 	if f.jolted_frames > 0:
 		f.jolted_frames -= 1
+	# Port-only: Recite's lift (Lira).
+	if f.lift_frames > 0:
+		f.lift_frames -= 1
+		if f.lift_frames == 0:
+			events.append({"case": "unlifted", "id": f.id})
 	# Port-only: the slice-2 ability clocks (Progression).
 	if f.shelter_frames > 0:
 		f.shelter_frames -= 1
@@ -483,7 +498,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			if f.on_ground:
 				f.vel.x = 0.0
 		Fighter.St.HITSTUN, Fighter.St.STAGGERED:
-			if f.on_ground:
+			if f.on_ground or f.thrown:
 				f.vel.x *= tuning.hitstun_friction
 			if f.state_frame >= f.state_duration:
 				f.enter(Fighter.St.IDLE)
@@ -510,6 +525,29 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.enter(Fighter.St.IDLE)
 			elif inp.move_x * f.facing > 0.1 and Progression.has(f, "advance") and _can_advance(f):
 				f.vel.x = f.facing * float(Progression.load_default().ability(f.kind, "advance").speed)
+		Fighter.St.RECITE:
+			# Port-only: Lira reads where she stands. A dodge or the ground going ends it here, a hit elsewhere; each
+			# leaves `reading` set, and _lost_readings settles it. Only the hand on the stick dodges out of it.
+			f.vel.x = 0.0
+			if f.special_buffer > 0:
+				# Read On (Progression). Any other press is used up, so it cannot fire Last Word as the reading ends.
+				f.special_buffer = 0
+				var on := Progression.load_default().ability(f.kind, "read_on") if Progression.has(f, "read_on") else {}
+				if not on.is_empty() and not f.read_on and f.state_frame >= int(on["from"]):
+					f.read_on = true
+					f.state_duration += int(on["frames"])
+					events.append({"case": "readOn", "id": f.id})
+			if not f.on_ground:
+				f.enter(Fighter.St.AIR)
+			elif f.id == controlled_id and _can_dodge(f):
+				_start_dodge(f, inp, events)
+			elif f.state_frame >= f.state_duration:
+				var sp := f.spec.special
+				f.reading = false
+				f.special_cooldown = int(sp["cooldown"])
+				f.lift_order = int(Progression.load_default().ability(f.kind, "read_on")["liftFrames"] if f.read_on else sp["liftFrames"])
+				f.enter(Fighter.St.IDLE)
+				events.append({"case": "recited", "id": f.id, "frames": f.lift_order})
 		Fighter.St.FUSE:
 			var sd := f.spec.self_destruct
 			f.vel.x = inp.move_x * f.spec.run_speed * sd.speed_factor
@@ -561,7 +599,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 					_start_slot(f, _finisher_id(f), inp, events)
 			elif f.state_frame >= a.windup + a.active and _can_dodge(f):
 				_start_dodge(f, inp, events)
-			elif f.state_frame >= a.total():
+			elif f.state_frame >= swing_total(f, a):
 				f.enter(Fighter.St.IDLE if f.on_ground else Fighter.St.AIR)
 		Fighter.St.IDLE, Fighter.St.RUN, Fighter.St.AIR:
 			if absf(inp.move_x) > 0.01:
@@ -589,6 +627,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				# cooldown or not. The world does it.
 				f.special_buffer = 0
 				f.wants_overclock = true
+			elif f.step > 0 and f.special_buffer > 0 and f.lift_frames > 0 and Progression.has(f, "last_word"):
+				# Port-only: Last Word (Progression). Special while the lift holds spends what is left of it, cooldown or
+				# not; the world ends it on both. This frame's tick is already off the clock, hence the 1.
+				f.special_buffer = 0
+				var left := f.lift_frames + 1
+				_start_slot(f, "last_word", inp, events)
+				@warning_ignore("integer_division")
+				f.swing_scale = (f.slot_attack.damage + float(left / int(Progression.load_default().ability(f.kind, "last_word")["framesPerDamage"]))) / f.slot_attack.damage
+				f.special_cooldown = int(f.spec.special["cooldown"])
+				f.lift_order = -1
+				events.append({"case": "lastWord", "id": f.id, "frames": left})
 			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
@@ -617,6 +666,16 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 							f.dodge_buffer = 0
 							f.enter(Fighter.St.HOLD_LINE, int(sp["frames"]))
 							events.append({"case": "heldLine", "id": f.id})
+					"recite":
+						# Port-only: Recite. In the air, or with nobody awake near, a press is used up and costs nothing.
+						if recite_open(f):
+							f.vel.x = 0.0
+							f.attack_buffer = 0
+							f.dodge_buffer = 0
+							f.reading = true
+							f.read_on = false
+							f.enter(Fighter.St.RECITE, int(sp["frames"]))
+							events.append({"case": "reciting", "id": f.id})
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
@@ -657,6 +716,73 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 	if f.riposte_frames > 0:
 		f.riposte_frames -= 1
 	return explodes
+
+
+## Port-only: whether Lira may start a reading: on the ground, with an awake enemy as near as enemies wake (a boss at
+## any height).
+func recite_open(f: Fighter) -> bool:
+	if not f.on_ground:
+		return false
+	for e in fighters:
+		if opposed(e, f) and e.is_alive() and e.awake and absf(e.pos.x - f.pos.x) <= tuning.wake_range \
+				and (e.spec.boss or absf(e.pos.y - f.pos.y) <= tuning.wake_height):
+			return true
+	return false
+
+
+## Port-only: Turn the Page (Progression) throws whoever it hurt, whatever they were doing: staggered, mid-swing or in
+## the air. Not a boss, nor what is rooted or armored; a lit drone still goes off. A longer stagger is kept.
+func _throw(a: int, t: int, effect: Dictionary, events: Array) -> void:
+	var me := fighters[a]
+	var g := fighters[t]
+	if not g.is_alive() or g.spec.boss or g.spec.rooted or g.spec.armored \
+			or g.state in [Fighter.St.FUSE, Fighter.St.PHASE_SHIFT]:
+		return
+	var frames := int(effect["throwFrames"])
+	if not (g.state == Fighter.St.STAGGERED and g.state_duration - g.state_frame > frames):
+		g.enter(Fighter.St.HITSTUN, frames)
+	var way := me.facing if g.pos.x == me.pos.x else (1.0 if g.pos.x > me.pos.x else -1.0)
+	g.vel.x = way * float(effect["throw"])
+	g.thrown = true
+	events.append({"case": "thrown", "id": g.id, "by": me.id})
+
+
+## Port-only: a finished reading lifts every hero standing with her, however far; Last Word ends it on both.
+func _resolve_lifts(events: Array) -> void:
+	for by in fighters:
+		if by.lift_order == 0:
+			continue
+		for f in fighters:
+			if by.lift_order < 0:
+				if f.lift_frames > 0:
+					f.lift_frames = 0
+					events.append({"case": "unlifted", "id": f.id})
+			elif f.team == "hero" and f.is_alive() and f.awake and not f.spec.is_decoy:
+				f.lift_frames = by.lift_order
+				events.append({"case": "lifted", "id": f.id, "by": by.id})
+		by.lift_order = 0
+
+
+## Port-only: how much harder a lifted hero hits.
+func lift_scale(f: Fighter) -> float:
+	return float(tuning.lira.special["damageScale"]) if f.lift_frames > 0 else 1.0
+
+
+## Port-only: how long `f`'s swing `a` lasts: a lifted hero recovers sooner.
+func swing_total(f: Fighter, a: Specs.AttackSpec) -> int:
+	if f.lift_frames <= 0:
+		return a.total()
+	@warning_ignore("integer_division")
+	return a.total() - a.recovery / int(tuning.lira.special["recoveryCut"])
+
+
+## Port-only: a reading that ended before its time, however it did, is lost and costs the short cooldown.
+func _lost_readings(events: Array) -> void:
+	for f in fighters:
+		if f.reading and f.state != Fighter.St.RECITE:
+			f.reading = false
+			f.special_cooldown = int(f.spec.special["lostCooldown"])
+			events.append({"case": "readingLost", "id": f.id})
 
 
 func _can_dodge(f: Fighter) -> bool:
@@ -701,6 +827,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "binding_bolt" if Progression.has(f, "binding_bolt") else ""
 		"elyra":
 			return "tether" if Progression.has(f, "tether") else ""
+		"lira":
+			return "turn_page" if Progression.has(f, "turn_page") else ""
 	return ""
 
 
@@ -1870,6 +1998,91 @@ func hold_wanted(f: Fighter) -> float:
 	return 0.0
 
 
+## Port-only (Lira's bots): whether `f` can stand and read for `frames` more: nobody free to act within READ_CLEAR, no
+## swing on its way to her, and no strike, hazard or going ground under her.
+func _quiet_for(f: Fighter, frames: int) -> bool:
+	if eclipse_clear(f) != 0.0 or eclipse_escape(f, float(frames)) != 0.0:
+		return false
+	var half := f.spec.width / 2.0
+	for s in strikes:
+		if not s.is_done() and s.box.min_x < f.pos.x + half and s.box.max_x > f.pos.x - half:
+			return false
+	if _hazard_near(f, f.pos.x - half - 8.0, f.pos.x + half + 8.0, frames):
+		return false
+	for e in fighters:
+		if not opposed(e, f) or not e.is_alive() or not e.awake or e.spec.immortal:
+			continue
+		var busy := e.state in [Fighter.St.STAGGERED, Fighter.St.PHASE_SHIFT] and e.state_duration - e.state_frame >= frames
+		if not busy and (_about_to_hit(e, f, frames) or (absf(e.pos.x - f.pos.x) <= READ_CLEAR and absf(e.pos.y - f.pos.y) <= tuning.wake_height)):
+			return false
+	return true
+
+
+const READ_CLEAR := 220.0
+
+
+## Port-only (Lira's bots): whether to start a reading now: someone awake to read for, whom she could fight from
+## where she stands (not only a training dummy, nor someone a step above, who would take the edge of it meanwhile), and
+## the quiet to finish it.
+func recite_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "recite" or f.special_cooldown != 0 or f.lift_frames > 0 or not f.is_actionable() \
+			or not recite_open(f):
+		return false
+	var someone := false
+	for e in fighters:
+		someone = someone or (opposed(e, f) and e.is_alive() and e.awake and not e.spec.immortal \
+			and absf(e.pos.x - f.pos.x) <= tuning.wake_range and (e.spec.boss or absf(e.pos.y - f.pos.y) < 70.0))
+	return someone and _quiet_for(f, int(f.spec.special["frames"]))
+
+
+## Port-only (Lira's bots): whether to read on: decided as the reading is about to end, when most is known.
+func read_on_wanted(f: Fighter) -> bool:
+	if f.state != Fighter.St.RECITE or f.read_on or not Progression.has(f, "read_on"):
+		return false
+	var left := f.state_duration - f.state_frame
+	return left <= 8 and _quiet_for(f, left + int(Progression.load_default().ability(f.kind, "read_on")["frames"]))
+
+
+## Port-only (Lira's bots): the way to turn for Last Word now (-1 or 1), or 0 for not now. With someone in its reach: a
+## staggered boss, the last enemy near, or the lift in its last second. Under AI only the last: the lift is the
+## player's too.
+func last_word_wanted(f: Fighter) -> float:
+	if f.lift_frames <= 0 or not f.is_actionable() or not Progression.has(f, "last_word"):
+		return 0.0
+	var reach := Progression.load_default().slot(f.kind, "last_word").reach
+	var near := 0
+	var target: Fighter = null
+	for e in fighters:
+		if not opposed(e, f) or not e.is_alive() or not e.awake or e.spec.immortal or absf(e.pos.y - f.pos.y) > 70.0:
+			continue
+		var dx := absf(e.pos.x - f.pos.x)
+		if dx <= tuning.partner_engage_range:
+			near += 1
+		if dx <= (e.spec.width + f.spec.width) / 2.0 + reach and (target == null or dx < absf(target.pos.x - f.pos.x)):
+			target = e
+	if target == null:
+		return 0.0
+	var now := f.lift_frames < 60
+	if f.id == controlled_id:
+		now = now or (target.state == Fighter.St.STAGGERED if target.spec.boss else near == 1)
+	if not now:
+		return 0.0
+	return 1.0 if target.pos.x >= f.pos.x else -1.0
+
+
+## Port-only (Lira's bots): what the hand on the stick does while she reads: out of it when something is about to land,
+## on with it when it stays quiet.
+func reciting_input(f: Fighter) -> InputFrame:
+	var half := f.spec.width / 2.0
+	for s in strikes:
+		if not s.is_done() and s.warning - s.age <= HOLD_LEAD and s.box.min_x < f.pos.x + half and s.box.max_x > f.pos.x - half:
+			return InputFrame.make(1.0 if f.pos.x >= s.box.center().x else -1.0, false, false, false, true)
+	for e in fighters:
+		if opposed(e, f) and e.is_alive() and e.awake and _about_to_hit(e, f, 6):
+			return InputFrame.make(1.0 if e.pos.x >= f.pos.x else -1.0, false, false, false, true)
+	return InputFrame.make(0.0, false, false, false, false, read_on_wanted(f))
+
+
 const HOLD_BACK := 110.0
 const HOLD_CROWD := 160.0
 const HOLD_LEAD := 12
@@ -2016,6 +2229,8 @@ func _resolve_hits(events: Array) -> void:
 			else:
 				var before := events.size()
 				_land(attack, a, t, contact, events)
+				if attack.effect.has("throw") and events.slice(before).any(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.target) == tf.id):
+					_throw(a, t, attack.effect, events)
 				if pulls and events.slice(before).any(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.target) == tf.id):
 					pulls = false
 					_pull(a, t, float(attack.effect["pull"]), events)
@@ -2096,7 +2311,7 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
 	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0)
-		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0), attacker.id, contact,
+		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0) * lift_scale(attacker), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)
 	# Port-only: an ability swing's slow (Binding Bolt) leaves a boss its pace; the fight is the boss's.
@@ -2637,6 +2852,18 @@ func _over_eclipse(f: Fighter) -> bool:
 		# Under the feet, or a column of it beside or through the body.
 		if p.eclipse != 0 and f.pos.x + half > p.box.min_x and f.pos.x - half < p.box.max_x \
 				and p.box.max_y >= f.pos.y - 2.0 and p.box.min_y <= f.pos.y + f.spec.height:
+			return true
+	return false
+
+
+## Port-only: whether `f`, in the air, has eclipse ground to land on beneath it.
+func above_eclipse(f: Fighter) -> bool:
+	if level == null or level.eclipse_period <= 0 or f.on_ground:
+		return false
+	var half := f.spec.width / 2.0
+	for p: Level.Platform in platforms:
+		if p.eclipse != 0 and f.pos.x + half > p.box.min_x and f.pos.x - half < p.box.max_x \
+				and p.box.max_y <= f.pos.y + 2.0 and f.pos.y - p.box.max_y <= ECLIPSE_DROP:
 			return true
 	return false
 

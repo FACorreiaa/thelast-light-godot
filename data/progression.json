@@ -431,5 +431,88 @@
         "text": "Special again: Overclock"
       }
     }
+  ],
+  "lira": [
+    {
+      "id": "turn_page",
+      "step": 1,
+      "name": "Turn the Page",
+      "card": "A last sweep ends your chain and throws enemies back.",
+      "button": "attack",
+      "pose": 1,
+      "slot": {
+        "windup": 6,
+        "active": 5,
+        "recovery": 22,
+        "damage": 14.0,
+        "reach": 100.0,
+        "height": 76.0,
+        "yOffset": 6.0,
+        "knockback": 0.0,
+        "lunge": 0.0,
+        "hitstun": 22,
+        "hitStop": 5,
+        "holdsStill": true,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": {
+          "case": "strike",
+          "throw": 1000.0,
+          "throwFrames": 40
+        }
+      },
+      "hint": {
+        "event": "swing",
+        "field": "id",
+        "index": 1,
+        "text": "Attack again: Turn the Page"
+      }
+    },
+    {
+      "id": "read_on",
+      "step": 2,
+      "name": "Recite: Read On",
+      "card": "Special again while reading: read on for a longer lift, or lose it all.",
+      "button": "special",
+      "from": 15,
+      "frames": 45,
+      "liftFrames": 540,
+      "hint": {
+        "event": "reciting",
+        "field": "id",
+        "text": "Special again: read on"
+      }
+    },
+    {
+      "id": "last_word",
+      "step": 3,
+      "name": "Last Word",
+      "card": "Special while the lift holds: end it in one heavy blow.",
+      "button": "special",
+      "pose": 1,
+      "framesPerDamage": 12,
+      "slot": {
+        "windup": 12,
+        "active": 5,
+        "recovery": 26,
+        "damage": 20.0,
+        "reach": 110.0,
+        "height": 96.0,
+        "yOffset": 6.0,
+        "knockback": 300.0,
+        "lunge": 0.0,
+        "hitstun": 26,
+        "hitStop": 8,
+        "holdsStill": true,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      },
+      "hint": {
+        "event": "recited",
+        "field": "id",
+        "text": "Special again: Last Word"
+      }
+    }
   ]
 }

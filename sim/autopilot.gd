@@ -46,6 +46,10 @@ func input_for(world: World) -> InputFrame:
 	var escape := world.eclipse_escape(me)
 	if escape != 0.0:
 		return InputFrame.make(escape, false, out.jump_held)
+	# Port-only: nor, for Lira, a next swing pressed in the air over it: the press would land into the chain, and her
+	# second swing outlasts the ground. The others' recorded runs press there and get away with it.
+	if out.attack and me.spec.special.get("case", "") == "recite" and me.state == Fighter.St.ATTACK and world.above_eclipse(me):
+		out.attack = false
 	# Port-only: no ability swing out of a window (Sunburst, Shadowstep) that would outlast the ground.
 	if out.attack and world.link_outlasts_ground(me):
 		out.attack = false
@@ -72,6 +76,9 @@ func _input_for(world: World) -> InputFrame:
 	# Port-only: Valen, holding the line.
 	if me.state == Fighter.St.HOLD_LINE:
 		return world.holding_input(me)
+	# Port-only: Lira, reading.
+	if me.state == Fighter.St.RECITE:
+		return world.reciting_input(me)
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
@@ -545,6 +552,10 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 	# Port-only: Elyra's Overclock runs on her cooldown, so it comes first.
 	if me.is_actionable() and world.overclock_wanted(me):
 		return InputFrame.make(0.0, false, false, false, false, true)
+	# Port-only: so does Lira's Last Word.
+	var word := world.last_word_wanted(me)
+	if word != 0.0:
+		return InputFrame.make(word * 0.02, false, false, false, false, true)
 	if not (me.special_cooldown == 0 and me.is_actionable()):
 		return null
 	match me.spec.special.get("case", ""):
@@ -563,6 +574,8 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"recite":
+			return InputFrame.make(0.0, false, false, false, false, true) if world.recite_wanted(me) else null
 		"rewire":
 			return InputFrame.make(0.0, false, false, false, false, true) if world.rewire_wanted(me) else null
 		"hold":
