@@ -90,8 +90,9 @@ fight.
 - **Harder:** their swings do 1.3 times the damage: every swing, ability swings and Orion's Adapt counter included, but
   not Last Word, which spends the lift. It multiplies with a stagger's bonus.
 - **Faster:** the recovery after each of their swings is a third shorter. Windup and the parry window do not change, so
-  timing a player has learned still holds. In a chain, swings already run into each other, so this shows at the end of
-  the chain and when dodging out of a swing: her full chain goes from about 42 frames to 35. An AI Orion's pauses
+  timing a player has learned still holds. In a chain, swings already run into each other, and a
+  dodge can already cut a recovery short, so this shows at the end of the chain: her full chain goes from about 42
+  frames to 35. An AI Orion's pauses
   between attacks are a third shorter too.
 
 The cooldown is **720 frames (12 s) from the moment the reading finishes**, so without abilities the lift is up at most
