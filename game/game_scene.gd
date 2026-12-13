@@ -207,9 +207,9 @@ static func route(p_lead: String, all := OS.get_cmdline_user_args().has("--all-c
 
 
 ## Leads that can be played with --lead before their story exists, and whose route they borrow. They are in no menu,
-## no scene plays for them, and nothing they do is saved. Empty since Valen's story (DEC-026); the next hero's kit
-## starts here, e.g. {"elyra": "caelen"}.
-const PREVIEW_LEADS: Dictionary = {"elyra": "caelen"}
+## no scene plays for them, and nothing they do is saved. Empty since Elyra's story (DEC-029); the next hero's kit
+## starts here, e.g. {"lira": "seraphine"}.
+const PREVIEW_LEADS: Dictionary = {}
 
 
 ## The lead whose levels `p_lead` plays.

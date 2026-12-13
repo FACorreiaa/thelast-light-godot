@@ -364,6 +364,7 @@ func _run() -> void:
 	await _progression2()
 	await _preview_lead()
 	await _valen_run()
+	await _elyra_run()
 	await _hero_pick()
 	await _valen_drawn()
 	await _elyra_drawn()
@@ -731,6 +732,23 @@ func _valen_run() -> void:
 	cfg.load(SaveDir.path("progress.cfg"))
 	check(String(cfg.get_value("progress", "lead", "")) == "valen" and String(cfg.get_value("progress", "level", "")) == "breach",
 		"his run is saved")
+	app.queue_free()
+	await _frames(2)
+
+
+## So is Elyra (DEC-029): her New Game opens at the Repair Bay, plays her scene and saves.
+func _elyra_run() -> void:
+	var app := await _launch()
+	app.begin("elyra")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "elyra", "her story is not muted")
+	check(app.scene.world.level.name == "The Repair Bay", "her run opens at the Repair Bay")
+	check(app.story.is_active() and app.story.runner.scene_id == "repair.arrive", "and her arrival plays")
+	check(app.story.state.flags.get("lead") == "elyra", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "elyra" and String(cfg.get_value("progress", "level", "")) == "repair_bay",
+		"her run is saved")
 	app.queue_free()
 	await _frames(2)
 

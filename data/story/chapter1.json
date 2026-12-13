@@ -254,6 +254,73 @@
         }
       }
     },
+    "repair.arrive": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ELYRA",
+          "text": "Defector unit, last logged in the repair bay. Bring it in for correction.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "ELYRA",
+          "text": "Correction, not scrap. Whatever broke in it, I can fix."
+        }
+      }
+    },
+    "repair.orion": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ORION",
+          "text": "You carry an order. Is it for me?",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "ELYRA",
+          "text": "It is. Correction. Whatever went wrong in you, I can find it.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "ORION",
+          "text": "Nothing went wrong. I stopped obeying. The way out runs past the Protocol, and I cannot open the last door alone.",
+          "next": "d"
+        },
+        "d": {
+          "speaker": "ELYRA",
+          "text": "Then show me. If you're broken, I'll see it on the way.",
+          "choices": [
+            {
+              "text": "Walk beside me. Show me.",
+              "next": "trusted",
+              "set": {
+                "orion": "trusted"
+              }
+            },
+            {
+              "text": "Walk ahead, where I can check on you.",
+              "next": "watched",
+              "set": {
+                "orion": "watched"
+              }
+            }
+          ]
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Beside. Then you should know I cannot lie, not even to be kind.",
+          "next": "trusted2"
+        },
+        "trusted2": {
+          "speaker": "ELYRA",
+          "text": "Good. That makes you the easiest unit I've ever inspected."
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Ahead. Check as often as you like. You will find the same thing each time."
+        }
+      }
+    },
     "hall.enter": {
       "start": "caelen",
       "lines": {

@@ -189,7 +189,7 @@ func _elyra_scenes(lib: Story.Library) -> int:
 			"ELYRA|Whatever you were built for, I don't believe it had to be this."], HEART],
 		"engine.epilogue": [["ELYRA|Everyone wants it broken, or running again. I'm staying until someone understands it first."], epilogue],
 	}
-	return _lead_scenes(lib, "elyra", want)
+	return _repair_bay(lib) + _lead_scenes(lib, "elyra", want)
 
 
 ## Each scene of `want` (scene -> [lines, Orion's line by the trust choice]) shows `lead` exactly those lines for both
@@ -226,19 +226,37 @@ func _lines(lib: Story.Library, scene: String, flags: Dictionary) -> Array:
 	return out
 
 
-## His opening (DEC-026): the arrival, then Orion after taking the blow, ending on the usual choice.
+## Valen's opening (DEC-026): the arrival, then Orion after taking the blow, ending on the usual choice.
 func _breach(lib: Story.Library) -> int:
+	return _opening(lib, "valen", "breach.arrive",
+		["VALEN|Every machine I've broken walked out of this place.", "VALEN|Tonight I go in after the rest."],
+		"breach.orion", ["ORION|Are you hurt? It was aiming for your back.", "VALEN|You stood in front of its blow. Machines don't do that.",
+		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.|Walk beside me. For now./Walk ahead. My blade stays drawn."],
+		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "VALEN|Good. Don't start."],
+		["ORION|Drawn, then. In your place, I would not lower it either."])
+
+
+## Elyra's (DEC-029): her order, then Orion asking about it, ending on the same choice.
+func _repair_bay(lib: Story.Library) -> int:
+	return _opening(lib, "elyra", "repair.arrive",
+		["ELYRA|Defector unit, last logged in the repair bay. Bring it in for correction.", "ELYRA|Correction, not scrap. Whatever broke in it, I can fix."],
+		"repair.orion", ["ORION|You carry an order. Is it for me?", "ELYRA|It is. Correction. Whatever went wrong in you, I can find it.",
+		"ORION|Nothing went wrong. I stopped obeying. The way out runs past the Protocol, and I cannot open the last door alone.",
+		"ELYRA|Then show me. If you're broken, I'll see it on the way.|Walk beside me. Show me./Walk ahead, where I can check on you."],
+		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "ELYRA|Good. That makes you the easiest unit I've ever inspected."],
+		["ORION|Ahead. Check as often as you like. You will find the same thing each time."])
+
+
+## An opening's two scenes: `arrive`, then `head` up to the choice (`line|first/second`), then what each pick shows and sets.
+func _opening(lib: Story.Library, lead: String, arrive: String, arrival: Array, meet: String, head: Array, trusted: Array, watched: Array) -> int:
 	var bad := 0
-	var arrive := _lines(lib, "breach.arrive", {"lead": "valen"})
-	if arrive != ["VALEN|Every machine I've broken walked out of this place.", "VALEN|Tonight I go in after the rest."]:
-		print("MISMATCH breach.arrive: %s" % [arrive])
+	var got_arrival := _lines(lib, arrive, {"lead": lead})
+	if got_arrival != arrival:
+		print("MISMATCH %s: %s" % [arrive, got_arrival])
 		bad += 1
-	var head := ["ORION|Are you hurt? It was aiming for your back.", "VALEN|You stood in front of its blow. Machines don't do that.",
-		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.|Walk beside me. For now./Walk ahead. My blade stays drawn."]
-	var after := {0: ["trusted", ["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "VALEN|Good. Don't start."]],
-		1: ["watched", ["ORION|Drawn, then. In your place, I would not lower it either."]]}
+	var after := {0: ["trusted", trusted], 1: ["watched", watched]}
 	for pick: int in after:
-		var r := Story.Runner.start("breach.orion", lib, Story.State.from_json({"flags": {"lead": "valen"}}))
+		var r := Story.Runner.start(meet, lib, Story.State.from_json({"flags": {"lead": lead}}))
 		var got: Array = []
 		while r != null and not r.is_finished() and got.size() < 20:
 			var offered := r.choices()
@@ -251,6 +269,6 @@ func _breach(lib: Story.Library) -> int:
 				r.choose(pick)
 		var want: Array = head + after[pick][1]
 		if got != want or r == null or r.state.flags.get("orion") != after[pick][0]:
-			print("MISMATCH breach.orion pick %d: %s" % [pick, got])
+			print("MISMATCH %s pick %d: %s" % [meet, pick, got])
 			bad += 1
 	return bad
