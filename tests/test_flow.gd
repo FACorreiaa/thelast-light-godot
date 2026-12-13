@@ -812,6 +812,13 @@ func _hero_pick() -> void:
 	(app.menus._keys[KEY_3] as Callable).call()
 	await _frames(2)
 	check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == "nimue", "a one-hero faction starts at once: nimue")
+	# Left alone, a hero pick stays: nothing chooses for the player.
+	for faction: String in ["foundry", "dawnfaith"]:
+		app.new_game()
+		await _frames(2)
+		app.pick_faction(faction)
+		await _frames(300)
+		check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == faction, "the %s hero pick waits for a choice" % faction)
 	# Every hero's special is named beside its star.
 	var tuning := Tuning.load_default()
 	for s: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra"]:

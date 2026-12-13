@@ -339,6 +339,16 @@ Dawnfaith will do; Orion claims only what he knows (WC-014); the Foundry's peopl
 8. Orion, trusted: "Then someone should walk it first. I can."
 9. Orion, watched: "Send me down it first, if you still want to watch."
 
+### Elyra: she stays at the Heart (DEC-029)
+
+Approved on 2026-12-13, after the nine above.
+
+- Elyra: "Everyone wants it broken, or running again. I'm staying until someone understands it first."
+- Orion, trusted: "Then I will stay too. I know what it is to be a machine someone wants to fix."
+- Orion, watched: "Stay, then. Watch it the way you watched me."
+
+Valen's epilogue (DEC-026) is in `docs/superpowers/specs/2026-12-09-valen-story-design.md`.
+
 Flag for lines 2-3 and 8-9: claim 10 names Orion only in Seraphine's epilogue. Orion going to the Foundry with
 Caelen, or down the runners' road with Nimue, is new; the alternative is an epilogue with no Orion line for those
 two leads.
