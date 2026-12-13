@@ -33,6 +33,11 @@ var wall_flash := 0
 var turned := SkShape.new()
 var jolt := SkShape.new()
 var _was_turned := false
+## Port-only (Lira's Recite): the open page she reads from, a line lighting for each part read, and the lines around a
+## lifted hero.
+var page := SkShape.new()
+var page_lines: Array[SkShape] = []
+var lift := Node2D.new()
 var aura: SkShape
 var thrusters: Array[SkShape] = []
 ## The look of The Protocol's last phase has been applied.
@@ -56,7 +61,7 @@ const CLEAR := Color(0, 0, 0, 0)
 func _init(p_kind: String) -> void:
 	kind = p_kind
 	match kind:
-		"seraphine", "valen":
+		"seraphine", "valen", "lira":
 			rim = Palette.GOLD
 		"nimue", "decoy":
 			rim = Palette.VIOLET
@@ -70,7 +75,7 @@ func _init(p_kind: String) -> void:
 			rim = Palette.CYAN if Fighter.team_of(kind) == "hero" else (Palette.STEEL if kind == "dummy" else Palette.RED)
 	if kind == "orion":
 		base_fill = Palette.PLATE
-	if kind in ["seraphine", "valen", "lastOracle"]:
+	if kind in ["seraphine", "valen", "lira", "lastOracle"]:
 		base_fill = Palette.IVORY
 	add_child(figure)
 	_build_marker()
@@ -79,6 +84,7 @@ func _init(p_kind: String) -> void:
 	_build_shelter()
 	_build_wall()
 	_build_rewire()
+	_build_recite()
 	var builder := "_build_" + kind.to_snake_case()
 	if has_method(builder):
 		call(builder)
@@ -237,6 +243,36 @@ func _build_rewire() -> void:
 	Sk.z(jolt, 7)
 	jolt.visible = false
 	add_child(jolt)
+
+
+const PAGE_LINES := 6
+
+
+func _build_recite() -> void:
+	# Two leaves, open toward her.
+	page.path = SkPath.polygon([Vector2(-17, 0), Vector2(0, -4), Vector2(17, 0), Vector2(17, 24), Vector2(0, 20), Vector2(-17, 24)])
+	page.fill_color = Sk.with_alpha(Palette.IVORY, 0.25)
+	page.stroke_color = Palette.IVORY
+	page.line_width = 1.5
+	page.glow_width = 3
+	Sk.z(page, 6)
+	page.visible = false
+	add_child(page)
+	for i in PAGE_LINES:
+		# Lines of text, rising off the page as they are read.
+		var width := 22.0 - 4.0 * float(i % 3)
+		var line := SkShape.make(SkPath.rect(-width / 2.0, 0, width, 1.6), Palette.GOLD, CLEAR)
+		line.glow_width = 2
+		line.position = Vector2(0, 30.0 + 8.0 * float(i))
+		page.add_child(line)
+		page_lines.append(line)
+	for i in 3:
+		var line := SkShape.make(SkPath.rect(-7, 0, 14, 1.6), Palette.GOLD, CLEAR)
+		line.glow_width = 2
+		lift.add_child(line)
+	Sk.z(lift, 6)
+	lift.visible = false
+	add_child(lift)
 
 
 static func _pane() -> SkPath:
@@ -587,6 +623,33 @@ func _build_elyra() -> void:
 	weapon.add_child(arc)
 
 
+## Lira: a long ceremonial robe in ivory and gold with lines of text down its front, red hair, and a long stave.
+func _build_lira() -> void:
+	part(SkPath.polygon([Vector2(-9, 66), Vector2(9, 66), Vector2(11, 44), Vector2(14, 0), Vector2(-15, 0), Vector2(-11, 44)]))
+	# A gold stole, with the text on it.
+	part(SkPath.polygon([Vector2(-3, 66), Vector2(5, 66), Vector2(7, 8), Vector2(-3, 8)]), 1)
+	for i in 5:
+		lit(SkPath.rect(-3.0 + 0.5 * float(i % 2), -0.7, 6.0 - float(i % 2) * 2.0, 1.4), Palette.GOLD, 1, Vector2(2, 16.0 + 9.0 * float(i)))
+	part(SkPath.ellipse(-8, 64, 18, 18), 1)
+	# Red hair, long at the back.
+	var hair := SkShape.make(SkPath.polygon([Vector2(-9, 80), Vector2(0, 85), Vector2(9, 81), Vector2(10, 76), Vector2(-2, 77),
+		Vector2(-8, 66), Vector2(-12, 46), Vector2(-18, 44), Vector2(-15, 66)]), HAIR_RED, CLEAR)
+	Sk.z(hair, 2)
+	figure.add_child(hair)
+	eye = lit(SkPath.circle(1.8), Palette.GOLD, 2, Vector2(7, 73))
+	blade(80, Palette.IVORY, Vector2(14, 50))
+	# It reaches the ground beside her when she holds it upright.
+	var foot := SkShape.make(SkPath.line(Vector2(0, -48), Vector2.ZERO), CLEAR, Palette.IVORY, 3)
+	weapon.add_child(foot)
+	# The stave's head: an open ring.
+	var ring := SkShape.make(SkPath.circle(6), CLEAR, Palette.GOLD, 2, 4)
+	ring.position = Vector2(0, 84)
+	weapon.add_child(ring)
+
+
+const HAIR_RED := Color(0.72, 0.22, 0.12)
+
+
 ## Nimue: black and violet, long hair, a red lantern carried low, short throwing blades.
 func _build_nimue() -> void:
 	leg(-5, 30, 30, 7)
@@ -829,6 +892,19 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 	if jolt.visible:
 		jolt.position = Vector2(0, f.spec.height + 8.0)
 		jolt.rotation = 0.3 * sin(fr * 0.9)
+	page.visible = f.state == Fighter.St.RECITE and f.is_alive()
+	if page.visible:
+		page.position = Vector2(32.0, 46.0)
+		for i in PAGE_LINES:
+			page_lines[i].visible = f.state_frame * PAGE_LINES >= i * maxi(f.state_duration, 1)
+	lift.visible = f.lift_frames > 0 and f.is_alive()
+	if lift.visible:
+		# Lines of it go with each lifted hero, rising; they thin out in the last second and a half.
+		lift.modulate.a = minf(1.0, float(f.lift_frames) / 90.0) * 0.85
+		for i in lift.get_child_count():
+			var rise := fposmod(fr * 0.6 + 30.0 * float(i), 90.0)
+			var side := -1.0 if i % 2 == 0 else 1.0
+			(lift.get_child(i) as Node2D).position = Vector2(side * (f.spec.width / 2.0 + 9.0), 6.0 + rise)
 	if aura != null:
 		aura.visible = f.is_alive() and f.awake
 	marker.visible = controlled and f.is_alive()
@@ -895,6 +971,9 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 			# Feet set, weight behind the wall.
 			tilt = -0.07
 			stretch = Vector2(1.06, 0.96)
+		Fighter.St.RECITE:
+			# Head bent to the page.
+			tilt = -0.05
 		Fighter.St.STAGGERED:
 			tilt = (0.06 if kind == "theProtocol" else 0.18) + 0.06 * sin(fr * 0.5)
 			tint = Palette.EMBER
@@ -1038,6 +1117,9 @@ func _sweeps() -> Array:
 			return [[0.4, -1.9], [-1.57, -1.57]]
 		"valen":
 			return [[0.7, -2.1], [1.5, -2.5]]
+		"lira":
+			# A thrust, then an overhead.
+			return [[-1.2, -1.75], [1.5, -2.4]]
 		"nimue":
 			return [[0.6, -1.8], [0.3, -1.9], [1.2, -2.2]]
 	return [[1.1, -2.3]]
@@ -1050,6 +1132,7 @@ func _weapon_length() -> float:
 		"seraphine": return 64
 		"valen": return 68
 		"elyra": return 38
+		"lira": return 80
 		"nimue": return 30
 		"ratborn": return 22
 		"smugglerBrute": return 70
@@ -1072,6 +1155,9 @@ func _animate_weapon(f: Fighter) -> void:
 	if weapon == null:
 		return
 	var rest := -2.5 if Fighter.team_of(kind) == "hero" else -2.75
+	if kind == "lira":
+		# Her stave is longer than she is tall to the shoulder: held upright, or it would go through the floor.
+		rest = 0.06
 	var phase := f.attack_phase()
 	if phase != Fighter.Phase.ACTIVE:
 		arc_drawn = false

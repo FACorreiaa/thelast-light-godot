@@ -368,6 +368,7 @@ func _run() -> void:
 	await _hero_pick()
 	await _valen_drawn()
 	await _elyra_drawn()
+	await _lira_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
@@ -655,6 +656,61 @@ func _elyra_drawn() -> void:
 	await _frames(2)
 
 
+## Lira, her reading and the lift in the app.
+func _lira_drawn() -> void:
+	var app := await _launch()
+	app.scene.begin_as("lira")
+	await _frames(2)
+	app.scene.steps_override = 3
+	app.scene.play_level(2)
+	app.screen = GameApp.Screen.PLAYING
+	var me: Fighter = app.scene.world.controlled()
+	app.scene._draw_frame()
+	var node: FighterNode = app.scene.nodes[me.id]
+	check(node.weapon != null and node.eye != null and node.rim == Palette.GOLD and node.figure.get_child_count() > 3,
+		"Lira has a figure of her own")
+	node.sync(me, 1, true)
+	check(not node.page.visible and not node.lift.visible, "no page and no lines before she reads")
+	me.enter(Fighter.St.RECITE, 60)
+	me.state_frame = 10
+	node.sync(me, 2, true)
+	var early := _lit_lines(node)
+	me.state_frame = 50
+	node.sync(me, 3, true)
+	check(node.page.visible and _lit_lines(node) > early and early >= 1, "the page fills as she reads (%d, then %d lines)" % [early, _lit_lines(node)])
+	# The figure is mirrored to face left, so the page stays in front of her either way.
+	for way: float in [1.0, -1.0]:
+		me.facing = way
+		node.sync(me, 3, true)
+		check((node.page.global_position.x - node.global_position.x) * way > 0.0, "the page is in front of her, facing %.0f" % way)
+	me.enter(Fighter.St.IDLE)
+	me.lift_frames = 300
+	node.sync(me, 4, true)
+	check(not node.page.visible and node.lift.visible, "the lift: lines around her, the page gone")
+	me.lift_frames = 0
+	node.sync(me, 5, true)
+	check(not node.lift.visible, "and none after")
+	app.scene.unhandled.clear()
+	app.scene.seen.clear()
+	for c: Array in [[{"case": "swing", "id": me.id, "index": 1}, "Attack again: Turn the Page"],
+			[{"case": "reciting", "id": me.id}, "Special again: read on"],
+			[{"case": "recited", "id": me.id, "frames": 360}, "Special again: Last Word"]]:
+		app.scene.hud.hint.text = ""
+		app.scene._react([c[0]])
+		check(app.scene.hud.hint.text == c[1], "the first %s shows its hint (%s)" % [c[0].case, app.scene.hud.hint.text])
+	app.scene._react([{"case": "readOn", "id": me.id}, {"case": "readingLost", "id": me.id}, {"case": "lifted", "id": me.id, "by": me.id},
+		{"case": "unlifted", "id": me.id}, {"case": "lastWord", "id": me.id, "frames": 300}, {"case": "thrown", "id": me.id, "by": me.id},
+		{"case": "swing", "id": me.id, "index": 1, "slot": "turn_page"}, {"case": "swing", "id": me.id, "index": 1, "slot": "last_word"}])
+	check(app.scene.unhandled.is_empty(), "every event of hers draws (missing: %s)" % [app.scene.unhandled])
+	app.scene.steps_override = -1
+	app.queue_free()
+	await _frames(2)
+
+
+static func _lit_lines(node: FighterNode) -> int:
+	return node.page_lines.filter(func(l: SkShape) -> bool: return l.visible).size()
+
+
 static func _orion_id(w: World) -> int:
 	for f: Fighter in w.fighters:
 		if f.kind == "orion":
@@ -821,10 +877,10 @@ func _hero_pick() -> void:
 		check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == faction, "the %s hero pick waits for a choice" % faction)
 	# Every hero's special is named beside its star.
 	var tuning := Tuning.load_default()
-	for s: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra"]:
+	for s: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira"]:
 		check(GameScene.special_name(tuning.spec(s).special) != "", "%s's special has a name on screen" % s)
 	# Who is speaking can be told by colour: the leads never look like Orion beside them.
-	for s: String in ["CAELEN", "SERAPHINE", "NIMUE", "VALEN", "ELYRA"]:
+	for s: String in ["CAELEN", "SERAPHINE", "NIMUE", "VALEN", "ELYRA", "LIRA"]:
 		check(DialogueView.colour_for(s) != DialogueView.colour_for("ORION"), "%s's name is not in Orion's colour" % s)
 	app.new_game()
 	await _frames(2)

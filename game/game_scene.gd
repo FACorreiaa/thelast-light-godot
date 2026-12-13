@@ -800,7 +800,7 @@ static func _open(f: Fighter) -> bool:
 
 static func special_name(sp: Dictionary) -> String:
 	return {"command": "COMMAND", "adapt": "ADAPT", "heal": "LIGHT LISTENS", "decoy": "LANTERN TRICK", "hold": "HOLD THE LINE",
-		"rewire": "REWIRE"}.get(sp.get("case", ""), "")
+		"rewire": "REWIRE", "recite": "RECITE"}.get(sp.get("case", ""), "")
 
 
 func _debug_text() -> String:
@@ -1500,6 +1500,46 @@ func _react(events: Array) -> void:
 			"switchReady":
 				# Only Switchback's hint reads it.
 				pass
+			# Port-only: Lira's Recite and her abilities.
+			"reciting":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.motes(world_node, v(_mid(f)), Palette.GOLD, 5)
+				sound.play("checkpoint", 0.4)
+			"readOn":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_popup("READ ON", _top(f), Palette.GOLD, 14)
+				sound.play("checkpoint", 0.6)
+				haptics.rigid(0.4)
+			"readingLost":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_popup("LOST", _top(f), Palette.STEEL, 14)
+				sound.play("blocked", 0.6)
+			"recited":
+				shake = maxf(shake, 2)
+				sound.play("checkpoint", 1.0)
+				haptics.rigid(0.7)
+			"lifted":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 60, Palette.GOLD)
+			"unlifted":
+				var f := world.fighter(e["id"])
+				if f != null:
+					Effects.motes(world_node, v(_mid(f)), Palette.GOLD, 4)
+			"lastWord":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_ring(_mid(f), 80, Palette.WHITE)
+					_popup("LAST WORD", _top(f), Palette.GOLD, 16)
+				shake = maxf(shake, 4)
+				sound.play("heavySwing", 1.0)
+				haptics.rigid(0.9)
+			"thrown":
+				_dust(e["id"], 12, 60)
+				sound.play("heavyHit", 0.5)
 			# Port-only: Elyra's Rewire and her abilities.
 			"rewired":
 				var f := world.fighter(e["id"])
