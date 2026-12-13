@@ -11,6 +11,8 @@ extends SceneTree
 ## stopped something, won or lost.
 ## For Elyra a second table follows: Rewire's uses per fight (turned, jolted, cancelled) and the damage her turned
 ## machines dealt beside her own.
+## For Lira: readings started, finished and lost, Last Words, the share of the fight she was lifted, and how far the
+## nearest enemy free to act was when she began to read (the mean, and how many began with nobody free at all).
 
 const BOSSES := ["protocol", "wardens_gate", "lamp_row", "cinder_vault", "cloister_gate", "oracles_terrace",
 	"masons_span", "heart"]
@@ -30,6 +32,7 @@ func _init() -> void:
 			leads = Array(a.trim_prefix("--leads=").split(",", false))
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
 	var rewire_rows: Array[String] = []
+	var recite_rows: Array[String] = []
 	print("| Level | Lead | Step | Wins | Lowest HP | Mean frames | Hit | Walled | Flag |")
 	print("|---|---|---|---|---|---|---|---|---|")
 	for id: String in levels:
@@ -49,6 +52,9 @@ func _init() -> void:
 				if st == 0:
 					base = r
 				print("| %s | %s | %d | %d/%d | %.0f | %.0f | %.1f | %.1f | %s |" % [id, lead, st, r.wins, seeds, r.lowest, r.frames, r.hit, r.walled, flag])
+				if lead == "lira":
+					recite_rows.append("| %s | %d | %.1f | %.1f | %.1f | %.1f | %.0f%% | %.0f | %.1f |" % [id, st, r.reciting, r.recited, r.reading_lost,
+						r.last_word, r.lifted, r.read_gap, r.read_free])
 				if lead == "elyra":
 					rewire_rows.append("| %s | %d | %.1f | %.1f | %.1f | %.0f | %.0f |" % [id, st, r.turned, r.jolted, r.cancelled, r.turned_dmg, r.own_dmg])
 	if not rewire_rows.is_empty():
@@ -56,6 +62,12 @@ func _init() -> void:
 		print("| Level | Step | Turned | Jolted | Cancelled | Turned machines' damage | Hers |")
 		print("|---|---|---|---|---|---|---|")
 		for row: String in rewire_rows:
+			print(row)
+	if not recite_rows.is_empty():
+		print("")
+		print("| Level | Step | Readings | Finished | Lost | Last Words | Lifted | Nearest free enemy | Nobody free |")
+		print("|---|---|---|---|---|---|---|---|---|")
+		for row: String in recite_rows:
 			print(row)
 	quit()
 
@@ -74,7 +86,11 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 	var frames := 0
 	var hit := 0
 	var walled := 0
-	var uses := {"rewired": 0, "jolted": 0, "cancelled": 0}
+	var uses := {"rewired": 0, "jolted": 0, "cancelled": 0, "reciting": 0, "recited": 0, "readingLost": 0, "lastWord": 0}
+	var lifted := 0
+	var steps := 0
+	var gap := 0.0
+	var gaps := 0
 	var turned_dmg := 0.0
 	var own_dmg := 0.0
 	for seed in range(1, seeds + 1):
@@ -88,6 +104,14 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 					walled += 1
 				elif uses.has(e.case):
 					uses[e.case] += 1
+					if e.case == "reciting":
+						var near := INF
+						for f: Fighter in w.fighters:
+							if f.team == "enemy" and f.is_alive() and f.awake and not f.state in [Fighter.St.STAGGERED, Fighter.St.PHASE_SHIFT]:
+								near = minf(near, absf(f.pos.x - w.fighter(e.id).pos.x))
+						if near < INF:
+							gap += near
+							gaps += 1
 				elif e.case == "hit" and w.fighter(e.attacker) != null and w.fighter(e.target) != null \
 						and w.fighter(e.target).team == "enemy":
 					var by := w.fighter(e.attacker)
@@ -98,6 +122,10 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 				elif e.case == "hit" and w.fighter(e.target) != null and w.fighter(e.target).kind == lead:
 					hit += 1
 			n += 1
+			steps += 1
+			for f: Fighter in w.fighters:
+				if f.kind == lead and f.lift_frames > 0:
+					lifted += 1
 		if w.is_complete:
 			wins += 1
 			frames += n
@@ -109,4 +137,8 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 	return {"wins": wins, "lowest": lowest if wins > 0 else -1.0, "frames": float(frames) / maxf(1.0, float(wins)),
 		"hit": float(hit) / float(seeds), "walled": float(walled) / float(seeds),
 		"turned": float(uses.rewired) / float(seeds), "jolted": float(uses.jolted) / float(seeds),
-		"cancelled": float(uses.cancelled) / float(seeds), "turned_dmg": turned_dmg / float(seeds), "own_dmg": own_dmg / float(seeds)}
+		"cancelled": float(uses.cancelled) / float(seeds), "turned_dmg": turned_dmg / float(seeds), "own_dmg": own_dmg / float(seeds),
+		"reciting": float(uses.reciting) / float(seeds), "recited": float(uses.recited) / float(seeds),
+		"reading_lost": float(uses.readingLost) / float(seeds), "last_word": float(uses.lastWord) / float(seeds),
+		"lifted": 100.0 * float(lifted) / maxf(1.0, float(steps)), "read_gap": gap / maxf(1.0, float(gaps)),
+		"read_free": float(uses.reciting - gaps) / float(seeds)}
