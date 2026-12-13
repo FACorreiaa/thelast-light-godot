@@ -366,6 +366,7 @@ func _run() -> void:
 	await _valen_run()
 	await _hero_pick()
 	await _valen_drawn()
+	await _elyra_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
@@ -590,6 +591,64 @@ func _valen_drawn() -> void:
 	var before := node.get_child_count()
 	node.sync(me, 3, true)
 	check(not node.wall.visible and node.get_child_count() > before, "Answering Light throws the wall")
+	app.scene.steps_override = -1
+	app.queue_free()
+	await _frames(2)
+
+
+## Elyra, Rewire's marks and her abilities in the app.
+func _elyra_drawn() -> void:
+	var app := await _launch()
+	app.scene.begin_as("elyra")
+	await _frames(2)
+	app.scene.steps_override = 3
+	app.scene.play_level(2)
+	app.screen = GameApp.Screen.PLAYING
+	var me: Fighter = app.scene.world.controlled()
+	app.scene._draw_frame()
+	var node: FighterNode = app.scene.nodes[me.id]
+	check(node.weapon != null and node.eye != null and node.rim == Palette.CYAN and node.figure.get_child_count() > 3,
+		"Elyra has a figure of her own")
+	# A machine she turns wears her cyan; a person she jolts sparks.
+	var foe: Fighter = null
+	for f: Fighter in app.scene.world.fighters:
+		if f.team == "enemy" and f.kind in ["scrapDrone", "forgedSoldier"]:
+			foe = f
+			break
+	check(foe != null, "a machine to turn")
+	if foe != null:
+		var fnode: FighterNode = app.scene.nodes[foe.id]
+		fnode.sync(foe, 1)
+		check(not fnode.turned.visible, "no outline before")
+		foe.turned_frames = 100
+		foe.turned_by = me.id
+		fnode.sync(foe, 2)
+		check(fnode.turned.visible and fnode.eye.fill_color == Palette.CYAN, "turned: a cyan outline and eye")
+		foe.turned_frames = 0
+		foe.turned_by = -1
+		fnode.sync(foe, 3)
+		check(not fnode.turned.visible and fnode.eye.fill_color == fnode.rim, "back: its own eye")
+		foe.jolted_frames = 50
+		fnode.sync(foe, 4)
+		check(fnode.jolt.visible, "jolted: sparks")
+		foe.jolted_frames = 0
+		fnode.sync(foe, 5)
+		check(not fnode.jolt.visible, "no sparks after")
+	var at := me.pos.copy()
+	var fid: int = foe.id if foe != null else -1
+	app.scene.unhandled.clear()
+	app.scene.seen.clear()
+	for c: Array in [[{"case": "swing", "id": me.id, "index": 1}, "Attack again: Tether"],
+			[{"case": "rewired", "id": fid, "by": me.id}, "Rewire now takes a second enemy nearby"],
+			[{"case": "rewired", "id": fid, "by": me.id}, "Special again: Overclock"]]:
+		app.scene.hud.hint.text = ""
+		app.scene._react([c[0]])
+		check(app.scene.hud.hint.text == c[1], "the %s shows its hint (%s)" % [c[0].case, app.scene.hud.hint.text])
+	app.scene._react([{"case": "jolted", "id": fid, "by": me.id}, {"case": "cancelled", "id": fid, "by": me.id},
+		{"case": "unrewired", "id": fid}, {"case": "pulled", "id": fid, "by": me.id, "to": at.x},
+		{"case": "overclocked", "id": fid, "by": me.id}, {"case": "backfired", "id": fid, "by": me.id},
+		{"case": "burnedOut", "id": fid}])
+	check(app.scene.unhandled.is_empty(), "every event of hers draws (missing: %s)" % [app.scene.unhandled])
 	app.scene.steps_override = -1
 	app.queue_free()
 	await _frames(2)

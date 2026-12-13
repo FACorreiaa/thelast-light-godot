@@ -366,5 +366,70 @@
         "text": "Attack now: Answering Light"
       }
     }
+  ],
+  "elyra": [
+    {
+      "id": "tether",
+      "step": 1,
+      "name": "Tether",
+      "card": "A last swing ends your chain and pulls what it hits to you.",
+      "button": "attack",
+      "pose": 1,
+      "slot": {
+        "windup": 5,
+        "active": 4,
+        "recovery": 18,
+        "damage": 12.0,
+        "reach": 180.0,
+        "height": 36.0,
+        "yOffset": 14.0,
+        "knockback": 0.0,
+        "lunge": 0.0,
+        "hitstun": 24,
+        "hitStop": 4,
+        "holdsStill": true,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": {
+          "case": "strike",
+          "pull": 10.0
+        }
+      },
+      "hint": {
+        "event": "swing",
+        "field": "id",
+        "index": 1,
+        "text": "Attack again: Tether"
+      }
+    },
+    {
+      "id": "relay",
+      "step": 2,
+      "name": "Rewire: Relay",
+      "card": "Your rewire takes a second enemy nearby.",
+      "button": "special",
+      "range": 200.0,
+      "hint": {
+        "event": "rewired",
+        "field": "by",
+        "text": "Rewire now takes a second enemy nearby"
+      }
+    },
+    {
+      "id": "overclock",
+      "step": 3,
+      "name": "Overclock",
+      "card": "Special while a machine is turned: it fights twice as hard, then burns out.",
+      "button": "special",
+      "frames": 90,
+      "damageScale": 2.0,
+      "backfireDamage": 10.0,
+      "backfireStagger": 60,
+      "hint": {
+        "event": "rewired",
+        "field": "by",
+        "text": "Special again: Overclock"
+      }
+    }
   ]
 }

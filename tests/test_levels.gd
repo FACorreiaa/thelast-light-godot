@@ -3,7 +3,7 @@ extends SceneTree
 ## Swift golden. Every level can be finished by the autopilot while fighting, every lead's route can be finished,
 ## and every level can be finished without falling, touching every checkpoint. Heroes get health to spare, so this
 ## is about routes, not fights.
-##   godot --headless --path . -s res://tests/test_levels.gd [-- --level ID]
+##   godot --headless --path . -s res://tests/test_levels.gd [-- --level ID] [--lead NAME]
 
 const FRAMES := 60 * 240
 
@@ -24,6 +24,7 @@ func _traverse(level_id: String, seed: int, fights: bool, lead: String) -> Dicti
 	t.seraphine.max_hp = 100000.0
 	t.nimue.max_hp = 100000.0
 	t.valen.max_hp = 100000.0
+	t.elyra.max_hp = 100000.0
 	# Each level is played at its chapter's step (Progression), as a player arriving there would be.
 	var cs := Progression.chapter_step(level_id)
 	var world := World.from_level(Level.load_id(level_id), lead, t, seed, -1, {}, {lead: cs, "orion": cs})
@@ -46,6 +47,9 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--level"):
 		only = args[args.find("--level") + 1]
+	var only_lead := ""
+	if args.has("--lead"):
+		only_lead = args[args.find("--lead") + 1]
 	var levels: Array = []
 	for l in index.levels:
 		var id: String = l if l is String else l.id
@@ -67,7 +71,7 @@ func _init() -> void:
 	for chapter: Dictionary in index.chapters:
 		for lead: String in (chapter.route as Dictionary).keys() + GameScene.PREVIEW_LEADS.keys():
 			for id: String in chapter.route[GameScene.route_lead(lead)]:
-				if only != "" and id != only:
+				if (only != "" and id != only) or (only_lead != "" and lead != only_lead):
 					continue
 				var r := _traverse(id, 1, true, lead)
 				check(r.world.is_complete, "%s in %s stopped at x %s" % [lead, id, _x(r.world)])

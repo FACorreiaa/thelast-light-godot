@@ -2770,5 +2770,95 @@
     "boss": false,
     "wakeDelay": 0,
     "brain": "PartnerBrain"
+  },
+  "elyra": {
+    "width": 34.0,
+    "height": 84.0,
+    "maxHP": 90.0,
+    "runSpeed": 265.0,
+    "jumpSpeed": 670.0,
+    "attacks": [
+      {
+        "windup": 3,
+        "active": 4,
+        "recovery": 12,
+        "damage": 9.0,
+        "reach": 70.0,
+        "height": 70.0,
+        "yOffset": 10.0,
+        "knockback": 130.0,
+        "lunge": 70.0,
+        "hitstun": 14,
+        "hitStop": 3,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      },
+      {
+        "windup": 6,
+        "active": 4,
+        "recovery": 18,
+        "damage": 15.0,
+        "reach": 110.0,
+        "height": 40.0,
+        "yOffset": 14.0,
+        "knockback": 170.0,
+        "lunge": 40.0,
+        "hitstun": 18,
+        "hitStop": 4,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      }
+    ],
+    "dodge": {
+      "duration": 16,
+      "speed": 540.0,
+      "invulnerable": {
+        "lowerBound": 1,
+        "upperBound": 10
+      },
+      "cooldown": 26
+    },
+    "parryWindow": 6,
+    "hurtInvulnerable": 40,
+    "frontalBlock": false,
+    "guardsWhileSwinging": false,
+    "poise": false,
+    "unflinching": false,
+    "selfDestruct": null,
+    "immortal": false,
+    "rooted": false,
+    "special": {
+      "case": "rewire",
+      "cooldown": 720,
+      "reach": 280.0,
+      "reachHeight": 120.0,
+      "turnFrames": 240,
+      "joltFrames": 180,
+      "machines": [
+        "scrapDrone",
+        "forgedSoldier",
+        "sentryCore",
+        "dogmaFrame"
+      ]
+    },
+    "isDecoy": false,
+    "lifetime": 0,
+    "choosesAttacks": false,
+    "hovers": false,
+    "wardRadius": 0.0,
+    "phaseThresholds": [],
+    "flightPhase": 0,
+    "shieldedBy": null,
+    "needsLight": false,
+    "riposte": null,
+    "armored": false,
+    "sworn": false,
+    "boss": false,
+    "wakeDelay": 0,
+    "brain": "PartnerBrain"
   }
 }

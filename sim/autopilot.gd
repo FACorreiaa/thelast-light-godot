@@ -113,7 +113,7 @@ func _input_for(world: World) -> InputFrame:
 	# A long attack about to land from further away, such as a Sentry Core's beam: dodge it.
 	var beam := false
 	for foe: Fighter in world.fighters:
-		if not (foe.team == "enemy" and foe.is_alive() and foe.awake):
+		if not (World.opposed(foe, me) and foe.is_alive() and foe.awake):
 			continue
 		var attack := foe.current_attack()
 		if attack == null:
@@ -133,7 +133,7 @@ func _input_for(world: World) -> InputFrame:
 	if fights:
 		var nearby: Array[Fighter] = []
 		for f: Fighter in world.fighters:
-			if f.team == "enemy" and f.is_alive() and not f.spec.immortal and absf(f.pos.y - me.pos.y) < 70.0:
+			if World.opposed(f, me) and f.is_alive() and not f.spec.immortal and absf(f.pos.y - me.pos.y) < 70.0:
 				nearby.append(f)
 		# A shielded machine cannot be hurt: go for the Dogma Frame that shields it.
 		var unwarded: Array[Fighter] = []
@@ -291,7 +291,7 @@ func _boss_input(me: Fighter, boss: Fighter, world: World) -> InputFrame:
 
 	var minions: Array[Fighter] = []
 	for f: Fighter in world.fighters:
-		if f.team == "enemy" and f.is_alive() and not f.spec.boss and absf(f.pos.y - me.pos.y) < 70.0:
+		if World.opposed(f, me) and f.is_alive() and not f.spec.boss and absf(f.pos.y - me.pos.y) < 70.0:
 			minions.append(f)
 	var minion := _closest(minions, me)
 	if minion != null and absf(minion.pos.x - me.pos.x) < 110.0:
@@ -528,7 +528,7 @@ func _slice2(me: Fighter, world: World) -> InputFrame:
 		return InputFrame.make(0.0, false, _jump_held > 0, true)
 	var foes: Array = []
 	for f: Fighter in world.fighters:
-		if f.team == "enemy" and f.awake and not f.spec.immortal:
+		if World.opposed(f, me) and f.awake and not f.spec.immortal:
 			foes.append(f)
 	if me.on_ground and Brains.sunburst_open(me) and Brains.foes_within(me, foes, 120.0) >= 2:
 		return InputFrame.make(0.0, false, _jump_held > 0, true)
@@ -542,6 +542,9 @@ func _slice2(me: Fighter, world: World) -> InputFrame:
 
 
 func _kit_special(me: Fighter, world: World) -> InputFrame:
+	# Port-only: Elyra's Overclock runs on her cooldown, so it comes first.
+	if me.is_actionable() and world.overclock_wanted(me):
+		return InputFrame.make(0.0, false, false, false, false, true)
 	if not (me.special_cooldown == 0 and me.is_actionable()):
 		return null
 	match me.spec.special.get("case", ""):
@@ -556,10 +559,12 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 		"decoy":
 			var crowd := 0
 			for f: Fighter in world.fighters:
-				if f.team == "enemy" and f.is_alive() and f.awake and not f.spec.immortal \
+				if World.opposed(f, me) and f.is_alive() and f.awake and not f.spec.immortal \
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"rewire":
+			return InputFrame.make(0.0, false, false, false, false, true) if world.rewire_wanted(me) else null
 		"hold":
 			var toward := world.hold_wanted(me)
 			return InputFrame.make(toward * 0.02, false, false, false, false, true) if toward != 0.0 else null

@@ -29,6 +29,10 @@ var shelter := SkShape.new()
 ## Valen's wall while he holds the line, and how long it still flashes from the last hit it stopped.
 var wall := SkShape.new()
 var wall_flash := 0
+## Port-only (Elyra's Rewire): a cyan outline on a machine she turned, sparks on an enemy she jolted.
+var turned := SkShape.new()
+var jolt := SkShape.new()
+var _was_turned := false
 var aura: SkShape
 var thrusters: Array[SkShape] = []
 ## The look of The Protocol's last phase has been applied.
@@ -74,6 +78,7 @@ func _init(p_kind: String) -> void:
 	_build_ward()
 	_build_shelter()
 	_build_wall()
+	_build_rewire()
 	var builder := "_build_" + kind.to_snake_case()
 	if has_method(builder):
 		call(builder)
@@ -213,6 +218,25 @@ func _build_wall() -> void:
 	Sk.z(wall, 6)
 	wall.visible = false
 	add_child(wall)
+
+
+func _build_rewire() -> void:
+	turned.fill_color = CLEAR
+	turned.stroke_color = Palette.CYAN
+	turned.line_width = 2
+	turned.glow_width = 6
+	Sk.z(turned, 6)
+	turned.visible = false
+	add_child(turned)
+	jolt.path = SkPath.polygon([Vector2(-10, 0), Vector2(-4, 6), Vector2(0, -2), Vector2(5, 7), Vector2(10, 0),
+		Vector2(5, 3), Vector2(0, -6), Vector2(-4, 2)])
+	jolt.fill_color = Sk.with_alpha(Palette.CYAN, 0.3)
+	jolt.stroke_color = Palette.CYAN
+	jolt.line_width = 1.5
+	jolt.glow_width = 4
+	Sk.z(jolt, 7)
+	jolt.visible = false
+	add_child(jolt)
 
 
 static func _pane() -> SkPath:
@@ -542,6 +566,27 @@ func _build_valen() -> void:
 	blade(66, Palette.GOLD, Vector2(8, 52))
 
 
+## Elyra: dark technological armour lit cyan, silver hair, and a short rod with a cyan arc at its tip.
+func _build_elyra() -> void:
+	leg(-5, 32, 32, 7)
+	leg(5, 32, 32, 7)
+	part(SkPath.polygon([Vector2(-10, 66), Vector2(11, 66), Vector2(12, 48), Vector2(8, 30), Vector2(-9, 30), Vector2(-12, 48)]))
+	lit(SkPath.rect(-9, -1, 18, 2), Palette.CYAN, 2, Vector2(0, 46))
+	lit(SkPath.rect(-1, 0, 2, 12), Palette.CYAN, 1, Vector2(0, 50))
+	part(SkPath.ellipse(-8, 64, 18, 18), 1)
+	# Silver hair, swept back.
+	var hair := SkShape.make(SkPath.polygon([Vector2(-10, 80), Vector2(6, 84), Vector2(10, 78), Vector2(-4, 76),
+		Vector2(-16, 62), Vector2(-14, 72)]), Palette.STEEL, CLEAR)
+	Sk.z(hair, 2)
+	figure.add_child(hair)
+	eye = lit(SkPath.circle(1.8), Palette.CYAN, 2, Vector2(7, 73))
+	blade(34, Palette.STEEL, Vector2(6, 50))
+	var arc := SkShape.make(SkPath.circle(4))
+	arc.position = Vector2(0, 34)
+	light(arc, Palette.CYAN, 6)
+	weapon.add_child(arc)
+
+
 ## Nimue: black and violet, long hair, a red lantern carried low, short throwing blades.
 func _build_nimue() -> void:
 	leg(-5, 30, 30, 7)
@@ -767,6 +812,23 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 		@warning_ignore("integer_division")
 		wall.alpha = 0.4 if f.state_duration - f.state_frame < 30 and (frame / 5) % 2 == 0 else 0.9 + 0.1 * sin(fr * 0.12)
 	wall_flash = maxi(0, wall_flash - 1)
+	var is_turned := f.turned_frames > 0 and f.is_alive()
+	turned.visible = is_turned
+	if is_turned and turned.path == null:
+		turned.path = SkPath.rounded_rect(-f.spec.width / 2.0 - 6.0, -4.0, f.spec.width + 12.0, f.spec.height + 10.0, 8)
+	if is_turned:
+		# Overclocked, it burns white-hot; otherwise it blinks as the turn runs out.
+		turned.stroke_color = Palette.WHITE if f.overclock_frames > 0 else Palette.CYAN
+		turned.glow_width = 12.0 if f.overclock_frames > 0 else 6.0
+		@warning_ignore("integer_division")
+		turned.alpha = 0.4 if f.turned_frames < 60 and (frame / 5) % 2 == 0 else 0.9
+	if eye != null and is_turned != _was_turned:
+		eye.fill_color = Palette.CYAN if is_turned else rim
+		_was_turned = is_turned
+	jolt.visible = f.jolted_frames > 0 and f.is_alive()
+	if jolt.visible:
+		jolt.position = Vector2(0, f.spec.height + 8.0)
+		jolt.rotation = 0.3 * sin(fr * 0.9)
 	if aura != null:
 		aura.visible = f.is_alive() and f.awake
 	marker.visible = controlled and f.is_alive()
@@ -987,6 +1049,7 @@ func _weapon_length() -> float:
 		"orion": return 46
 		"seraphine": return 64
 		"valen": return 68
+		"elyra": return 38
 		"nimue": return 30
 		"ratborn": return 22
 		"smugglerBrute": return 70

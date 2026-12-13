@@ -298,14 +298,21 @@ func step(input: InputFrame) -> Array:
 			var foes: Array[Fighter] = []
 			var allies: Array[Fighter] = []
 			for s in snapshot:
-				if s.team != f.team and s.is_alive() and not s.spec.immortal and absf(s.pos.y - f.pos.y) <= sight \
+				if opposed(s, f) and s.is_alive() and not s.spec.immortal and absf(s.pos.y - f.pos.y) <= sight \
 						and (s.team == "enemy" or s.awake):
 					foes.append(s)
-			# A decoy is nobody's ally: the partner neither follows it nor counts it.
+			# A decoy is nobody's ally: the partner neither follows it nor counts it. A turned machine's allies are
+			# the heroes; its own side still counts it as theirs (a boss's help stays its help, Rewire).
 			for s in snapshot:
-				if s.team == f.team and s.is_alive() and not s.spec.is_decoy:
+				if (s.team == f.team if f.turned_frames == 0 else not opposed(s, f)) and s.is_alive() and not s.spec.is_decoy:
 					allies.append(s)
 			inp = Brains.think(f.spec.brain, f, foes, allies, tuning, rng)
+			# Port-only (Rewire): a jolted enemy cannot start an attack, nor call on its special.
+			if f.jolted_frames > 0:
+				inp.attack = false
+				inp.special = false
+				f.attack_buffer = 0
+				f.special_buffer = 0
 			# Port-only (Progression): the room-wide calls the partner brain cannot make, before _navigate so its
 			# eclipse stripping still applies.
 			if f.team == "hero" and f.step > 0 and (shelter_wanted(f) or switchback_wanted(f)):
@@ -317,6 +324,9 @@ func step(input: InputFrame) -> Array:
 				var toward := hold_wanted(f)
 				if toward != 0.0:
 					inp = InputFrame.make(toward * Brains.FACING_NUDGE, false, false, false, false, true)
+			elif f.spec.special.get("case", "") == "rewire" and f.is_actionable() and (rewire_wanted(f) or overclock_wanted(f)):
+				# Elyra under AI. Step 0 included: Rewire is hers from the start.
+				inp.special = true
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -332,6 +342,7 @@ func step(input: InputFrame) -> Array:
 	_hold_back(snapshot)
 	_shoulder(events)
 	_resolve_commands(events)
+	_resolve_rewires(events)
 	_resolve_specials(events)
 	_fade_summons(events)
 	_resolve_hits(events)
@@ -439,6 +450,24 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
+	# Port-only: Rewire's clocks (Elyra). An overclocked machine attacks with no gap, then burns out.
+	if f.overclock_frames > 0:
+		f.overclock_frames -= 1
+		f.ai_cooldown = 0
+		if f.overclock_frames == 0 and f.is_alive():
+			f.turned_frames = 0
+			f.turned_by = -1
+			f.hp = 0.0
+			f.enter(Fighter.St.DEAD)
+			events.append({"case": "burnedOut", "id": f.id})
+			events.append({"case": "died", "id": f.id})
+	if f.turned_frames > 0:
+		f.turned_frames -= 1
+		if f.turned_frames == 0:
+			f.turned_by = -1
+			events.append({"case": "unrewired", "id": f.id})
+	if f.jolted_frames > 0:
+		f.jolted_frames -= 1
 	# Port-only: the slice-2 ability clocks (Progression).
 	if f.shelter_frames > 0:
 		f.shelter_frames -= 1
@@ -555,6 +584,11 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				# the world does it with the decoys.
 				f.special_buffer = 0
 				f.wants_switch = true
+			elif f.step > 0 and f.special_buffer > 0 and Progression.has(f, "overclock") and overclockable(f):
+				# Port-only: Overclock (Progression). Special while a machine she turned, or a person she jolted, stands;
+				# cooldown or not. The world does it.
+				f.special_buffer = 0
+				f.wants_overclock = true
 			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
@@ -570,6 +604,9 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 						events.append({"case": "guarded", "id": f.id})
 					"heal", "decoy":
 						f.wants_special = true
+					"rewire":
+						# Port-only: Elyra's Rewire needs the other fighters; the world does it after everyone has moved.
+						f.wants_rewire = true
 					"hold":
 						# Port-only: Hold the Line. A press in the air is used up and costs nothing.
 						if f.on_ground:
@@ -662,6 +699,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "follow_through" if Progression.has(f, "follow_through") else ""
 		"seraphine":
 			return "binding_bolt" if Progression.has(f, "binding_bolt") else ""
+		"elyra":
+			return "tether" if Progression.has(f, "tether") else ""
 	return ""
 
 
@@ -800,7 +839,7 @@ func _end_dodge(f: Fighter, events: Array) -> void:
 func _overlapping_foe(f: Fighter) -> int:
 	var me := f.hurtbox()
 	for g in fighters:
-		if g.team != f.team and g.is_alive() and not g.spec.is_decoy and g.hurtbox().intersects(me):
+		if opposed(g, f) and g.is_alive() and not g.spec.is_decoy and g.hurtbox().intersects(me):
 			return g.id
 	return -1
 
@@ -1236,7 +1275,7 @@ func _apply_effects(events: Array) -> void:
 				var w := float(e["width"])
 				var warning := int(e["warning"])
 				for h in fighters:
-					if h.team != me.team and h.is_alive() and h.awake and not h.spec.is_decoy:
+					if opposed(h, me) and h.is_alive() and h.awake and not h.spec.is_decoy:
 						# Where they will be when it lands, if they keep going.
 						var ahead := h.pos.x + h.vel.x * float(warning) / Tuning.FRAMES_PER_SECOND
 						var x := Sw.min_d(Sw.max_d(ahead, arena_lo + w / 2.0), arena_hi - w / 2.0)
@@ -1256,7 +1295,7 @@ func _apply_effects(events: Array) -> void:
 func _strike_columns(me: Fighter, columns: int, width: float) -> Array[float]:
 	var xs: Array[float] = []
 	for f in fighters:
-		if f.team != me.team and f.is_alive() and f.awake:
+		if opposed(f, me) and f.is_alive() and f.awake:
 			xs.append(f.pos.x)
 	var tries := 0
 	while xs.size() < columns and tries < 40:
@@ -1278,7 +1317,7 @@ func _dazzle(me: Fighter, radius: float, frames: int, looking_at: bool, events: 
 	events.append({"case": "flared" if looking_at else "eclipsed", "id": me.id, "at": centre, "radius": radius})
 	for t in fighters.size():
 		var h := fighters[t]
-		if not (h.team != me.team and h.is_alive() and not h.spec.is_decoy and not h.is_dodge_invulnerable()):
+		if not (opposed(h, me) and h.is_alive() and not h.spec.is_decoy and not h.is_dodge_invulnerable()):
 			continue
 		var dx := me.pos.x - h.pos.x
 		var dy := centre.y - (h.pos.y + h.spec.height / 2.0)
@@ -1297,7 +1336,7 @@ func _dazzle(me: Fighter, radius: float, frames: int, looking_at: bool, events: 
 func _lobbed(lob: Dictionary, me: Fighter, events: Array) -> void:
 	var target: Fighter = null
 	for f in fighters:
-		if f.team != me.team and f.is_alive() and f.awake:
+		if opposed(f, me) and f.is_alive() and f.awake:
 			if target == null or absf(f.pos.x - me.pos.x) < absf(target.pos.x - me.pos.x):
 				target = f
 	# Port-only: a thrower close enough is drawn by the hero holding the line (Valen).
@@ -1399,6 +1438,225 @@ func _resolve_commands(events: Array) -> void:
 		fighters[pick].mark_scale = float(sp["damageScale"])
 		fighters[i].special_cooldown = int(sp["cooldown"])
 		events.append({"case": "commanded", "by": me.id, "target": fighters[pick].id})
+
+
+## Port-only: Tether (Elyra). Fighter `t` ends `gap` units in front of fighter `a`'s front edge; over a gap in the floor it
+## stops short, with its whole width on ground. Bosses, rooted and armored enemies stay where they are.
+func _pull(a: int, t: int, gap: float, events: Array) -> void:
+	var me := fighters[a]
+	var g := fighters[t]
+	if g.spec.boss or g.spec.rooted or g.spec.armored or not g.is_alive():
+		return
+	var from := g.pos.x
+	var x := me.pos.x + me.facing * (me.spec.width / 2.0 + g.spec.width / 2.0 + gap)
+	var back := 1.0 if from > x else -1.0
+	# Walk back toward where it stood until there is floor under it (a hoverer needs none).
+	var half := g.spec.width / 2.0
+	while not g.spec.hovers and not (has_ground(x - half, g.pos.y) and has_ground(x + half, g.pos.y)) and (from - x) * back > 0.0:
+		x += back * 4.0
+	if (from - x) * back <= 0.0:
+		return
+	g.pos.x = x
+	g.vel.x = 0.0
+	events.append({"case": "pulled", "id": g.id, "by": me.id, "to": x})
+
+
+## Port-only: Elyra's Rewire. Turns a machine, jolts a person, or cancels a boss's wind-up; spent only when it does one.
+## A turned machine whose hero is gone goes back.
+func _resolve_rewires(events: Array) -> void:
+	for t in fighters.size():
+		var g := fighters[t]
+		if g.turned_frames > 0 and (g.turned_by < 0 or not fighter(g.turned_by).is_alive() or not g.is_alive()):
+			g.turned_frames = 0
+			g.turned_by = -1
+			events.append({"case": "unrewired", "id": g.id})
+	for i in fighters.size():
+		if fighters[i].wants_overclock:
+			fighters[i].wants_overclock = false
+			_overclock(i, events)
+		if not fighters[i].wants_rewire:
+			continue
+		fighters[i].wants_rewire = false
+		var me := fighters[i]
+		if me.spec.special.get("case", "") != "rewire":
+			continue
+		var t := rewire_target(me)
+		if t < 0:
+			continue
+		_rewire(me, t, events)
+		# Port-only: Relay (Progression) takes a second non-boss enemy near the first.
+		if not fighters[t].spec.boss and me.step > 0 and Progression.has(me, "relay"):
+			var second := relay_target(me, t)
+			if second >= 0:
+				_rewire(me, second, events)
+		me.special_cooldown = int(me.spec.special["cooldown"])
+
+
+## Rewire lands on fighter `t`: a boss's wind-up is cancelled, a machine turned, anyone else jolted.
+func _rewire(me: Fighter, t: int, events: Array) -> void:
+	var g := fighters[t]
+	var sp := me.spec.special
+	if g.spec.boss:
+		g.enter(Fighter.St.IDLE if g.on_ground else Fighter.St.AIR)
+		events.append({"case": "cancelled", "id": g.id, "by": me.id})
+	elif is_machine(me, g):
+		g.turned_frames = int(sp["turnFrames"])
+		g.awake = true
+		g.turned_by = me.id
+		events.append({"case": "rewired", "id": g.id, "by": me.id})
+	else:
+		g.jolted_frames = int(sp["joltFrames"])
+		events.append({"case": "jolted", "id": g.id, "by": me.id})
+
+
+## Port-only (Rewire): the side `f` fights on. A turned machine fights for the heroes; a swing or a lit fuse keeps the
+## side it was started on. With nothing turned this is the team.
+static func side(f: Fighter) -> String:
+	if f.team == "hero":
+		return "hero"
+	var turned := f.turned_swing if f.state == Fighter.St.ATTACK or f.state == Fighter.St.FUSE else f.turned_frames > 0
+	return "hero" if turned else "enemy"
+
+
+## Whether `a` and `b` fight each other: with nothing turned, whether their teams differ.
+static func opposed(a: Fighter, b: Fighter) -> bool:
+	return side(a) != side(b)
+
+
+## Enemies still standing; a turned machine still counts.
+func enemies_left() -> int:
+	var n := 0
+	for f in fighters:
+		if f.team == "enemy" and f.is_alive() and not f.spec.immortal:
+			n += 1
+	return n
+
+
+## Whether `g` is one of the machines `me`'s Rewire turns (the list is in her special).
+static func is_machine(me: Fighter, g: Fighter) -> bool:
+	return g.kind in Array(me.spec.special.get("machines", []))
+
+
+static func _winding_up(g: Fighter) -> bool:
+	var a := g.current_attack()
+	return a != null and g.state_frame < a.windup
+
+
+## The index of the fighter `me`'s Rewire takes now, -1 for none: the nearest non-boss enemy in reach, in front first;
+## otherwise a boss winding up an attack. `exclude` is skipped (Relay's first target).
+func rewire_target(me: Fighter, exclude: int = -1) -> int:
+	var sp := me.spec.special
+	var reach := float(sp["reach"])
+	var height := float(sp["reachHeight"])
+	var pick := -1
+	var pick_ahead := false
+	var boss := -1
+	for t in fighters.size():
+		var g := fighters[t]
+		if t == exclude or g.team == me.team or not g.is_alive() or g.spec.immortal or g.spec.is_decoy \
+				or g.turned_frames > 0 or absf(g.pos.x - me.pos.x) > reach or absf(g.pos.y - me.pos.y) > height:
+			continue
+		if g.spec.boss:
+			if _winding_up(g) and (boss < 0 or absf(g.pos.x - me.pos.x) < absf(fighters[boss].pos.x - me.pos.x)):
+				boss = t
+			continue
+		var ahead := (g.pos.x - me.pos.x) * me.facing >= 0.0
+		if pick < 0 or (ahead and not pick_ahead) or (ahead == pick_ahead
+				and absf(g.pos.x - me.pos.x) < absf(fighters[pick].pos.x - me.pos.x)):
+			pick = t
+			pick_ahead = ahead
+	return pick if pick >= 0 else boss
+
+
+## Whether `me` has something to Overclock: a machine she turned, or a jolted enemy, standing.
+func overclockable(me: Fighter) -> bool:
+	for g in fighters:
+		if g.is_alive() and g.team != me.team and ((g.turned_frames > 0 and g.turned_by == me.id and g.overclock_frames == 0)
+				or g.jolted_frames > 0):
+			return true
+	return false
+
+
+## Port-only: Overclock (Progression). Every machine fighter `i` turned fights twice as hard for the ability's frames,
+## then burns out; every jolted enemy takes a second shock instead. The cooldown starts over.
+func _overclock(i: int, events: Array) -> void:
+	var me := fighters[i]
+	var ab := Progression.load_default().ability(me.kind, "overclock")
+	var any := false
+	for t in fighters.size():
+		var g := fighters[t]
+		if not g.is_alive() or g.team == me.team:
+			continue
+		if g.turned_frames > 0 and g.turned_by == me.id and g.overclock_frames == 0:
+			g.overclock_frames = int(ab["frames"])
+			g.turned_frames = g.overclock_frames + 1
+			g.ai_cooldown = 0
+			events.append({"case": "overclocked", "id": g.id, "by": me.id})
+			any = true
+		elif g.jolted_frames > 0:
+			g.jolted_frames = 0
+			_hurt(t, float(ab["backfireDamage"]), me.id, g.hurtbox().center(), 0.0, int(ab["backfireStagger"]), events)
+			if fighters[t].is_alive() and not fighters[t].spec.boss:
+				fighters[t].enter(Fighter.St.STAGGERED, int(ab["backfireStagger"]))
+			events.append({"case": "backfired", "id": g.id, "by": me.id})
+			any = true
+	if any:
+		me.special_cooldown = int(me.spec.special["cooldown"])
+
+
+## The damage scale of an overclocked machine's swings: its rewirer's Overclock.
+func _overclock_scale(f: Fighter) -> float:
+	var by := fighter(f.turned_by)
+	if by == null:
+		return 1.0
+	return float(Progression.load_default().ability(by.kind, "overclock").get("damageScale", 1.0))
+
+
+## Port-only (Elyra's bots): Rewire is worth it when what it takes is a boss winding up, or anyone with a second enemy
+## within 320 of her. A press with nothing to take is never wanted.
+func rewire_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "rewire" or f.special_cooldown > 0 or not f.is_alive():
+		return false
+	var t := rewire_target(f)
+	if t < 0:
+		return false
+	if fighters[t].spec.boss:
+		return true
+	var near := 0
+	for g in fighters:
+		if opposed(g, f) and g.is_alive() and g.awake and not g.spec.immortal and not g.spec.is_decoy \
+				and absf(g.pos.x - f.pos.x) <= 320.0 and absf(g.pos.y - f.pos.y) <= 120.0:
+			near += 1
+	return near >= 2
+
+
+## Port-only (Elyra's bots): Overclock when a machine she turned is fighting (an enemy within 200 of it) with under
+## 120 frames left.
+func overclock_wanted(f: Fighter) -> bool:
+	if f.step <= 0 or not Progression.has(f, "overclock"):
+		return false
+	for g in fighters:
+		if g.is_alive() and g.turned_by == f.id and g.turned_frames > 0 and g.turned_frames < 120 and g.overclock_frames == 0:
+			for e in fighters:
+				if opposed(e, g) and e.team == "enemy" and e.is_alive() and absf(e.pos.x - g.pos.x) <= 200.0:
+					return true
+	return false
+
+
+## Relay's second target: the nearest non-boss enemy within the ability's range of fighter `first`, or -1.
+func relay_target(me: Fighter, first: int) -> int:
+	var range_x := float(Progression.load_default().ability(me.kind, "relay")["range"])
+	var height := float(me.spec.special["reachHeight"])
+	var c := fighters[first]
+	var pick := -1
+	for t in fighters.size():
+		var g := fighters[t]
+		if t == first or g.team == me.team or not g.is_alive() or g.spec.immortal or g.spec.is_decoy or g.spec.boss \
+				or g.turned_frames > 0 or g.jolted_frames > 0 or absf(g.pos.x - c.pos.x) > range_x or absf(g.pos.y - c.pos.y) > height:
+			continue
+		if pick < 0 or absf(g.pos.x - c.pos.x) < absf(fighters[pick].pos.x - c.pos.x):
+			pick = t
+	return pick
 
 
 ## The index of the fighter `me`'s Command would mark now: the nearest foe in range, ahead if any is; -1 for none.
@@ -1734,11 +1992,13 @@ func _resolve_hits(events: Array) -> void:
 		var attack := fighters[a].current_attack()
 		if box == null or attack == null:
 			continue
+		# Port-only: Tether (Elyra) pulls the first enemy its line hits, on the frame it first hits.
+		var pulls := attack.effect.has("pull") and fighters[a].hit_ids.is_empty()
 		for t in fighters.size():
 			if t == a:
 				continue
 			var tf := fighters[t]
-			if not (tf.team != fighters[a].team and tf.is_alive() and (tf.awake or tf.team == "enemy")
+			if not (opposed(tf, fighters[a]) and tf.is_alive() and (tf.awake or tf.team == "enemy")
 					and not fighters[a].hit_ids.has(tf.id) and box.intersects(tf.hurtbox())):
 				continue
 			fighters[a].hit_ids[tf.id] = true
@@ -1754,7 +2014,11 @@ func _resolve_hits(events: Array) -> void:
 				fighters[a].hit_ids[fighters[guard].id] = true
 				_land(attack, a, guard, contact, events)
 			else:
+				var before := events.size()
 				_land(attack, a, t, contact, events)
+				if pulls and events.slice(before).any(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.target) == tf.id):
+					pulls = false
+					_pull(a, t, float(attack.effect["pull"]), events)
 			# A parry staggers the attacker and ends its swing.
 			if fighters[a].hitbox() == null:
 				break
@@ -1764,7 +2028,7 @@ func _resolve_hits(events: Array) -> void:
 ## invulnerability, or a parry.
 static func _meets_hit_itself(target: Fighter, attacker: Fighter) -> bool:
 	return target.is_dodge_invulnerable() or target.invulnerable > 0 \
-		or (target.is_parrying() and attacker.team == "enemy")
+		or (target.is_parrying() and side(attacker) == "enemy")
 
 
 func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Array) -> void:
@@ -1806,7 +2070,7 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 			events.append({"case": "swing", "id": target.id, "index": target.spec.attacks.size() - 1})
 		return
 
-	if target.is_parrying() and attacker.team == "enemy":
+	if target.is_parrying() and side(attacker) == "enemy":
 		fighters[a].enter(Fighter.St.STAGGERED, tuning.parry_stagger)
 		fighters[a].vel.x = -attacker.facing * 120.0
 		hit_stop = maxi(hit_stop, tuning.parry_hit_stop)
@@ -1826,12 +2090,13 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 			fighters[t] = g
 		return
 
-	if attacker.team == "enemy" and _sheltered(t, events):
+	if side(attacker) == "enemy" and _sheltered(t, events):
 		return
 
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
-	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0), attacker.id, contact,
+	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0)
+		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)
 	# Port-only: an ability swing's slow (Binding Bolt) leaves a boss its pace; the fight is the boss's.
@@ -1902,7 +2167,7 @@ func _flare(di: int, events: Array) -> void:
 	var reach := float(ab.reach)
 	var centre := d.hurtbox().center()
 	for g in fighters:
-		if g.team == d.team or not g.is_alive() or not g.awake or g.spec.boss \
+		if not opposed(g, d) or not g.is_alive() or not g.awake or g.spec.boss \
 				or g.state in [Fighter.St.FUSE, Fighter.St.DEAD, Fighter.St.PHASE_SHIFT]:
 			continue
 		if absf(g.pos.x - d.pos.x) <= reach and absf(g.pos.y - d.pos.y) <= 220.0:
@@ -1992,7 +2257,7 @@ func _explode(id: int, events: Array) -> void:
 	events.append({"case": "died", "id": id})
 
 	for t in fighters.size():
-		if not (fighters[t].team != source.team and fighters[t].is_alive()):
+		if not (opposed(fighters[t], source) and fighters[t].is_alive()):
 			continue
 		var target := fighters[t].copy()
 		if target.team == "hero" and not target.awake:
@@ -2183,11 +2448,7 @@ func _housekeeping(events: Array) -> void:
 
 	if waves.is_empty():
 		return
-	var remaining := false
-	for f in fighters:
-		if f.team == "enemy" and f.is_alive() and not f.spec.immortal:
-			remaining = true
-			break
+	var remaining := enemies_left() > 0
 	if wave_live and not remaining:
 		wave_live = false
 		wave_delay = tuning.wave_delay
@@ -2583,7 +2844,7 @@ func is_warded(id: int) -> bool:
 	if f == null or not f.is_alive() or f.spec.ward_radius != 0.0 or f.spec.boss:
 		return false
 	for g in fighters:
-		if g.spec.ward_radius > 0.0 and g.is_alive() and g.awake and g.team == f.team \
+		if g.spec.ward_radius > 0.0 and g.is_alive() and g.awake and g.team == f.team and not opposed(g, f) \
 				and absf(g.pos.x - f.pos.x) <= g.spec.ward_radius and absf(g.pos.y - f.pos.y) <= tuning.ward_height:
 			return true
 	return false
