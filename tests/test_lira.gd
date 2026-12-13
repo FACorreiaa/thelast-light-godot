@@ -656,6 +656,13 @@ func _wants() -> void:
 	(b[1] as Fighter).state_frame = (b[1] as Fighter).current_attack().windup - 30
 	check(not (b[0] as World).recite_wanted((b[0] as World).controlled()), "a long beam winding up across the room: no")
 
+	# Someone a step above is nobody to read for: it would take the high ground meanwhile (the Corona Stair).
+	r = _facing("zealot", 800.0)
+	w = r[0]
+	(r[1] as Fighter).pos.y = 70.0
+	check(not w.recite_wanted(w.controlled()), "an enemy a step above: no")
+	(r[1] as Fighter).pos.y = 60.0
+	check(w.recite_wanted(w.controlled()), "one at about her height: yes")
 	# A hazard about to come on beside her.
 	r = _facing("zealot", 800.0)
 	w = r[0]

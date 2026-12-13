@@ -2021,7 +2021,8 @@ func _quiet_for(f: Fighter, frames: int) -> bool:
 const READ_CLEAR := 220.0
 
 
-## Port-only (Lira's bots): whether to start a reading now: someone awake to read for (not only a training dummy), and
+## Port-only (Lira's bots): whether to start a reading now: someone awake to read for, whom she could fight from
+## where she stands (not only a training dummy, nor someone a step above, who would take the edge of it meanwhile), and
 ## the quiet to finish it.
 func recite_wanted(f: Fighter) -> bool:
 	if f.spec.special.get("case", "") != "recite" or f.special_cooldown != 0 or f.lift_frames > 0 or not f.is_actionable() \
@@ -2029,7 +2030,8 @@ func recite_wanted(f: Fighter) -> bool:
 		return false
 	var someone := false
 	for e in fighters:
-		someone = someone or (opposed(e, f) and e.is_alive() and e.awake and not e.spec.immortal and absf(e.pos.x - f.pos.x) <= tuning.wake_range)
+		someone = someone or (opposed(e, f) and e.is_alive() and e.awake and not e.spec.immortal \
+			and absf(e.pos.x - f.pos.x) <= tuning.wake_range and (e.spec.boss or absf(e.pos.y - f.pos.y) < 70.0))
 	return someone and _quiet_for(f, int(f.spec.special["frames"]))
 
 
