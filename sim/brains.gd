@@ -1117,7 +1117,9 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 		for f: Fighter in in_reach:
 			if not f.flying:
 				grounded.append(f)
-		target = _closest(in_reach if grounded.is_empty() else grounded, me)
+		# Port-only: while the leader reads (Lira), what is nearest to her comes first.
+		target = _closest(in_reach if grounded.is_empty() else grounded,
+			leader if leader != null and leader.state == Fighter.St.RECITE else me)
 	if target != null:
 		# Under AI, Caelen marks a tough enemy when nothing is marked yet.
 		if special_case == "command" and me.special_cooldown == 0 and me.is_actionable():

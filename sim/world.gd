@@ -322,7 +322,12 @@ func step(input: InputFrame) -> Array:
 				inp = holding_input(f)
 			elif f.state == Fighter.St.RECITE:
 				# Lira under AI reads to the end: whoever has the stick is guarding her.
-				inp = InputFrame.neutral()
+				inp = InputFrame.make(0.0, false, false, false, false, read_on_wanted(f))
+			elif f.spec.special.get("case", "") == "recite":
+				# Step 0 included: Recite is hers from the start.
+				var word := last_word_wanted(f)
+				if word != 0.0 or recite_wanted(f):
+					inp = InputFrame.make(word * Brains.FACING_NUDGE, false, false, false, false, true)
 			elif f.spec.special.get("case", "") == "hold":
 				var toward := hold_wanted(f)
 				if toward != 0.0:
@@ -1991,6 +1996,89 @@ func hold_wanted(f: Fighter) -> float:
 		if not at_back and (coming or near >= 2):
 			return dir
 	return 0.0
+
+
+## Port-only (Lira's bots): whether `f` can stand and read for `frames` more: nobody free to act within READ_CLEAR, no
+## swing on its way to her, and no strike, hazard or going ground under her.
+func _quiet_for(f: Fighter, frames: int) -> bool:
+	if eclipse_clear(f) != 0.0 or eclipse_escape(f, float(frames)) != 0.0:
+		return false
+	var half := f.spec.width / 2.0
+	for s in strikes:
+		if not s.is_done() and s.box.min_x < f.pos.x + half and s.box.max_x > f.pos.x - half:
+			return false
+	if _hazard_near(f, f.pos.x - half - 8.0, f.pos.x + half + 8.0, frames):
+		return false
+	for e in fighters:
+		if not opposed(e, f) or not e.is_alive() or not e.awake or e.spec.immortal:
+			continue
+		var busy := e.state in [Fighter.St.STAGGERED, Fighter.St.PHASE_SHIFT] and e.state_duration - e.state_frame >= frames
+		if not busy and (_about_to_hit(e, f, frames) or (absf(e.pos.x - f.pos.x) <= READ_CLEAR and absf(e.pos.y - f.pos.y) <= tuning.wake_height)):
+			return false
+	return true
+
+
+const READ_CLEAR := 220.0
+
+
+## Port-only (Lira's bots): whether to start a reading now: someone awake to read for (not only a training dummy), and
+## the quiet to finish it.
+func recite_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "recite" or f.special_cooldown != 0 or f.lift_frames > 0 or not f.is_actionable() \
+			or not recite_open(f):
+		return false
+	var someone := false
+	for e in fighters:
+		someone = someone or (opposed(e, f) and e.is_alive() and e.awake and not e.spec.immortal and absf(e.pos.x - f.pos.x) <= tuning.wake_range)
+	return someone and _quiet_for(f, int(f.spec.special["frames"]))
+
+
+## Port-only (Lira's bots): whether to read on: decided as the reading is about to end, when most is known.
+func read_on_wanted(f: Fighter) -> bool:
+	if f.state != Fighter.St.RECITE or f.read_on or not Progression.has(f, "read_on"):
+		return false
+	var left := f.state_duration - f.state_frame
+	return left <= 8 and _quiet_for(f, left + int(Progression.load_default().ability(f.kind, "read_on")["frames"]))
+
+
+## Port-only (Lira's bots): the way to turn for Last Word now (-1 or 1), or 0 for not now. With someone in its reach: a
+## staggered boss, the last enemy near, or the lift in its last second. Under AI only the last: the lift is the
+## player's too.
+func last_word_wanted(f: Fighter) -> float:
+	if f.lift_frames <= 0 or not f.is_actionable() or not Progression.has(f, "last_word"):
+		return 0.0
+	var reach := Progression.load_default().slot(f.kind, "last_word").reach
+	var near := 0
+	var target: Fighter = null
+	for e in fighters:
+		if not opposed(e, f) or not e.is_alive() or not e.awake or e.spec.immortal or absf(e.pos.y - f.pos.y) > 70.0:
+			continue
+		var dx := absf(e.pos.x - f.pos.x)
+		if dx <= tuning.partner_engage_range:
+			near += 1
+		if dx <= (e.spec.width + f.spec.width) / 2.0 + reach and (target == null or dx < absf(target.pos.x - f.pos.x)):
+			target = e
+	if target == null:
+		return 0.0
+	var now := f.lift_frames < 60
+	if f.id == controlled_id:
+		now = now or (target.state == Fighter.St.STAGGERED if target.spec.boss else near == 1)
+	if not now:
+		return 0.0
+	return 1.0 if target.pos.x >= f.pos.x else -1.0
+
+
+## Port-only (Lira's bots): what the hand on the stick does while she reads: out of it when something is about to land,
+## on with it when it stays quiet.
+func reciting_input(f: Fighter) -> InputFrame:
+	var half := f.spec.width / 2.0
+	for s in strikes:
+		if not s.is_done() and s.warning - s.age <= HOLD_LEAD and s.box.min_x < f.pos.x + half and s.box.max_x > f.pos.x - half:
+			return InputFrame.make(1.0 if f.pos.x >= s.box.center().x else -1.0, false, false, false, true)
+	for e in fighters:
+		if opposed(e, f) and e.is_alive() and e.awake and _about_to_hit(e, f, 6):
+			return InputFrame.make(1.0 if e.pos.x >= f.pos.x else -1.0, false, false, false, true)
+	return InputFrame.make(0.0, false, false, false, false, read_on_wanted(f))
 
 
 const HOLD_BACK := 110.0

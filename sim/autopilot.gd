@@ -72,6 +72,9 @@ func _input_for(world: World) -> InputFrame:
 	# Port-only: Valen, holding the line.
 	if me.state == Fighter.St.HOLD_LINE:
 		return world.holding_input(me)
+	# Port-only: Lira, reading.
+	if me.state == Fighter.St.RECITE:
+		return world.reciting_input(me)
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
@@ -545,6 +548,10 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 	# Port-only: Elyra's Overclock runs on her cooldown, so it comes first.
 	if me.is_actionable() and world.overclock_wanted(me):
 		return InputFrame.make(0.0, false, false, false, false, true)
+	# Port-only: so does Lira's Last Word.
+	var word := world.last_word_wanted(me)
+	if word != 0.0:
+		return InputFrame.make(word * 0.02, false, false, false, false, true)
 	if not (me.special_cooldown == 0 and me.is_actionable()):
 		return null
 	match me.spec.special.get("case", ""):
@@ -563,6 +570,8 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 						and absf(f.pos.x - me.pos.x) < 160.0:
 					crowd += 1
 			return InputFrame.make(0.0, false, false, false, false, true) if crowd >= 2 else null
+		"recite":
+			return InputFrame.make(0.0, false, false, false, false, true) if world.recite_wanted(me) else null
 		"rewire":
 			return InputFrame.make(0.0, false, false, false, false, true) if world.rewire_wanted(me) else null
 		"hold":

@@ -29,6 +29,8 @@ func _init() -> void:
 	_turn_the_page()
 	_read_on()
 	_last_word()
+	_wants()
+	_bots()
 	print("lira: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -610,3 +612,160 @@ func _last_word() -> void:
 	_kind(o, "orion").lift_frames = 200
 	o.step(_special())
 	check(_kind(o, "orion").state == Fighter.St.GUARD_STANCE and _kind(o, "orion").lift_frames == 199, "Orion's special is still his own")
+
+
+## An arena with no dummy and one awake `kind` at `x`, quiet.
+func _facing(kind: String, x: float, step := 0) -> Array:
+	var w := World.from_level(P1.arena([], true), "lira", t, 1, -1, {}, {"lira": step, "orion": step})
+	w.controlled().pos.x = 400.0
+	w.controlled().facing = 1.0
+	w.controlled().on_ground = true
+	_kind(w, "orion").pos.x = 320.0
+	var e := w.fighter(w.spawn(kind, x, 0.0, -1.0))
+	e.awake = true
+	e.ai_cooldown = 100000
+	return [w, e]
+
+
+func _wants() -> void:
+	var r := _facing("zealot", 800.0)
+	var w: World = r[0]
+	var e: Fighter = r[1]
+	var me := w.controlled()
+	check(w.recite_wanted(me), "an enemy at 400, nobody near: read")
+	me.lift_frames = 100
+	check(not w.recite_wanted(me), "not while still lifted")
+	me.lift_frames = 0
+	me.special_cooldown = 5
+	check(not w.recite_wanted(me), "nor on cooldown")
+	me.special_cooldown = 0
+	e.pos.x = 600.0
+	check(not w.recite_wanted(me), "a free enemy at 200: no")
+	e.enter(Fighter.St.STAGGERED, 80)
+	check(w.recite_wanted(me), "one staggered for 80 frames there: yes")
+	e.state_frame = 30
+	check(not w.recite_wanted(me), "with 50 left: no")
+	e.pos.x = 800.0
+	e.enter(Fighter.St.IDLE)
+	w.strikes.append(Strike.make(Box.new(360.0, -4.0, 440.0, 90.0), 30, 10, 5.0))
+	check(not w.recite_wanted(me), "a marked strike over her: no")
+	var alone := _arena()
+	check(not alone.recite_wanted(alone.controlled()), "a lone dummy is nothing to read for")
+	var b := _facing("theProtocol", 900.0)
+	(b[1] as Fighter).enter_attack(6)
+	(b[1] as Fighter).state_frame = (b[1] as Fighter).current_attack().windup - 30
+	check(not (b[0] as World).recite_wanted((b[0] as World).controlled()), "a long beam winding up across the room: no")
+
+	# A hazard about to come on beside her.
+	r = _facing("zealot", 800.0)
+	w = r[0]
+	w.level.hazards.append(Level.Hazard.from_data({"box": {"minX": 380.0, "minY": 0.0, "maxX": 420.0, "maxY": 100.0},
+		"damage": 10.0, "period": 200, "onFrames": 30, "phase": 160, "warning": 30}))
+	check(not w.recite_wanted(w.controlled()), "a hazard due in 40 frames: no")
+	w.level.hazards[0].phase = 100
+	check(w.recite_wanted(w.controlled()), "one due in 100: yes")
+	# Eclipse ground: only while it outlasts the reading and the walk off it.
+	var answers := {}
+	for at in 480:
+		w = World.from_level(P1.bridge(480), "lira", t, 1)
+		w.frame = at
+		me = w.controlled()
+		me.pos.x = 750.0
+		me.on_ground = true
+		var z := w.fighter(w.spawn("zealot", 1150.0, 0.0, -1.0))
+		z.awake = true
+		if w.recite_wanted(me):
+			check_quiet(w.eclipse_swap_in() > 60, "never with the ground going in %d frames" % w.eclipse_swap_in())
+			answers[true] = true
+		else:
+			answers[false] = true
+	check(answers.size() == 2, "on eclipse ground it depends on the time left")
+
+	# Read On, late in the reading, if it is still quiet.
+	r = _facing("zealot", 800.0, 2)
+	w = r[0]
+	me = w.controlled()
+	me.reading = true
+	me.enter(Fighter.St.RECITE, 60)
+	me.state_frame = 20
+	check(not w.read_on_wanted(me), "too early to know")
+	me.state_frame = 55
+	check(w.read_on_wanted(me), "quiet to the end: read on")
+	(r[1] as Fighter).pos.x = 560.0
+	check(not w.read_on_wanted(me), "someone near: take what there is")
+	me.step = 1
+	(r[1] as Fighter).pos.x = 800.0
+	check(not w.read_on_wanted(me), "nor before step 2")
+
+	# Last Word.
+	for c: Array in [["ratborn", 300, 0, 1.0, "on the last enemy near"], ["cinderKing", 300, 0, 0.0, "not on a boss on its feet"],
+			["cinderKing", 300, 60, 1.0, "but on a staggered one"], ["cinderKing", 50, 0, 1.0, "or as the lift runs out"]]:
+		r = _facing(c[0], 480.0, 3)
+		w = r[0]
+		me = w.controlled()
+		me.lift_frames = c[1]
+		if c[2] > 0:
+			(r[1] as Fighter).enter(Fighter.St.STAGGERED, c[2])
+		check(w.last_word_wanted(me) == c[3], "Last Word %s" % c[4])
+		if c[4] == "or as the lift runs out":
+			(r[1] as Fighter).pos.x = 800.0
+			check(w.last_word_wanted(me) == 0.0, "but not at nobody")
+			(r[1] as Fighter).pos.x = 320.0
+			check(w.last_word_wanted(me) == -1.0, "and toward whoever it is")
+	# Beside the player's Orion she keeps his lift for him until its last second.
+	r = _facing("ratborn", 480.0, 3)
+	w = r[0]
+	me = w.controlled()
+	me.lift_frames = 300
+	w.control(_kind(w, "orion").id)
+	check(w.last_word_wanted(me) == 0.0, "an AI Lira does not spend Orion's lift")
+	me.lift_frames = 50
+	check(w.last_word_wanted(me) == 1.0, "until it is nearly gone")
+
+
+func _bots() -> void:
+	var pilot := Autopilot.new(true)
+	var r := _facing("zealot", 850.0, 3)
+	var w: World = r[0]
+	(r[1] as Fighter).hp = 1000.0
+	var ev: Array = []
+	for i in 900:
+		ev.append_array(w.step(pilot.input_for(w)))
+	check(_count(ev, "recited") >= 1 and _count(ev, "lastWord") >= 1, "the autopilot reads, and spends the lift (%d, %d)" % [_count(ev, "recited"), _count(ev, "lastWord")])
+	# It dodges out of a reading when a swing is about to land on her.
+	r = _facing("zealot", 800.0)
+	w = r[0]
+	w.step(_special())
+	_idle(w, 10)
+	var e: Fighter = w.fighter((r[1] as Fighter).id)
+	e.pos.x = 445.0
+	# Alone: Orion would stagger the attacker first.
+	_kind(w, "orion").hp = 0.0
+	_kind(w, "orion").enter(Fighter.St.DEAD)
+	e.enter_attack(0)
+	var dodged := false
+	for i in 20:
+		w.step(pilot.input_for(w))
+		dodged = dodged or w.controlled().state == Fighter.St.DODGE
+	check(dodged and w.controlled().hp == w.controlled().spec.max_hp, "the autopilot dodges out of a reading")
+	# Under AI, with the player on Orion, she reads too.
+	r = _facing("zealot", 850.0)
+	w = r[0]
+	w.control(_kind(w, "orion").id)
+	ev = _idle(w, 120)
+	check(_count(ev, "reciting") >= 1, "an AI-run Lira reads")
+	# An AI Orion goes for whoever is nearest to her while she reads, and nearest to him otherwise.
+	for reading in [false, true]:
+		w = _facing("zealot", 480.0)[0]
+		var orion := _kind(w, "orion")
+		orion.pos.x = 650.0
+		orion.ai_cooldown = 100000
+		var far := w.fighter(w.spawn("zealot", 800.0, 0.0, -1.0))
+		far.awake = true
+		var me := w.controlled()
+		if reading:
+			me.enter(Fighter.St.RECITE, 60)
+		var foes: Array[Fighter] = [_kind(w, "zealot"), far]
+		var allies: Array[Fighter] = [me, orion]
+		var inp := Brains.partner(orion, foes, allies, t, w.rng)
+		check((inp.move_x < 0.0) == reading, "she reads %s: Orion heads %.2f" % [reading, inp.move_x])
