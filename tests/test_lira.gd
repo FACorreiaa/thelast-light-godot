@@ -755,6 +755,22 @@ func _bots() -> void:
 		w.step(pilot.input_for(w))
 		dodged = dodged or w.controlled().state == Fighter.St.DODGE
 	check(dodged and w.controlled().hp == w.controlled().spec.max_hp, "the autopilot dodges out of a reading")
+	# Over eclipse ground it does not press the next swing from the air: it would land into 35 frames of it.
+	for x: float in [750.0, 300.0]:
+		w = World.from_level(P1.bridge(480), "lira", t, 1, -1, {}, {"lira": 2})
+		var over := w.controlled()
+		over.pos.x = x
+		over.pos.y = 40.0
+		over.on_ground = false
+		over.enter_attack(0)
+		over.state_frame = 9
+		var rat := w.fighter(w.spawn("ratborn", x + 60.0, 0.0, -1.0))
+		rat.awake = true
+		var pressed := false
+		for n in 8:
+			w.frame = 8 + n
+			pressed = pressed or pilot.input_for(w).attack
+		check(pressed == (x == 300.0), "in the air at %.0f the next swing is %s" % [x, "pressed" if x == 300.0 else "held back"])
 	# Under AI, with the player on Orion, she reads too.
 	r = _facing("zealot", 850.0)
 	w = r[0]

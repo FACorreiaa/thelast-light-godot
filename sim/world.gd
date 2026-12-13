@@ -2856,6 +2856,18 @@ func _over_eclipse(f: Fighter) -> bool:
 	return false
 
 
+## Port-only: whether `f`, in the air, has eclipse ground to land on beneath it.
+func above_eclipse(f: Fighter) -> bool:
+	if level == null or level.eclipse_period <= 0 or f.on_ground:
+		return false
+	var half := f.spec.width / 2.0
+	for p: Level.Platform in platforms:
+		if p.eclipse != 0 and f.pos.x + half > p.box.min_x and f.pos.x - half < p.box.max_x \
+				and p.box.max_y <= f.pos.y + 2.0 and f.pos.y - p.box.max_y <= ECLIPSE_DROP:
+			return true
+	return false
+
+
 ## Port-only: when any part of `f` stands on eclipse ground that will go before it could walk clear, the way to
 ## the nearer end (-1 or 1); otherwise 0. Always 0 on a level without eclipse phases. Its slack is a little less
 ## than eclipse_blocks wants for stepping on, so a hero who stepped on in time never turns back halfway.
