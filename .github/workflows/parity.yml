@@ -84,7 +84,8 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/$zip" "$base/$zip"
           curl -fsSL -o "$RUNNER_TEMP/SHA512-SUMS.txt" "$base/SHA512-SUMS.txt"
           (cd "$RUNNER_TEMP" && grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -)
-          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/godot"
+          # windows-latest no longer ships unzip; 7-Zip is on the image.
+          7z x -y -o"$RUNNER_TEMP/godot" "$RUNNER_TEMP/$zip" >/dev/null
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe" >> "$GITHUB_ENV"
 
       - name: Suite, shard ${{ matrix.shard }}/4
