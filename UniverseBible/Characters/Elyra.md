@@ -10,7 +10,7 @@
 ## In the games
 
 A second Foundry lead beside Caelen, with Orion as her partner (DEC-027, 2026-12-10; before that, "story only in
-the first release"). Her story is decided (DEC-029): lines in `docs/superpowers/specs/2026-12-13-elyra-story-design.md`.
+the first release"). Her story is decided and in the game (DEC-029): lines in `docs/superpowers/specs/2026-12-13-elyra-story-design.md`.
 Her moves are gameplay, not canon (DEC-028): `docs/superpowers/specs/2026-12-10-elyra-kit-design.md`.
 
 ## Decided (WORKING)
