@@ -25,6 +25,10 @@ func _init() -> void:
 	_lift()
 	_harder()
 	_faster()
+	_track()
+	_turn_the_page()
+	_read_on()
+	_last_word()
 	print("lira: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -398,3 +402,211 @@ func _faster() -> void:
 	@warning_ignore("integer_division")
 	check(int(gaps[0]) >= 22 and int(gaps[1]) == int(gaps[0]) - int(gaps[0]) / 3, "Orion's pause is a third shorter: %s" % [gaps])
 	check(states[0] == states[1], "with the same random numbers after")
+
+
+func _track() -> void:
+	var p := Progression.load_default()
+	var list := p.abilities("lira")
+	check(list.map(func(a: Dictionary) -> String: return a.name) == ["Turn the Page", "Recite: Read On", "Last Word"], "the three names")
+	check(list.map(func(a: Dictionary) -> String: return a.card) == ["A last sweep ends your chain and throws enemies back.",
+		"Special again while reading: read on for a longer lift, or lose it all.",
+		"Special while the lift holds: end it in one heavy blow."], "and the approved card text")
+	check(list.all(func(a: Dictionary) -> bool: return a.has("hint")), "each with a hint")
+	if list.size() == 3:
+		var s := p.slot("lira", "turn_page")
+		check(s.damage == 14.0 and s.reach == 100.0 and not s.both_sides, "Turn the Page's sweep")
+		check(p.slot("lira", "last_word").damage == 20.0, "Last Word's base")
+
+
+## Lira's sweep meets `kind`, `gap` ahead of her, after `setup`. Returns [how far it went, hit, blocked, the fighter, world].
+func _sweep(kind: String, setup := Callable(), gap := 70.0, y := 0.0) -> Array:
+	var w := _arena(1, 1800.0)
+	var e := w.fighter(w.spawn(kind, 400.0 + gap, y, 1.0))
+	e.awake = true
+	e.ai_cooldown = 100000
+	var me := w.controlled()
+	w._start_slot(me, "turn_page", InputFrame.neutral(), [])
+	me.state_frame = me.current_attack().windup - 1
+	if setup.is_valid():
+		setup.call(w, e)
+	var x := e.pos.x
+	var ev := w.step(InputFrame.neutral())
+	var hit := _count(ev, "hit") > 0
+	var blocked := _count(ev, "blocked") > 0
+	var far := 0.0
+	for i in 46:
+		var f := w.fighter(e.id)
+		if f == null or not f.state in [Fighter.St.HITSTUN, Fighter.St.STAGGERED, Fighter.St.FUSE]:
+			break
+		far = f.pos.x - x
+		w.step(InputFrame.neutral())
+	return [far, hit, blocked, w.fighter(e.id), w]
+
+
+func _turn_the_page() -> void:
+	# It ends her chain, from step 1.
+	for step in [0, 1]:
+		var w := _arena(step)
+		var slots: Array = []
+		for i in 60:
+			for e: Dictionary in w.step(_attack()):
+				if e.case == "swing" and e.id == w.controlled_id:
+					slots.append(e.get("slot", e.index))
+		check(slots.slice(0, 3) == ([0, 1, "turn_page"] if step == 1 else [0, 1, 0]), "at step %d her chain is %s" % [step, slots.slice(0, 3)])
+	# Whoever it hurts is thrown about 100 units, whatever they were doing.
+	var stagger := func(_w: World, e: Fighter) -> void: e.enter(Fighter.St.STAGGERED, 80)
+	var mid_swing := func(_w: World, e: Fighter) -> void: e.enter_attack(0)
+	var ledge := func(w: World, _e: Fighter) -> void:
+		var b: Box = w.platform_boxes[0]
+		b.max_x = 500.0
+		w.platforms[0].box.max_x = 500.0
+	for c: Array in [["ratborn", Callable(), "a ratborn"], ["ratborn", stagger, "a staggered one"], ["smugglerBrute", mid_swing, "a brute mid-swing"],
+			["haloDisciple", Callable(), "a hoverer"], ["ratborn", ledge, "one at a ledge"]]:
+		var r := _sweep(c[0], c[1])
+		check(r[1] and float(r[0]) >= 90.0 and float(r[0]) <= 130.0, "%s is thrown (%.0f)" % [c[2], r[0]])
+	# A longer stagger is not cut short.
+	var kept := _sweep("ratborn", stagger)
+	check((kept[3] as Fighter).state == Fighter.St.STAGGERED, "a parry's stagger is kept")
+	# Who is not: bosses, what is rooted, a lit drone, and whoever a shield covers.
+	for kind: String in ["swornSpear", "cinderKing", "lineWarden"]:
+		var r := _sweep(kind, func(_w: World, e: Fighter) -> void: e.facing = 1.0)
+		check(r[1] and absf(r[0]) < 4.0, "%s takes it and stays put (%.1f)" % [kind, r[0]])
+	var w2 := _arena(1, 470.0)
+	var me := w2.controlled()
+	w2._start_slot(me, "turn_page", InputFrame.neutral(), [])
+	me.state_frame = me.current_attack().windup - 1
+	check(_count(w2.step(InputFrame.neutral()), "hit") == 1, "a rooted dummy is hit")
+	_idle(w2, 10)
+	check(_kind(w2, "dummy").pos.x == 470.0, "and stays put")
+	var lit := _sweep("scrapDrone", func(_w: World, e: Fighter) -> void: e.enter(Fighter.St.FUSE))
+	check(lit[3] == null or not (lit[3] as Fighter).thrown, "a lit drone still goes off")
+	var shield := _sweep("forgedSoldier", func(_w: World, e: Fighter) -> void: e.facing = -1.0)
+	check(shield[2] and not shield[1] and absf(shield[0]) < 1.0, "a front shield stops it")
+	# Rock stops the thrown enemy.
+	var w3 := World.from_level(_walled_arena(), "lira", t, 1, -1, {}, {"lira": 1})
+	me = w3.controlled()
+	me.pos.x = 400.0
+	me.facing = 1.0
+	var rat := w3.fighter(w3.spawn("ratborn", 470.0, 0.0, 1.0))
+	rat.ai_cooldown = 100000
+	w3._start_slot(me, "turn_page", InputFrame.neutral(), [])
+	me.state_frame = me.current_attack().windup - 1
+	_idle(w3, 25)
+	var stopped := w3.fighter(rat.id).pos.x
+	check(stopped > 480.0 and stopped <= 520.0 - rat.spec.width / 2.0 + 0.01, "rock stops it (%.0f)" % stopped)
+
+
+## The arena with a rock face at x 520.
+static func _walled_arena() -> Level:
+	var d := {"box": {"minX": 520.0, "minY": -40.0, "maxX": 700.0, "maxY": 400.0}, "oneWay": false,
+		"travel": {"x": 0.0, "y": 0.0}, "period": 0, "eclipse": 0}
+	return Level.from_data({
+		"name": "Walled", "width": 2000.0, "start": {"x": 400.0, "y": 0.0}, "platforms": [P1._plat(-200, 2200, 0), d],
+		"hazards": [], "levers": [], "plates": [], "gates": [], "checkpoints": [], "pickups": [], "enemies": [],
+		"partner": null, "boss": null, "twin": null, "scenes": [], "exitX": 1900.0, "killY": -260.0})
+
+
+## Step `step`, a reading with a second press at frame `at` (and a third later); returns [events, world].
+func _second_press(step: int, at: int, frames := 120) -> Array:
+	var w := _arena(step)
+	var ev := w.step(_special())
+	for i in frames:
+		ev.append_array(w.step(_special() if i + 1 == at or (at > 0 and i + 1 == at + 20) else InputFrame.neutral()))
+		if _count(ev, "recited") > 0:
+			break
+	return [ev, w]
+
+
+func _read_on() -> void:
+	var r := _second_press(2, 20)
+	var w: World = r[1]
+	check(_count(r[0], "readOn") == 1, "read on once, however often it is pressed")
+	check(_kind(w, "lira").lift_frames == 540 and _kind(w, "orion").lift_frames == 540, "the lift lasts 540 frames")
+	check(w.frame == 106, "after a reading of 105 (%d)" % (w.frame - 1))
+	r = _second_press(1, 20)
+	check(_count(r[0], "readOn") == 0 and (r[1] as World).controlled().lift_frames == 360, "at step 1 it does nothing")
+	w = _arena(2)
+	w.step(_special())
+	_idle(w, 13)
+	check(_count(w.step(_special()), "readOn") == 0, "not on the 14th frame")
+	check(_count(w.step(_special()), "readOn") == 1, "but on the 15th")
+	# Hit in the added time: all of it is lost.
+	w = _arena(2)
+	w.step(_special())
+	_idle(w, 30)
+	w.step(_special())
+	_idle(w, 50)
+	check(_reads(w), "she is still reading at frame 81")
+	w._hurt(w.index_of(w.controlled_id), 10.0, -1, Vec2.zero(), 0.0, 16, [])
+	var ev := _idle(w, 5)
+	check(_count(ev, "readingLost") == 1 and w.controlled().lift_frames == 0 and w.controlled().special_cooldown > 170, "a hit in the added time loses it all")
+	# The next reading starts plain.
+	w.controlled().special_cooldown = 0
+	_idle(w, 30)
+	w.step(_special())
+	check(_reads(w) and w.controlled().state_duration == 60 and not w.controlled().read_on, "the next one starts plain")
+
+
+## Lira at `step` with `lift` frames left presses special beside a `foe`; returns [damage, events, world].
+func _word(step: int, lift: int, foe := "dummy", setup := Callable()) -> Array:
+	var w := _arena(step, 1500.0)
+	_idle(w, 1)
+	var e := w.fighter(w.spawn(foe, 470.0, 0.0, 1.0))
+	e.awake = true
+	e.ai_cooldown = 100000
+	for f: Fighter in w.fighters:
+		if f.team == "hero":
+			f.lift_frames = lift
+	w.controlled().special_cooldown = 300
+	if setup.is_valid():
+		setup.call(w, e)
+	var ev := w.step(_special())
+	var cd := w.controlled().special_cooldown
+	var lifts := [_kind(w, "lira").lift_frames, _kind(w, "orion").lift_frames]
+	var dmg := 0.0
+	for i in 40:
+		for x: Dictionary in w.step(InputFrame.neutral()):
+			ev.append(x)
+			if x.case == "hit" and x.attacker == w.controlled_id:
+				dmg = x.damage
+	return [dmg, ev, w, cd, lifts]
+
+
+func _last_word() -> void:
+	for c: Array in [[360, 50.0], [540, 65.0], [120, 30.0], [11, 20.0]]:
+		var r := _word(3, c[0])
+		check(is_equal_approx(r[0], c[1]), "with %d frames left it does %.0f (%.1f)" % [c[0], c[1], r[0]])
+		check(r[3] == 720 and r[4] == [0, 0], "both lifts end and the cooldown starts again (%d, %s)" % [r[3], r[4]])
+		check(_count(r[1], "lastWord") == 1 and _count(r[1], "unlifted") == 2, "said once")
+	var low := _word(2, 360)
+	check(low[0] == 0.0 and _count(low[1], "lastWord") == 0 and low[4][0] == 359, "below step 3 the press does nothing")
+	check(_word(3, 0)[0] == 0.0, "nor without a lift")
+	# With Orion fallen, and into thin air: spent all the same.
+	var fallen := _word(3, 360, "dummy", func(w: World, _e: Fighter) -> void:
+		_kind(w, "orion").hp = 0.0
+		_kind(w, "orion").enter(Fighter.St.DEAD))
+	check(is_equal_approx(fallen[0], 50.0), "Orion fallen changes nothing")
+	var miss := _word(3, 360, "dummy", func(_w: World, e: Fighter) -> void: e.pos.x = 800.0)
+	check(miss[0] == 0.0 and miss[4] == [0, 0] and miss[3] == 720, "a miss spends it")
+	# A boss stops at its threshold.
+	var b := _word(3, 360, "cinderKing", func(_w: World, e: Fighter) -> void:
+		e.facing = 1.0
+		e.hp = e.spec.max_hp * 0.65 + 5.0)
+	var king := _kind(b[2], "cinderKing")
+	check(king.phase == 2 and is_equal_approx(king.hp, king.spec.max_hp * 0.65), "a boss still stops at its next phase (%.0f)" % king.hp)
+	# No press made while she reads fires it, not even on the last frame.
+	for at: int in [58, 59, 60]:
+		var w := _arena(3)
+		w.step(_special())
+		# Read On already used, so the press has nothing left to do.
+		w.controlled().read_on = true
+		_idle(w, at - 1)
+		var ev := w.step(_special())
+		ev.append_array(_idle(w, 20))
+		check(_count(ev, "lastWord") == 0 and _kind(w, "lira").lift_frames > 0, "a press on frame %d does not fire it" % at)
+	# In Orion's hands the special is still Adapt.
+	var o := _arena(3)
+	o.control(_kind(o, "orion").id)
+	_kind(o, "orion").lift_frames = 200
+	o.step(_special())
+	check(_kind(o, "orion").state == Fighter.St.GUARD_STANCE and _kind(o, "orion").lift_frames == 199, "Orion's special is still his own")

@@ -68,6 +68,10 @@ var reading: bool = false
 var lift_order: int = 0
 ## Frames left of Recite's lift: its swings hit harder and recover sooner.
 var lift_frames: int = 0
+## Port-only: Read On, used once in a reading.
+var read_on: bool = false
+## Port-only: thrown by Turn the Page; friction slows it in the air as on the ground, so a throw goes as far anywhere.
+var thrown: bool = false
 var expires: int = 0
 var awake: bool = true
 ## Index of the platform it stands on; -1 for none.
@@ -172,6 +176,8 @@ func copy() -> Fighter:
 	f.reading = reading
 	f.lift_order = lift_order
 	f.lift_frames = lift_frames
+	f.read_on = read_on
+	f.thrown = thrown
 	f.expires = expires
 	f.awake = awake
 	f.ground_index = ground_index
@@ -277,6 +283,7 @@ func is_actionable() -> bool:
 
 func enter(new_state: St, duration: int = 0) -> void:
 	state = new_state
+	thrown = false
 	# Port-only (Rewire): a swing or a fuse keeps the side it was started on.
 	turned_swing = turned_frames > 0 and (new_state == St.ATTACK or new_state == St.FUSE)
 	state_frame = 0
@@ -370,6 +377,10 @@ func _port_canon() -> Dictionary:
 		out["liftOrder"] = lift_order
 	if lift_frames != 0:
 		out["liftFrames"] = lift_frames
+	if read_on:
+		out["readOn"] = true
+	if thrown:
+		out["thrown"] = true
 	return out
 
 

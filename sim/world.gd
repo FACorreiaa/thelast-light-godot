@@ -493,7 +493,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			if f.on_ground:
 				f.vel.x = 0.0
 		Fighter.St.HITSTUN, Fighter.St.STAGGERED:
-			if f.on_ground:
+			if f.on_ground or f.thrown:
 				f.vel.x *= tuning.hitstun_friction
 			if f.state_frame >= f.state_duration:
 				f.enter(Fighter.St.IDLE)
@@ -524,6 +524,14 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			# Port-only: Lira reads where she stands. A dodge or the ground going ends it here, a hit elsewhere; each
 			# leaves `reading` set, and _lost_readings settles it. Only the hand on the stick dodges out of it.
 			f.vel.x = 0.0
+			if f.special_buffer > 0:
+				# Read On (Progression). Any other press is used up, so it cannot fire Last Word as the reading ends.
+				f.special_buffer = 0
+				var on := Progression.load_default().ability(f.kind, "read_on") if Progression.has(f, "read_on") else {}
+				if not on.is_empty() and not f.read_on and f.state_frame >= int(on["from"]):
+					f.read_on = true
+					f.state_duration += int(on["frames"])
+					events.append({"case": "readOn", "id": f.id})
 			if not f.on_ground:
 				f.enter(Fighter.St.AIR)
 			elif f.id == controlled_id and _can_dodge(f):
@@ -532,7 +540,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				var sp := f.spec.special
 				f.reading = false
 				f.special_cooldown = int(sp["cooldown"])
-				f.lift_order = int(sp["liftFrames"])
+				f.lift_order = int(Progression.load_default().ability(f.kind, "read_on")["liftFrames"] if f.read_on else sp["liftFrames"])
 				f.enter(Fighter.St.IDLE)
 				events.append({"case": "recited", "id": f.id, "frames": f.lift_order})
 		Fighter.St.FUSE:
@@ -614,6 +622,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				# cooldown or not. The world does it.
 				f.special_buffer = 0
 				f.wants_overclock = true
+			elif f.step > 0 and f.special_buffer > 0 and f.lift_frames > 0 and Progression.has(f, "last_word"):
+				# Port-only: Last Word (Progression). Special while the lift holds spends what is left of it, cooldown or
+				# not; the world ends it on both. This frame's tick is already off the clock, hence the 1.
+				f.special_buffer = 0
+				var left := f.lift_frames + 1
+				_start_slot(f, "last_word", inp, events)
+				@warning_ignore("integer_division")
+				f.swing_scale = (f.slot_attack.damage + float(left / int(Progression.load_default().ability(f.kind, "last_word")["framesPerDamage"]))) / f.slot_attack.damage
+				f.special_cooldown = int(f.spec.special["cooldown"])
+				f.lift_order = -1
+				events.append({"case": "lastWord", "id": f.id, "frames": left})
 			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
@@ -649,6 +668,7 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 							f.attack_buffer = 0
 							f.dodge_buffer = 0
 							f.reading = true
+							f.read_on = false
 							f.enter(Fighter.St.RECITE, int(sp["frames"]))
 							events.append({"case": "reciting", "id": f.id})
 			elif _can_dodge(f):
@@ -705,13 +725,34 @@ func recite_open(f: Fighter) -> bool:
 	return false
 
 
-## Port-only: a finished reading lifts every hero standing with her, however far; the order is hers.
+## Port-only: Turn the Page (Progression) throws whoever it hurt, whatever they were doing: staggered, mid-swing or in
+## the air. Not a boss, nor what is rooted or armored; a lit drone still goes off. A longer stagger is kept.
+func _throw(a: int, t: int, effect: Dictionary, events: Array) -> void:
+	var me := fighters[a]
+	var g := fighters[t]
+	if not g.is_alive() or g.spec.boss or g.spec.rooted or g.spec.armored \
+			or g.state in [Fighter.St.FUSE, Fighter.St.PHASE_SHIFT]:
+		return
+	var frames := int(effect["throwFrames"])
+	if not (g.state == Fighter.St.STAGGERED and g.state_duration - g.state_frame > frames):
+		g.enter(Fighter.St.HITSTUN, frames)
+	var way := me.facing if g.pos.x == me.pos.x else (1.0 if g.pos.x > me.pos.x else -1.0)
+	g.vel.x = way * float(effect["throw"])
+	g.thrown = true
+	events.append({"case": "thrown", "id": g.id, "by": me.id})
+
+
+## Port-only: a finished reading lifts every hero standing with her, however far; Last Word ends it on both.
 func _resolve_lifts(events: Array) -> void:
 	for by in fighters:
 		if by.lift_order == 0:
 			continue
 		for f in fighters:
-			if f.team == "hero" and f.is_alive() and f.awake and not f.spec.is_decoy:
+			if by.lift_order < 0:
+				if f.lift_frames > 0:
+					f.lift_frames = 0
+					events.append({"case": "unlifted", "id": f.id})
+			elif f.team == "hero" and f.is_alive() and f.awake and not f.spec.is_decoy:
 				f.lift_frames = by.lift_order
 				events.append({"case": "lifted", "id": f.id, "by": by.id})
 		by.lift_order = 0
@@ -781,6 +822,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "binding_bolt" if Progression.has(f, "binding_bolt") else ""
 		"elyra":
 			return "tether" if Progression.has(f, "tether") else ""
+		"lira":
+			return "turn_page" if Progression.has(f, "turn_page") else ""
 	return ""
 
 
@@ -2096,6 +2139,8 @@ func _resolve_hits(events: Array) -> void:
 			else:
 				var before := events.size()
 				_land(attack, a, t, contact, events)
+				if attack.effect.has("throw") and events.slice(before).any(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.target) == tf.id):
+					_throw(a, t, attack.effect, events)
 				if pulls and events.slice(before).any(func(e: Dictionary) -> bool: return e.case == "hit" and int(e.target) == tf.id):
 					pulls = false
 					_pull(a, t, float(attack.effect["pull"]), events)
