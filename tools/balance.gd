@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . -s res://tools/balance.gd -- [--seeds=10] [--levels=a,b] [--leads=a,b]
 ##
-## "Lowest HP" is the lead's health at the end of the closest win; a fight whose lowest HP more than doubles from
+## "Lowest HP" is the lead's health at the end of the closest win (0: the lead fell and the partner won it); a fight whose lowest HP more than doubles from
 ## step 0 to the chapter step is flagged "retune?" for a retune proposal (the creator decides). One that loses a win,
 ## or whose lowest HP falls below half of step 0's, is flagged "worse?" (an ability that costs, such as Shelter
 ## spending Seraphine's heal on a ward). "Hit" and "Walled" are the mean times a fight the lead was hit, and Valen's wall
