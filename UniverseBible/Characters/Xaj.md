@@ -11,6 +11,12 @@
 
 Not in the first release (plan). Named **Xaj** by the creator (DEC-022, 2026-12-03); called Jax before that, in the roster art and older documents. Renamed because a League of Legends champion is called Jax.
 
+In The Last Light 2D he is a second Lantern Cities lead (DEC-034), playable with `--lead xaj` only until his story
+exists. His moves are approved by delegation; gameplay, not canon: `docs/superpowers/specs/2026-12-16-xaj-kit-design.md`.
+His special, **Snatch**, takes the blow out of an enemy's swing for him to land on his next hit. Nothing says how he
+does it, and fighting beside Orion implies nothing about his trade with the machines (PROPOSED below) or about who was
+buying (WC-018).
+
 ## Personality (PROPOSED)
 
 Charming and transactional. *(PROPOSED)*
