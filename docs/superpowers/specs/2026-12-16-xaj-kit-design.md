@@ -91,7 +91,7 @@ it finishes the motion, and its next swing comes as usual. Xaj now **holds a sto
 cooldown is **480 frames (8 s)** from the press.
 
 **Spending it.** His next hit that lands, on any enemy, adds **2 times the stolen swing's damage**, once. A held blow
-never stacks: there is one or none. Enemy strikes do 3 to 22, so the bonus is 6 to 44. Ability swings spend it too.
+never stacks: there is one or none, and before step 3 a press while he holds one does nothing and costs nothing. Enemy strikes do 3 to 22, so the bonus is 6 to 44. Ability swings spend it too.
 It is lost if it runs out, or if the hit that would spend it is blocked from the front (a block spends it for
 nothing).
 
