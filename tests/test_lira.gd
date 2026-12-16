@@ -31,6 +31,7 @@ func _init() -> void:
 	_last_word()
 	_wants()
 	_bots()
+	_record_hall()
 	print("lira: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -54,12 +55,56 @@ func _body() -> void:
 		and int(sp["frames"]) == 60 and int(sp["liftFrames"]) == 360 and float(sp["damageScale"]) == 1.3
 		and int(sp["recoveryCut"]) == 3, "Recite")
 	check(Fighter.team_of("lira") == "hero", "she is a hero")
-	# Her kit comes before her story: she borrows Seraphine's route and is in no menu.
-	check(GameScene.route_lead("lira") == "seraphine", "she plays Seraphine's route")
+	# Her story (DEC-033): her own opening, then Seraphine's levels; no longer a preview.
+	var mine := GameScene.route("lira")
+	check(mine[0] == "record_hall", "she opens at the Record Hall")
+	check(mine.slice(1) == GameScene.route("seraphine").slice(1), "then plays the Dawnfaith route")
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
 	for c: Dictionary in index.chapters:
-		check(not (c.route as Dictionary).has("lira"), "she has no route of her own in %s yet" % c.id)
-	check(not index.factions.any(func(f: Dictionary) -> bool: return f.lead == "lira"), "nor a place in the menus")
+		check((c.route as Dictionary).has("lira"), "she has a route in %s" % c.id)
+	var factions: Array = index.factions
+	var at := factions.find_custom(func(f: Dictionary) -> bool: return f.id == "dawnfaith" and f.lead == "lira" and f.opening == "record_hall")
+	var valen := factions.find_custom(func(f: Dictionary) -> bool: return f.id == "dawnfaith" and f.lead == "valen")
+	check(at >= 0 and at == valen + 1, "she is a Dawnfaith lead after Valen, opening at the Record Hall")
+	check(not GameScene.PREVIEW_LEADS.has("lira"), "she is no longer a preview lead")
+
+
+## Her opening teaches Recite: the first enemies wake far enough away for a reading, and the bot, at her real health,
+## finishes one before Orion joins and reaches the gate.
+func _record_hall() -> void:
+	var lv := Level.load_id("record_hall")
+	if lv == null:
+		check(false, "the Record Hall loads")
+		return
+	for seed in [1, 2, 3]:
+		var w := World.from_level(lv, "lira", t, seed, -1, {}, {"lira": 0, "orion": 0})
+		var pilot := Autopilot.new(true)
+		var read := false
+		var joined := false
+		var early := false
+		var woke_at := -1.0
+		for i in 60 * 120:
+			if w.is_over:
+				break
+			for e: Dictionary in w.step(pilot.input_for(w)):
+				read = read or e.case == "recited"
+				if e.case == "joined":
+					joined = true
+					early = read
+			if woke_at < 0.0:
+				var me := w.controlled()
+				for f: Fighter in w.fighters:
+					if f.team == "enemy" and f.awake:
+						woke_at = absf(f.pos.x - me.pos.x) if woke_at < 0.0 else minf(woke_at, absf(f.pos.x - me.pos.x))
+		var hp := 0.0
+		for f: Fighter in w.fighters:
+			if f.kind == "lira":
+				hp = f.hp
+		print("record hall, seed %d: complete %s in %.0f s, first wake at %.0f, she ends on %.0f of %.0f" % [seed,
+			w.is_complete, w.frame / 60.0, woke_at, hp, t.spec("lira").max_hp])
+		check(woke_at >= 300.0, "the first enemies wake at least 300 away, seed %d" % seed)
+		check(w.is_complete, "she gets through the Record Hall, seed %d" % seed)
+		check(joined and early, "and finishes a reading before Orion joins, seed %d" % seed)
 
 
 ## Lira (controlled, facing right at x 400) and Orion in an arena, with a training dummy awake at `foe_x`: it never

@@ -365,6 +365,7 @@ func _run() -> void:
 	await _preview_lead()
 	await _valen_run()
 	await _elyra_run()
+	await _lira_run()
 	await _hero_pick()
 	await _valen_drawn()
 	await _elyra_drawn()
@@ -808,6 +809,22 @@ func _elyra_run() -> void:
 	app.queue_free()
 	await _frames(2)
 
+
+## And Lira (DEC-033): her New Game opens at the Record Hall, plays her scene and saves.
+func _lira_run() -> void:
+	var app := await _launch()
+	app.begin("lira")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "lira", "her story is not muted")
+	check(app.scene.world.level.name == "The Record Hall", "her run opens at the Record Hall")
+	check(app.story.is_active() and app.story.runner.scene_id == "records.arrive", "and her arrival plays")
+	check(app.story.state.flags.get("lead") == "lira", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "lira" and String(cfg.get_value("progress", "level", "")) == "record_hall",
+		"her run is saved")
+	app.queue_free()
+	await _frames(2)
 
 ## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen, and
 ## the Foundry one with Caelen then Elyra (DEC-029).

@@ -229,7 +229,7 @@ func _lira_scenes(lib: Story.Library) -> int:
 			"LIRA|You read the sun and wrote one answer. I've read too much to trust only one."], HEART],
 		"engine.epilogue": [["LIRA|I'm writing down what we saw at the Heart. All of it. Let them read it before they pray over it."], epilogue],
 	}
-	return _lead_scenes(lib, "lira", want)
+	return _record_hall(lib) + _lead_scenes(lib, "lira", want)
 
 
 ## Each scene of `want` (scene -> [lines, Orion's line by the trust choice]) shows `lead` exactly those lines for both
@@ -286,6 +286,18 @@ func _repair_bay(lib: Story.Library) -> int:
 		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "ELYRA|Good. That makes you the easiest unit I've ever inspected."],
 		["ORION|Ahead. Check as often as you like. You will find the same thing each time."])
 
+
+## Lira's (DEC-033): she has come to read, Orion finds her among the shelves, and the same choice.
+func _record_hall(lib: Story.Library) -> int:
+	return _opening(lib, "lira", "records.arrive",
+		["LIRA|The Foundry writes everything down. Orders, repairs, what it builds and why.",
+		"LIRA|If there's an answer to the dark, someone here wrote it on a page. I mean to read it."],
+		"records.orion", ["ORION|You are reading the Foundry's records. Few people come here to read.",
+		"LIRA|Then they're missing the best part of the building. And you? You don't move like the others.",
+		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+		"LIRA|A machine that chose. That isn't in any book I've read.|Walk beside me. I have questions./Walk ahead, where I can study you."],
+		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "LIRA|Good. Then I'll ask the hard ones first."],
+		["ORION|Ahead. Study me as long as you like. I am not sure what you will find."])
 
 ## An opening's two scenes: `arrive`, then `head` up to the choice (`line|first/second`), then what each pick shows and sets.
 func _opening(lib: Story.Library, lead: String, arrive: String, arrival: Array, meet: String, head: Array, trusted: Array, watched: Array) -> int:

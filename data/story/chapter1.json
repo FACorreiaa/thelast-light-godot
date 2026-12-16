@@ -321,6 +321,73 @@
         }
       }
     },
+    "records.arrive": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "LIRA",
+          "text": "The Foundry writes everything down. Orders, repairs, what it builds and why.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "LIRA",
+          "text": "If there's an answer to the dark, someone here wrote it on a page. I mean to read it."
+        }
+      }
+    },
+    "records.orion": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ORION",
+          "text": "You are reading the Foundry's records. Few people come here to read.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "LIRA",
+          "text": "Then they're missing the best part of the building. And you? You don't move like the others.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "ORION",
+          "text": "I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+          "next": "d"
+        },
+        "d": {
+          "speaker": "LIRA",
+          "text": "A machine that chose. That isn't in any book I've read.",
+          "choices": [
+            {
+              "text": "Walk beside me. I have questions.",
+              "next": "trusted",
+              "set": {
+                "orion": "trusted"
+              }
+            },
+            {
+              "text": "Walk ahead, where I can study you.",
+              "next": "watched",
+              "set": {
+                "orion": "watched"
+              }
+            }
+          ]
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Beside. Then you should know I cannot lie, not even to be kind.",
+          "next": "trusted2"
+        },
+        "trusted2": {
+          "speaker": "LIRA",
+          "text": "Good. Then I'll ask the hard ones first."
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Ahead. Study me as long as you like. I am not sure what you will find."
+        }
+      }
+    },
     "hall.enter": {
       "start": "caelen",
       "lines": {
