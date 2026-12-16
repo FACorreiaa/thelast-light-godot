@@ -365,6 +365,7 @@ func _run() -> void:
 	await _preview_lead()
 	await _valen_run()
 	await _elyra_run()
+	await _lira_run()
 	await _hero_pick()
 	await _valen_drawn()
 	await _elyra_drawn()
@@ -809,6 +810,22 @@ func _elyra_run() -> void:
 	await _frames(2)
 
 
+## And Lira (DEC-033): her New Game opens at the Record Hall, plays her scene and saves.
+func _lira_run() -> void:
+	var app := await _launch()
+	app.begin("lira")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "lira", "her story is not muted")
+	check(app.scene.world.level.name == "The Record Hall", "her run opens at the Record Hall")
+	check(app.story.is_active() and app.story.runner.scene_id == "records.arrive", "and her arrival plays")
+	check(app.story.state.flags.get("lead") == "lira", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "lira" and String(cfg.get_value("progress", "level", "")) == "record_hall",
+		"her run is saved")
+	app.queue_free()
+	await _frames(2)
+
 ## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen, and
 ## the Foundry one with Caelen then Elyra (DEC-029).
 func _hero_pick() -> void:
@@ -819,17 +836,20 @@ func _hero_pick() -> void:
 		return app.menus.find_children("*", "TextureRect", true, false).size()
 	app.new_game()
 	await _frames(2)
-	check(portraits.call() == 5, "the faction pick shows five heroes on three cards (%d)" % portraits.call())
-	check(texts.call().has("Caelen · Elyra") and texts.call().count("Two ways in. Choose your hero next.") == 2,
+	check(portraits.call() == 6, "the faction pick shows six heroes on three cards (%d)" % portraits.call())
+	check(texts.call().has("Caelen · Elyra") and texts.call().count("Two ways in. Choose your hero next.") == 1,
 		"the Foundry card names both heroes")
-	check(texts.call().has("Seraphine · Valen") and texts.call().has("Two ways in. Choose your hero next."),
-		"the Dawnfaith card names both heroes")
+	check(texts.call().has("Seraphine · Valen · Lira") and texts.call().has("Three ways in. Choose your hero next."),
+		"the Dawnfaith card names all three heroes (DEC-033)")
 	app.pick_faction("dawnfaith")
 	await _frames(2)
 	check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == "dawnfaith", "the Dawnfaith opens the hero pick")
-	check(portraits.call() == 2, "two heroes to choose from")
+	check(portraits.call() == 3, "three heroes to choose from")
 	var t: Array = texts.call()
-	check(t.has("CHOOSE A HERO") and t.find("Seraphine") >= 0 and t.find("Seraphine") < t.find("Valen"), "Seraphine, then Valen")
+	check(t.has("CHOOSE A HERO") and t.find("Seraphine") >= 0 and t.find("Seraphine") < t.find("Valen")
+		and t.find("Valen") < t.find("Lira"), "Seraphine, then Valen, then Lira")
+	check(t.has("THE SCHOLAR") and t.has("“Faith without understanding is just fear.”")
+		and t.has("Read what the Foundry wrote down. Understand the dark before praying over it."), "Lira's card")
 	check(t.has("THE PALADIN") and t.has("“As long as one light still burns, we fight.”")
 		and t.has("Go in through the breach. Break the machines where they're made."), "Valen's card")
 	(app.menus._keys[KEY_ESCAPE] as Callable).call()
@@ -849,6 +869,14 @@ func _hero_pick() -> void:
 	(app.menus._keys[KEY_1] as Callable).call()
 	await _frames(2)
 	check(app.scene.lead == "seraphine" and app.scene.world.level.name == "The Sun Gauges", "1 chooses Seraphine, at the Sun Gauges")
+	app.new_game()
+	await _frames(2)
+	app.pick_faction("dawnfaith")
+	await _frames(2)
+	(app.menus._keys[KEY_3] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == "lira" and app.scene.world.level.name == "The Record Hall",
+		"3 chooses Lira, at the Record Hall")
 	for pair: Array in [[KEY_1, "caelen", "Awakening"], [KEY_2, "elyra", "The Repair Bay"]]:
 		app.new_game()
 		await _frames(2)

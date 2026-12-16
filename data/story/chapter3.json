@@ -36,6 +36,15 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Dawnfaith land. I went in for records, and I'm coming back with a Foundry machine.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue",
           "next": "orion"
         },
@@ -91,6 +100,14 @@
           "text": "Silent bells. A broken linkage, probably. Probably.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "The hour bells. I've read of them ringing through floods and fires. Never of this.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue"
         },
@@ -158,6 +175,14 @@
           "text": "Every wall lit by hand. It still runs as tight as anything we build.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Every lamp here is lit with a prayer. I always wanted to know which part does the lighting.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue"
         },
@@ -229,6 +254,15 @@
           "text": "Two of them, moving as one. Whoever trained them left no room for a second opinion.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Ask them what the oath says, word for word. I doubt they know.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -311,6 +345,14 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "The Choir Stair. Every hymn I know was sung on these steps once.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -380,6 +422,15 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira",
+          "next": "oracle"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "You've seen how it ends. I've only read how it began. Tell me the middle.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue",
           "next": "oracle"
         },
@@ -443,6 +494,15 @@
           "text": "She was sure there was only one way. I've never once found only one way.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "She was certain, and she was afraid. I've never found one without the other.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue",
           "next": "orion"

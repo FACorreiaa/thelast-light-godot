@@ -44,6 +44,14 @@
           "lock_works",
           "wardens_gate",
           "protocol"
+        ],
+        "lira": [
+          "record_hall",
+          "foundry_yard",
+          "machine_hall",
+          "lock_works",
+          "wardens_gate",
+          "protocol"
         ]
       },
       "title": "The Foundry"
@@ -92,6 +100,14 @@
           "lamp_row",
           "cinder_docks",
           "cinder_vault"
+        ],
+        "lira": [
+          "ember_market",
+          "toll_canal",
+          "lantern_roofs",
+          "lamp_row",
+          "cinder_docks",
+          "cinder_vault"
         ]
       },
       "title": "The Lantern Cities"
@@ -134,6 +150,14 @@
           "oracles_terrace"
         ],
         "elyra": [
+          "pilgrim_road",
+          "bell_tower",
+          "sun_cloister",
+          "cloister_gate",
+          "choir_stair",
+          "oracles_terrace"
+        ],
+        "lira": [
           "pilgrim_road",
           "bell_tower",
           "sun_cloister",
@@ -189,6 +213,14 @@
           "masons_span",
           "corona_stair",
           "heart"
+        ],
+        "lira": [
+          "eclipse_approach",
+          "scaffold_ways",
+          "still_quarter",
+          "masons_span",
+          "corona_stair",
+          "heart"
         ]
       },
       "title": "The Eclipse Engine"
@@ -214,6 +246,11 @@
       "id": "dawnfaith",
       "lead": "valen",
       "opening": "breach"
+    },
+    {
+      "id": "dawnfaith",
+      "lead": "lira",
+      "opening": "record_hall"
     },
     {
       "id": "lanternCities",
@@ -255,6 +292,7 @@
     "undercroft",
     "breach",
     "repair_bay",
+    "record_hall",
     "foundry_yard",
     "machine_hall",
     "lock_works",

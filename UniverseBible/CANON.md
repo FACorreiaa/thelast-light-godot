@@ -55,6 +55,11 @@ register, the register wins until the conflict is resolved.
 | WC-035 | Elyra's work | She inspects and maintains the Foundry's machines and works, and signs its paperwork. She signed off on the Protocol's repairs for years (its hardware) and "never once read the rules it judged by". The people who maintain a machine are not the AI. Her rank and who she answers to stay UNKNOWN. | DEC-029 |
 | WC-036 | Elyra in the Cities | Foundry parts reach the Ember Market still carrying their stock marks. The Cinder King knows a Foundry engineer on sight ("A Foundry engineer. Come to fix my scales?"). | DEC-029 |
 | WC-037 | Elyra's belief | Elyra believes the AI did not have to become what it did ("Whatever you were built for, I don't believe it had to be this."). It is her belief only. What it was built for, and whether it can be corrected, stay UNKNOWN. | DEC-029 |
+| WC-038 | The Record Hall | A place in the Foundry where it keeps its written records: orders, repairs, what it builds and why. Few people come there to read (Orion). What is in them, and what Lira found there, stay UNKNOWN. | DEC-033 |
+| WC-039 | Lira's reading | Lira has never read of a machine that chose ("That isn't in any book I've read."). Her reading only; whether Orion is conscious stays UNKNOWN. | DEC-033 |
+| WC-040 | Lira in the Cities | The Cinder King knows a scholar on sight ("A scholar. Come to read my ledgers?"). | DEC-033 |
+| WC-041 | Bells and lamps | The hour bells rang through floods and fires, as Lira has read; never were they silent like this. The cloister's lamps are lit with a prayer; whether the prayer or the hand does the lighting is Lira's question, not answered. | DEC-033 |
+| WC-042 | Lira's record | After the Heart, Lira writes down what she saw there, all of it, so people can read it before they pray over it. Who reads it and how the faith takes it stay UNKNOWN. | DEC-033 |
 
 ## SHIPPED: in a build players have played
 

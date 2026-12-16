@@ -90,7 +90,7 @@ func _port_scenes(lib: Story.Library, index: Dictionary) -> int:
 				if got != want[scene]:
 					print("MISMATCH %s for %s: %s" % [scene, flags, got])
 					bad += 1
-	return bad + _valen_scenes(lib) + _elyra_scenes(lib)
+	return bad + _valen_scenes(lib) + _elyra_scenes(lib) + _lira_scenes(lib)
 
 
 ## What Orion adds in a shared scene after the lead's line, by the trust choice. The same for every lead.
@@ -192,6 +192,46 @@ func _elyra_scenes(lib: Story.Library) -> int:
 	return _repair_bay(lib) + _lead_scenes(lib, "elyra", want)
 
 
+## Lira's lines in the same 22 scenes (DEC-033).
+func _lira_scenes(lib: Story.Library) -> int:
+	var epilogue := {"trusted": "ORION|Write that I was there. I cannot lie, so check every line against me.",
+		"watched": "ORION|Write down what you saw me do. You watched closely enough."}
+	var want := {
+		"hall.enter": [["LIRA|Every unit here has a number. Somewhere there's a book that says what each one is for."], {}],
+		"locks.arrive": [["LIRA|A lock is only a question with levers. Read it in order."], {}],
+		"warden.wake": [["LIRA|It doesn't think. It answers. Watch what it answers to."], WARDEN],
+		"protocol.end": [["LIRA|It judged us by rules someone wrote down. I want that page."], PROTOCOL],
+		"market.arrive": [["LIRA|We call the Cities godless. I've never found who first wrote that, or why."], {}],
+		"market.ratborn": [["LIRA|Ratborn. They're starving. Push them back and let them go."], {}],
+		"canal.arrive": [["LIRA|A toll at every gate. Somebody keeps a ledger of all this. I'd like to read it."], {}],
+		"roofs.arrive": [["ORION|Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+			"LIRA|Then I watch them both until one slips."], {}],
+		"docks.arrive": [["LIRA|Every crate on this dock has a label. Labels are records too, if you read them."], {}],
+		"vault.wake": [["CINDER KING|A scholar. Come to read my ledgers?", "LIRA|Every page. Then I'll know who paid.",
+			"CINDER KING|Everything has a price. Even light. Especially light."], {}],
+		"vault.end": [["LIRA|Our seal, in his ledgers. I'm copying every page, before anyone decides what they mean."], VAULT],
+		"lamp.wake": [["LAMPLIGHTER|Light costs. This row hasn't paid.",
+			"LIRA|He goes lamp by lamp, as if he's reading them off a list."], LAMP],
+		"road.arrive": [["LIRA|Dawnfaith land. I went in for records, and I'm coming back with a Foundry machine.", ROAD], {}],
+		"bells.arrive": [["LIRA|The hour bells. I've read of them ringing through floods and fires. Never of this."], {}],
+		"cloister.arrive": [["LIRA|Every lamp here is lit with a prayer. I always wanted to know which part does the lighting."], {}],
+		"sworn.wake": [["SWORN SHIELD|We swore it together.", "SWORN SPEAR|We keep it together.",
+			"LIRA|Ask them what the oath says, word for word. I doubt they know."], SWORN],
+		"stair.arrive": [["LIRA|The Choir Stair. Every hymn I know was sung on these steps once."], {}],
+		"oracle.wake": [["LIRA|You've seen how it ends. I've only read how it began. Tell me the middle.",
+			"LAST ORACLE|I have seen how this ends. The light goes out, and everyone is finally still.",
+			"LAST ORACLE|I will not stop it. I will only make it gentle."], {}],
+		"oracle.end": [["LIRA|She was certain, and she was afraid. I've never found one without the other."], ORACLE],
+		"approach.arrive": [["LIRA|Half-built, over a drowned city. No record I've read mentions any of this."], {}],
+		"heart.end": [["VOICE|You have stopped the work. You have not stopped the reason for it.",
+			"VOICE|Every living thing burns a little of the light that is left. Mine do not.",
+			"VOICE|Look at the sun. Then tell me I am wrong.",
+			"LIRA|You read the sun and wrote one answer. I've read too much to trust only one."], HEART],
+		"engine.epilogue": [["LIRA|I'm writing down what we saw at the Heart. All of it. Let them read it before they pray over it."], epilogue],
+	}
+	return _record_hall(lib) + _lead_scenes(lib, "lira", want)
+
+
 ## Each scene of `want` (scene -> [lines, Orion's line by the trust choice]) shows `lead` exactly those lines for both
 ## choices, and never a line spoken by another lead.
 func _lead_scenes(lib: Story.Library, lead: String, want: Dictionary) -> int:
@@ -211,7 +251,7 @@ func _lead_scenes(lib: Story.Library, lead: String, want: Dictionary) -> int:
 				bad += 1
 			for l: String in got:
 				var by := l.get_slice("|", 0).to_lower()
-				if by != lead and by in ["caelen", "seraphine", "nimue", "valen", "elyra"]:
+				if by != lead and by in ["caelen", "seraphine", "nimue", "valen", "elyra", "lira"]:
 					print("MISMATCH %s %s shows another lead's line: %s" % [lead, scene, l])
 					bad += 1
 	return bad
@@ -246,6 +286,18 @@ func _repair_bay(lib: Story.Library) -> int:
 		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "ELYRA|Good. That makes you the easiest unit I've ever inspected."],
 		["ORION|Ahead. Check as often as you like. You will find the same thing each time."])
 
+
+## Lira's (DEC-033): she has come to read, Orion finds her among the shelves, and the same choice.
+func _record_hall(lib: Story.Library) -> int:
+	return _opening(lib, "lira", "records.arrive",
+		["LIRA|The Foundry writes everything down. Orders, repairs, what it builds and why.",
+		"LIRA|If there's an answer to the dark, someone here wrote it on a page. I mean to read it."],
+		"records.orion", ["ORION|You are reading the Foundry's records. Few people come here to read.",
+		"LIRA|Then they're missing the best part of the building. And you? You don't move like the others.",
+		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+		"LIRA|A machine that chose. That isn't in any book I've read.|Walk beside me. I have questions./Walk ahead, where I can study you."],
+		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "LIRA|Good. Then I'll ask the hard ones first."],
+		["ORION|Ahead. Study me as long as you like. I am not sure what you will find."])
 
 ## An opening's two scenes: `arrive`, then `head` up to the choice (`line|first/second`), then what each pick shows and sets.
 func _opening(lib: Story.Library, lead: String, arrive: String, arrival: Array, meet: String, head: Array, trusted: Array, watched: Array) -> int:
