@@ -1,8 +1,8 @@
 # Lira's story: design (DRAFT-021)
 
-Status: **PROPOSED.** Two decisions are made. On 2026-12-16 the creator answered "The Record Hall (Recommended)" for
-her opening and "Writes it all down (Recommended)" for her epilogue. Her lines, her card, the order of her scenes and
-the world claims below wait for approval.
+Status: **APPROVED (DEC-033, 2026-12-16).** The creator's words: "The Record Hall (Recommended)" for her opening,
+"Writes it all down (Recommended)" for her epilogue, "Approve as written" for her lines, card, opening and epilogue,
+and "Approve all seven" for the world claims (WC-038 to WC-042).
 
 ## Intent
 
