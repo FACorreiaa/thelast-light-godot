@@ -514,5 +514,65 @@
         "text": "Special again: Last Word"
       }
     }
+  ],
+  "xaj": [
+    {
+      "id": "closing_cut",
+      "step": 1,
+      "name": "Closing Cut",
+      "card": "A last cut ends your chain and bites deeper the weaker its target is.",
+      "button": "attack",
+      "pose": 1,
+      "slot": {
+        "windup": 3,
+        "active": 4,
+        "recovery": 16,
+        "damage": 10.0,
+        "reach": 50.0,
+        "height": 70.0,
+        "yOffset": 10.0,
+        "knockback": 220.0,
+        "lunge": 40.0,
+        "hitstun": 18,
+        "hitStop": 4,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": {
+          "case": "strike",
+          "closing": 14.0
+        }
+      },
+      "hint": {
+        "event": "swing",
+        "field": "id",
+        "index": 1,
+        "text": "Attack again: Closing Cut"
+      }
+    },
+    {
+      "id": "short_change",
+      "step": 2,
+      "name": "Snatch: Short Change",
+      "card": "Snatch an enemy that is not swinging: its next blow lands empty.",
+      "button": "special",
+      "hint": {
+        "event": "snatchMissed",
+        "field": "id",
+        "text": "No swing to take: Short Change"
+      }
+    },
+    {
+      "id": "double_cross",
+      "step": 3,
+      "name": "Double Cross",
+      "card": "Special while you hold a stolen blow: snatch again and land both at once, or lose the first.",
+      "button": "special",
+      "hint": {
+        "event": "snatched",
+        "field": "id",
+        "text": "Special again: Double Cross"
+      }
+    }
   ]
 }

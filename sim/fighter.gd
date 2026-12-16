@@ -6,11 +6,13 @@ enum St { IDLE, RUN, AIR, ATTACK, DODGE, HITSTUN, STAGGERED, FUSE, GUARD_STANCE,
 	## Port-only: Valen's Hold the Line.
 	HOLD_LINE,
 	## Port-only: Lira's Recite.
-	RECITE }
+	RECITE,
+	## Port-only: Xaj's Snatch, the reach into a swing.
+	SNATCH }
 enum Phase { NONE, WINDUP, ACTIVE, RECOVERY }
 
 const STATE_NAMES := ["idle", "run", "air", "attack", "dodge", "hitstun", "staggered", "fuse",
-	"guardStance", "phaseShift", "dead", "holdLine", "recite"]
+	"guardStance", "phaseShift", "dead", "holdLine", "recite", "snatch"]
 
 var id: int
 ## FighterKind case name ("caelen", "scrapDrone").
@@ -70,6 +72,17 @@ var lift_order: int = 0
 var lift_frames: int = 0
 ## Port-only: Read On, used once in a reading.
 var read_on: bool = false
+## Port-only (Snatch, Xaj): the press, resolved after everyone has moved.
+var wants_snatch: bool = false
+## Port-only (Snatch): on an enemy, its current swing was taken and lands on nobody. Cleared by `enter`.
+var emptied: bool = false
+## Port-only (Snatch): on Xaj, the frames left on a stolen blow and its damage.
+var stolen_frames: int = 0
+var stolen_damage: float = 0.0
+## Port-only (Double Cross, Xaj): the blow he holds has had its second take.
+var doubled: bool = false
+## Port-only (Short Change, Xaj): on an enemy, frames in which the next strike it starts lands on nobody.
+var shorted_frames: int = 0
 ## Port-only: thrown by Turn the Page; friction slows it in the air as on the ground, so a throw goes as far anywhere.
 var thrown: bool = false
 var expires: int = 0
@@ -177,6 +190,12 @@ func copy() -> Fighter:
 	f.lift_order = lift_order
 	f.lift_frames = lift_frames
 	f.read_on = read_on
+	f.wants_snatch = wants_snatch
+	f.emptied = emptied
+	f.stolen_frames = stolen_frames
+	f.stolen_damage = stolen_damage
+	f.doubled = doubled
+	f.shorted_frames = shorted_frames
 	f.thrown = thrown
 	f.expires = expires
 	f.awake = awake
@@ -292,11 +311,16 @@ func enter(new_state: St, duration: int = 0) -> void:
 	slot_attack = null
 	if new_state != St.GUARD_STANCE:
 		interpose_for = -1
+	emptied = false
 
 
 func enter_attack(index: int) -> void:
 	attack_index = index
 	enter(St.ATTACK)
+	# Port-only (Short Change, Xaj): the first strike started while shorted lands on nobody.
+	if shorted_frames > 0 and spec.attacks[index].is_strike():
+		shorted_frames = 0
+		emptied = true
 
 
 func state_canon() -> Variant:
@@ -379,10 +403,22 @@ func _port_canon() -> Dictionary:
 		out["liftFrames"] = lift_frames
 	if read_on:
 		out["readOn"] = true
+	if wants_snatch:
+		out["wantsSnatch"] = true
+	if emptied:
+		out["emptied"] = true
+	if stolen_frames != 0:
+		out["stolenFrames"] = stolen_frames
+	if stolen_damage != 0.0:
+		out["stolenDamage"] = stolen_damage
+	if doubled:
+		out["doubled"] = true
+	if shorted_frames != 0:
+		out["shortedFrames"] = shorted_frames
 	if thrown:
 		out["thrown"] = true
 	return out
 
 
 static func team_of(k: String) -> String:
-	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira", "decoy"] else "enemy"
+	return "hero" if k in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira", "xaj", "decoy"] else "enemy"

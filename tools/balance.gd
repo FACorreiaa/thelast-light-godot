@@ -22,7 +22,7 @@ const MAX_FRAMES := 60 * 240
 func _init() -> void:
 	var seeds := 10
 	var levels: Array = BOSSES
-	var leads: Array = ["caelen", "seraphine", "nimue", "valen", "elyra", "lira"]
+	var leads: Array = ["caelen", "seraphine", "nimue", "valen", "elyra", "lira", "xaj"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seeds="):
 			seeds = int(a.trim_prefix("--seeds="))
