@@ -23,6 +23,9 @@
   people" (WC-033, DEC-026).
 - He meets Elyra when she comes to the Repair Bay with an order to bring him in for correction; he tells her "Nothing
   went wrong. I stopped obeying." (WC-034, DEC-029). Who issued the order is UNKNOWN.
+- He finds Lira reading in the Record Hall: "Few people come here to read." (WC-038, WC-039, DEC-033). In her
+  epilogue, by the trust choice, he asks her to check every line of her record against him, or to write down what
+  she saw him do.
 
 ## Personality (PROPOSED)
 

@@ -13,7 +13,7 @@ the Godot port (`sim/`, `game/`, `data/` in `thelast-light-godot`); the Swift ga
 | Seraphine, Nimue as other leads | WORKING (ART); arcs PROPOSED | Chosen at New Game by faction. Each has her own opening (DEC-012). Kits are gameplay, not canon: Seraphine's **Light Listens** heals and later shields (WC-029), Nimue's **Lantern Trick** leaves a decoy |
 | Valen as a second Dawnfaith lead | WORKING (DEC-024, DEC-026) | His moves are in the game (DEC-025). His story is decided and in the game (DEC-026): opening The Breach, a line in every shared scene, his epilogue, and a hero pick after the faction pick at New Game. Lines in `docs/superpowers/specs/2026-12-09-valen-story-design.md` |
 | Elyra as a second Foundry lead | WORKING (DEC-027, DEC-028, DEC-029) | Her moves are in the game. Her special is **Rewire** (turns a machine for a few seconds, jolts a person). Gameplay, not canon. Her story is decided and in the game (DEC-029): opening The Repair Bay, a line in every shared scene, her epilogue, chosen on the Foundry's hero pick. Lines in `docs/superpowers/specs/2026-12-13-elyra-story-design.md` |
-| Lira as a third Dawnfaith lead | WORKING (DEC-031, DEC-032) | Playable with `--lead lira` only, until her story exists. Her kit is approved; her special is **Recite** (she reads for a second, then she and Orion strike harder). Gameplay, not canon. Her opening, lines, epilogue and why she walks with Orion are UNKNOWN |
+| Lira as a third Dawnfaith lead | WORKING (DEC-031, DEC-032, DEC-033) | Her moves are in the game. Her special is **Recite** (she reads for a second, then she and Orion strike harder). Gameplay, not canon. Her story is decided and in the game (DEC-033): opening The Record Hall, a line in every shared scene, her epilogue, chosen on the Dawnfaith's hero pick. Lines in `docs/superpowers/specs/2026-12-16-lira-story-design.md` |
 | The AI's goal | WORKING (WC-010) | Implied: a line where the others never woke |
 | The Eclipse Engine | WORKING (ART, DEC-016); most details UNKNOWN | Hook at the end of Chapter 1 (DEC-011); the final chapter climbs it and beats its Heart; the AI then speaks (DEC-016, DEC-017, DEC-019) |
 | The Lantern Cities, their enemies, The Cinder King | WORKING (ART) | Chapter 2 region; the Cinder King's fight is next |
@@ -46,6 +46,7 @@ before Awakening, which put Orion beside Caelen before they had met). SH-001 sho
 | Nimue | The Undercroft: her smuggling route under the Foundry | Three of her runners went onto the line; she is taking them back | Orion tells her he is not one of the machines that took them |
 | Valen (DEC-026) | The Breach: a gap in the Foundry's outer wall | He hunts the Foundry's machines; tonight he goes in after the rest | A machine swings at his back and Orion takes the blow |
 | Elyra (DEC-029) | The Repair Bay: a floor of the Foundry where its machines are mended | An order to bring the defector unit in for correction, not for scrap | She finds him; he tells her nothing went wrong, he stopped obeying |
+| Lira (DEC-033) | The Record Hall: where the Foundry keeps its written records (WC-038) | To read what the Foundry wrote down before anyone prays over the dark | He finds her reading among the shelves; she has never read of a machine that chose |
 
 All three end on the same choice as Caelen's (`orion: trusted` or `watched`), so The Protocol's lines work for every
 lead. The Machine Hall opens with one line per lead, read from a `lead` story flag.
@@ -347,6 +348,15 @@ Approved on 2026-12-13, after the nine above.
 - Elyra: "Everyone wants it broken, or running again. I'm staying until someone understands it first."
 - Orion, trusted: "Then I will stay too. I know what it is to be a machine someone wants to fix."
 - Orion, watched: "Stay, then. Watch it the way you watched me."
+
+### Lira: she writes it all down (DEC-033)
+
+Approved on 2026-12-16.
+
+- Lira: "I'm writing down what we saw at the Heart. All of it. Let them read it before they pray over it." (WC-042:
+  her intention only; who reads it, and how the faith takes it, stays open.)
+- Orion, trusted: "Write that I was there. I cannot lie, so check every line against me."
+- Orion, watched: "Write down what you saw me do. You watched closely enough."
 
 Valen's epilogue (DEC-026) is in `docs/superpowers/specs/2026-12-09-valen-story-design.md`.
 
