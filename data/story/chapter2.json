@@ -48,6 +48,14 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "We call the Cities godless. I've never found who first wrote that, or why.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -107,6 +115,14 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Ratborn. They're starving. Push them back and let them go.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -155,6 +171,14 @@
           "text": "A toll on the water. Someone built a system and forgot who it was for.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "A toll at every gate. Somebody keeps a ledger of all this. I'd like to read it.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue"
         },
@@ -238,12 +262,25 @@
           "requires": {
             "lead": "elyra"
           },
-          "otherwise": "nimue",
+          "otherwise": "lira",
           "next": "elyra2"
         },
         "elyra2": {
           "speaker": "ELYRA",
           "text": "Then I test both."
+        },
+        "lira": {
+          "speaker": "ORION",
+          "text": "Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "nimue",
+          "next": "lira2"
+        },
+        "lira2": {
+          "speaker": "LIRA",
+          "text": "Then I watch them both until one slips."
         },
         "nimue": {
           "speaker": "NIMUE",
@@ -296,6 +333,14 @@
           "text": "Shipping crates under Foundry seals. I've signed manifests like these.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Every crate on this dock has a label. Labels are records too, if you read them.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue"
         },
@@ -364,12 +409,26 @@
           "requires": {
             "lead": "elyra"
           },
-          "otherwise": "nimue",
+          "otherwise": "lira",
           "next": "elyra2"
         },
         "elyra2": {
           "speaker": "ELYRA",
           "text": "I came to see whose goods they weigh.",
+          "next": "price"
+        },
+        "lira": {
+          "speaker": "CINDER KING",
+          "text": "A scholar. Come to read my ledgers?",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "nimue",
+          "next": "lira2"
+        },
+        "lira2": {
+          "speaker": "LIRA",
+          "text": "Every page. Then I'll know who paid.",
           "next": "price"
         },
         "nimue": {
@@ -437,6 +496,15 @@
           "text": "Our seal, page after page. I balanced books like these and never asked where the goods went.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Our seal, in his ledgers. I'm copying every page, before anyone decides what they mean.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -509,6 +577,15 @@
           "text": "He's putting out the lamps one by one. Someone should ask him why before we stop him.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "He goes lamp by lamp, as if he's reading them off a list.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue",
           "next": "trusted"

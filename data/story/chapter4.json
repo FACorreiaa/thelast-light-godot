@@ -33,6 +33,14 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Half-built, over a drowned city. No record I've read mentions any of this.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -91,6 +99,15 @@
           "text": "Whatever you were built for, I don't believe it had to be this.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "You read the sun and wrote one answer. I've read too much to trust only one.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -186,7 +203,7 @@
           "requires": {
             "lead": "elyra"
           },
-          "otherwise": "nimue",
+          "otherwise": "lira",
           "next": "elyra_trusted"
         },
         "elyra_trusted": {
@@ -200,6 +217,27 @@
         "elyra_watched": {
           "speaker": "ORION",
           "text": "Stay, then. Watch it the way you watched me."
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "I'm writing down what we saw at the Heart. All of it. Let them read it before they pray over it.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "nimue",
+          "next": "lira_trusted"
+        },
+        "lira_trusted": {
+          "speaker": "ORION",
+          "text": "Write that I was there. I cannot lie, so check every line against me.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "lira_watched"
+        },
+        "lira_watched": {
+          "speaker": "ORION",
+          "text": "Write down what you saw me do. You watched closely enough."
         },
         "nimue": {
           "speaker": "NIMUE",

@@ -354,6 +354,14 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Every unit here has a number. Somewhere there's a book that says what each one is for.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -405,6 +413,15 @@
           "text": "I signed off on its repairs for years. I never once read the rules it judged by.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "It judged us by rules someone wrote down. I want that page.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -476,6 +493,15 @@
           "requires": {
             "lead": "elyra"
           },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "It doesn't think. It answers. Watch what it answers to.",
+          "requires": {
+            "lead": "lira"
+          },
           "otherwise": "nimue",
           "next": "trusted"
         },
@@ -542,6 +568,14 @@
           "text": "I keep these locks oiled. I never asked what they were keeping in.",
           "requires": {
             "lead": "elyra"
+          },
+          "otherwise": "lira"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "A lock is only a question with levers. Read it in order.",
+          "requires": {
+            "lead": "lira"
           },
           "otherwise": "nimue"
         },
