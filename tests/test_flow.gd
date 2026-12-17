@@ -370,6 +370,7 @@ func _run() -> void:
 	await _valen_drawn()
 	await _elyra_drawn()
 	await _lira_drawn()
+	await _xaj_drawn()
 	for f in ["settings.cfg", "progress.cfg", "story.json"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
@@ -708,6 +709,71 @@ func _lira_drawn() -> void:
 	await _frames(2)
 
 
+## Xaj: his figure, the reach, the spark while he holds a blow, an emptied swing, and every event of his.
+func _xaj_drawn() -> void:
+	var app := await _launch()
+	app.scene.begin_as("xaj")
+	await _frames(2)
+	app.scene.steps_override = 3
+	app.scene.play_level(2)
+	app.screen = GameApp.Screen.PLAYING
+	var w: World = app.scene.world
+	var me: Fighter = w.controlled()
+	app.scene._draw_frame()
+	var node: FighterNode = app.scene.nodes[me.id]
+	check(node.weapon != null and node.eye != null and node.rim == Palette.VIOLET and node.figure.get_child_count() > 3
+		and node.off_knife != null, "Xaj has a figure of his own, two knives")
+	check(GameScene.special_name(me.spec.special) == "SNATCH", "his special reads SNATCH")
+	check(DialogueView.colour_for("XAJ") == DialogueView.colour_for("NIMUE"), "his name is in the Lantern Cities' colour")
+	node.sync(me, 1, true)
+	check(not node.hook.visible and not node.spark.visible, "no reach and no spark at rest")
+	me.enter(Fighter.St.SNATCH, 18)
+	me.state_frame = 6
+	node.sync(me, 2, true)
+	check(node.hook.visible and not node.spark.visible, "the hooked reach while he snatches")
+	me.enter(Fighter.St.IDLE)
+	me.stolen_frames = 240
+	node.sync(me, 3, true)
+	var full := node.spark.modulate.a
+	me.stolen_frames = 30
+	node.sync(me, 4, true)
+	check(not node.hook.visible and node.spark.visible and node.spark.modulate.a < full,
+		"the spark at his off hand fades as the held blow runs out (%.2f, then %.2f)" % [full, node.spark.modulate.a])
+	me.stolen_frames = 0
+	node.sync(me, 5, true)
+	check(not node.spark.visible, "and is gone with it")
+	# An emptied swing shows its motion without its trail.
+	var trails: Array[int] = []
+	for empty: bool in [false, true]:
+		var foe := w.fighter(w.spawn("smugglerBrute", me.pos.x + 200.0, me.pos.y, -1.0))
+		var fn := FighterNode.new("smugglerBrute")
+		app.scene.add_child(fn)
+		foe.enter_attack(0)
+		foe.emptied = empty
+		foe.state_frame = foe.current_attack().windup
+		var before := fn.figure.get_child_count()
+		fn.sync(foe, 6)
+		trails.append(fn.figure.get_child_count() - before)
+		fn.queue_free()
+	check(trails[0] > 0 and trails[1] == 0, "an emptied swing draws no trail (%s)" % [trails])
+	app.scene.unhandled.clear()
+	app.scene.seen.clear()
+	var foe_id := w.spawn("smugglerBrute", me.pos.x + 300.0, me.pos.y, -1.0)
+	for c: Array in [[{"case": "swing", "id": me.id, "index": 1}, "Attack again: Closing Cut"],
+			[{"case": "snatchMissed", "id": me.id}, "No swing to take: Short Change"],
+			[{"case": "snatched", "id": me.id, "target": foe_id, "damage": 12.0}, "Special again: Double Cross"]]:
+		app.scene.hud.hint.text = ""
+		app.scene._react([c[0]])
+		check(app.scene.hud.hint.text == c[1], "the first %s shows its hint (%s)" % [c[0].case, app.scene.hud.hint.text])
+	app.scene._react([{"case": "doubleCrossed", "id": me.id, "target": foe_id, "damage": 12.0},
+		{"case": "shorted", "id": me.id, "target": foe_id}, {"case": "stolenLost", "id": me.id},
+		{"case": "swing", "id": me.id, "index": 2, "slot": "closing_cut"}])
+	check(app.scene.unhandled.is_empty(), "every event of his draws (missing: %s)" % [app.scene.unhandled])
+	app.scene.steps_override = -1
+	app.queue_free()
+	await _frames(2)
+
+
 static func _lit_lines(node: FighterNode) -> int:
 	return node.page_lines.filter(func(l: SkShape) -> bool: return l.visible).size()
 
@@ -905,10 +971,10 @@ func _hero_pick() -> void:
 		check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == faction, "the %s hero pick waits for a choice" % faction)
 	# Every hero's special is named beside its star.
 	var tuning := Tuning.load_default()
-	for s: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira"]:
+	for s: String in ["caelen", "orion", "seraphine", "nimue", "valen", "elyra", "lira", "xaj"]:
 		check(GameScene.special_name(tuning.spec(s).special) != "", "%s's special has a name on screen" % s)
 	# Who is speaking can be told by colour: the leads never look like Orion beside them.
-	for s: String in ["CAELEN", "SERAPHINE", "NIMUE", "VALEN", "ELYRA", "LIRA"]:
+	for s: String in ["CAELEN", "SERAPHINE", "NIMUE", "VALEN", "ELYRA", "LIRA", "XAJ"]:
 		check(DialogueView.colour_for(s) != DialogueView.colour_for("ORION"), "%s's name is not in Orion's colour" % s)
 	app.new_game()
 	await _frames(2)
