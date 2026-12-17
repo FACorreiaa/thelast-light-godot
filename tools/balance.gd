@@ -13,6 +13,9 @@ extends SceneTree
 ## machines dealt beside her own.
 ## For Lira: readings started, finished and lost, Last Words, the share of the fight she was lifted, and how far the
 ## nearest enemy free to act was when she began to read (the mean, and how many began with nobody free at all).
+## For Xaj: Snatch presses (attempted), swings taken (on bosses and on others), misses, held blows lost to the clock
+## (expired) or spent on a guard (blocked) or landed, Short Changes, Double Crosses, and the share of the bosses'
+## strikes he took.
 
 const BOSSES := ["protocol", "wardens_gate", "lamp_row", "cinder_vault", "cloister_gate", "oracles_terrace",
 	"masons_span", "heart"]
@@ -33,6 +36,7 @@ func _init() -> void:
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
 	var rewire_rows: Array[String] = []
 	var recite_rows: Array[String] = []
+	var snatch_rows: Array[String] = []
 	print("| Level | Lead | Step | Wins | Lowest HP | Mean frames | Hit | Walled | Flag |")
 	print("|---|---|---|---|---|---|---|---|---|")
 	for id: String in levels:
@@ -55,6 +59,10 @@ func _init() -> void:
 				if lead == "lira":
 					recite_rows.append("| %s | %d | %.1f | %.1f | %.1f | %.1f | %.0f%% | %.0f | %.1f |" % [id, st, r.reciting, r.recited, r.reading_lost,
 						r.last_word, r.lifted, r.read_gap, r.read_free])
+				if lead == "xaj":
+					snatch_rows.append("| %s | %d | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.0f%% |" % [id, st,
+						r.x_attempted, r.x_boss_taken, r.x_small_taken, r.x_missed, r.x_expired, r.x_blocked, r.x_landed,
+						r.x_shorted, r.x_doubled, r.x_boss_share])
 				if lead == "elyra":
 					rewire_rows.append("| %s | %d | %.1f | %.1f | %.1f | %.0f | %.0f |" % [id, st, r.turned, r.jolted, r.cancelled, r.turned_dmg, r.own_dmg])
 	if not rewire_rows.is_empty():
@@ -62,6 +70,12 @@ func _init() -> void:
 		print("| Level | Step | Turned | Jolted | Cancelled | Turned machines' damage | Hers |")
 		print("|---|---|---|---|---|---|---|")
 		for row: String in rewire_rows:
+			print(row)
+	if not snatch_rows.is_empty():
+		print("")
+		print("| Level | Step | Presses | Taken (boss) | Taken (others) | Missed | Expired | Blocked | Landed | Short Changes | Double Crosses | Boss strikes taken |")
+		print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+		for row: String in snatch_rows:
 			print(row)
 	if not recite_rows.is_empty():
 		print("")
@@ -93,13 +107,22 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 	var gaps := 0
 	var turned_dmg := 0.0
 	var own_dmg := 0.0
+	var x := {"press": 0, "boss_taken": 0, "small_taken": 0, "missed": 0, "expired": 0, "blocked": 0, "landed": 0,
+		"shorted": 0, "doubled": 0, "boss_swings": 0}
 	for seed in range(1, seeds + 1):
 		var t := Tuning.load_default()
 		var w := World.from_level(Level.load_id(id), lead, t, seed, -1, {}, {lead: step, "orion": step})
 		var pilot := Autopilot.new(true)
 		var n := 0
 		while n < MAX_FRAMES and not w.is_over and not w.is_complete:
-			for e: Dictionary in w.step(pilot.input_for(w)):
+			var held := false
+			if lead == "xaj":
+				for f: Fighter in w.fighters:
+					held = held or (f.kind == lead and f.stolen_frames > 0)
+			var evs: Array = w.step(pilot.input_for(w))
+			if lead == "xaj":
+				_count_snatches(w, evs, lead, held, x)
+			for e: Dictionary in evs:
 				if e.case == "walled":
 					walled += 1
 				elif uses.has(e.case):
@@ -141,4 +164,52 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 		"reciting": float(uses.reciting) / float(seeds), "recited": float(uses.recited) / float(seeds),
 		"reading_lost": float(uses.readingLost) / float(seeds), "last_word": float(uses.lastWord) / float(seeds),
 		"lifted": 100.0 * float(lifted) / maxf(1.0, float(steps)), "read_gap": gap / maxf(1.0, float(gaps)),
-		"read_free": float(uses.reciting - gaps) / float(seeds)}
+		"read_free": float(uses.reciting - gaps) / float(seeds),
+		"x_attempted": float(x.press) / float(seeds), "x_boss_taken": float(x.boss_taken) / float(seeds),
+		"x_small_taken": float(x.small_taken) / float(seeds), "x_missed": float(x.missed) / float(seeds),
+		"x_expired": float(x.expired) / float(seeds), "x_blocked": float(x.blocked) / float(seeds),
+		"x_landed": float(x.landed) / float(seeds), "x_shorted": float(x.shorted) / float(seeds),
+		"x_doubled": float(x.doubled) / float(seeds),
+		"x_boss_share": 100.0 * float(x.boss_taken) / maxf(1.0, float(x.boss_swings))}
+
+
+## Xaj's Snatch in one step's events. `held`: he held a blow before the step.
+static func _count_snatches(w: World, evs: Array, lead: String, held: bool, x: Dictionary) -> void:
+	var missed_by := {}
+	for e: Dictionary in evs:
+		if e.case == "snatchMissed":
+			missed_by[int(e.id)] = true
+	for e: Dictionary in evs:
+		match String(e.case):
+			"snatched", "doubleCrossed":
+				x.press += 1
+				var t := w.fighter(int(e.target))
+				if t != null and t.spec.boss:
+					x.boss_taken += 1
+				else:
+					x.small_taken += 1
+				if e.case == "doubleCrossed":
+					x.doubled += 1
+			"snatchMissed":
+				x.press += 1
+				x.missed += 1
+			"shorted":
+				x.press += 1
+				x.shorted += 1
+			"stolenLost":
+				# A Double Cross that missed loses the first blow too; that is a miss, not the clock.
+				if not missed_by.has(int(e.id)):
+					x.expired += 1
+			"swing":
+				var f := w.fighter(int(e.id))
+				if f != null and f.spec.boss and f.current_attack() != null and f.current_attack().is_strike():
+					x.boss_swings += 1
+			# The held blow goes with his first hit or guarded cut after it: once per step.
+			"hit", "blocked":
+				var by := w.fighter(int(e.attacker))
+				if held and by != null and by.kind == lead:
+					held = false
+					if e.case == "hit":
+						x.landed += 1
+					else:
+						x.blocked += 1
