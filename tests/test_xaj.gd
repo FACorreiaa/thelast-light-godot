@@ -637,3 +637,16 @@ func _review_fixes() -> void:
 	x = _kind(w, "xaj")
 	check(_count(ev, "stolenLost") == 0 and x.stolen_frames == 0 and x.stolen_damage == 0.0,
 		"a fallen Xaj's blow is gone without a stolenLost")
+	# An ability swing spends it too: Closing Cut on a whole enemy does 10 + 2 x 16 and clears the blow.
+	w = _arena(1)
+	var d := _foe(w, "dummy", 450.0)
+	me = w.controlled()
+	me.stolen_frames = 200
+	me.stolen_damage = 16.0
+	w._start_slot(me, "closing_cut", InputFrame.neutral(), [])
+	dealt = 0.0
+	for e: Dictionary in _idle(w, 12):
+		if e.case == "hit" and int(e.target) == d.id:
+			dealt += float(e.damage)
+	check(is_equal_approx(dealt, 10.0 + 32.0) and w.controlled().stolen_frames == 0 and w.controlled().stolen_damage == 0.0,
+		"Closing Cut spends the held blow (%.1f)" % dealt)

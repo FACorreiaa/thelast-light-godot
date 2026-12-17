@@ -190,8 +190,9 @@ No approved number changed. What was left open, or found while building:
   (150 frames).
 - **A Double Cross that takes a swing** starts a fresh 240-frame hold for both blows, so one pressed in the first
   blow's last frames does not run out during its own reach.
-- **"Blocked from the front"** is a guard facing his cut. Armour that is not open, or a ward (the Cinder King while
-  his Ratborn shield him), blocks the cut but keeps the held blow.
+- **"Blocked from the front"** is a guard facing his cut, on a target that is open and not warded. Armour that is not
+  open, or a ward (the Cinder King while his Ratborn shield him), blocks the cut but keeps the held blow, even if the
+  target is also guarding.
 - **A fallen Xaj's blow** goes without a word: no LOST over him while Orion fights on.
 - **Short Change** marks the enemy for 240 frames; its next strike lands on nobody. A thrown shot (a lob) does not use
   the mark.
