@@ -1023,7 +1023,8 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 				# Only when the swing lands after the dodge, so Orion is already guarding when it does.
 				var lands_in := swing.windup - foe.state_frame if swing != null else 0
 				var dodge_frames := me.spec.dodge.duration if me.spec.dodge != null else 0
-				if swing != null and swing.is_strike() and foe.attack_phase() == Fighter.Phase.WINDUP \
+				# Port-only (Xaj): an emptied swing lands on nobody.
+				if swing != null and not foe.emptied and swing.is_strike() and foe.attack_phase() == Fighter.Phase.WINDUP \
 						and lands_in > dodge_frames and lands_in <= dodge_frames + 12 \
 						and absf(foe.pos.x - leader.pos.x) < leader.spec.width / 2.0 + foe.spec.width / 2.0 + swing.reach + 30.0:
 					return InputFrame.make(1.0 if ldx > 0.0 else -1.0, false, false, false, true)
@@ -1046,7 +1047,8 @@ static func partner(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], t
 		if foe.state == Fighter.St.FUSE and absf(fdx) < 170.0:
 			return _mv(away)
 		var attack := foe.current_attack()
-		if attack == null:
+		# Port-only (Xaj): an emptied swing lands on nobody; keep attacking into it.
+		if attack == null or foe.emptied:
 			continue
 		if not (foe.attack_phase() == Fighter.Phase.WINDUP and attack.is_strike()
 				and attack.windup - foe.state_frame <= 6

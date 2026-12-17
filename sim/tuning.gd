@@ -164,6 +164,7 @@ var heart: Specs.FighterSpec
 var valen: Specs.FighterSpec
 var elyra: Specs.FighterSpec
 var lira: Specs.FighterSpec
+var xaj: Specs.FighterSpec
 
 
 static func load_default() -> Tuning:
@@ -329,6 +330,7 @@ static func from_data(d: Dictionary) -> Tuning:
 	t.valen = Specs.FighterSpec.from_data(d["valen"])
 	t.elyra = Specs.FighterSpec.from_data(d["elyra"])
 	t.lira = Specs.FighterSpec.from_data(d["lira"])
+	t.xaj = Specs.FighterSpec.from_data(d["xaj"])
 	return t
 
 
@@ -397,5 +399,7 @@ func spec(kind: String) -> Specs.FighterSpec:
 			return elyra
 		"lira":
 			return lira
+		"xaj":
+			return xaj
 	push_error("Tuning: no spec for %s" % kind)
 	return null

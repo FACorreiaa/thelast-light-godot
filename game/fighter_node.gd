@@ -38,6 +38,11 @@ var _was_turned := false
 var page := SkShape.new()
 var page_lines: Array[SkShape] = []
 var lift := Node2D.new()
+## Port-only (Xaj): the off-hand knife, the hooked reach while he snatches, and the spark of a held blow.
+var off_knife: SkShape
+var hook: Node2D
+var spark: Node2D
+var _held_before := false
 var aura: SkShape
 var thrusters: Array[SkShape] = []
 ## The look of The Protocol's last phase has been applied.
@@ -63,7 +68,7 @@ func _init(p_kind: String) -> void:
 	match kind:
 		"seraphine", "valen", "lira":
 			rim = Palette.GOLD
-		"nimue", "decoy":
+		"nimue", "decoy", "xaj":
 			rim = Palette.VIOLET
 		# The Lantern Cities' people are lit by their lanterns, not by machine red.
 		"ratborn", "lanternGunner", "smugglerBrute", "nightWeaver", "weaverImage", "cinderKing", "lamplighter":
@@ -666,6 +671,47 @@ func _build_nimue() -> void:
 	blade(30, Palette.VIOLET, Vector2(6, 48))
 
 
+## Xaj: practical dark clothing cut close for fighting, belted, a wrap at the neck, and two short knives: one forward,
+## one held reversed in the off hand. No lantern: what he carries is a spark of someone else's blow.
+func _build_xaj() -> void:
+	leg(-5, 32, 32, 7)
+	leg(5, 32, 32, 7)
+	part(SkPath.polygon([Vector2(-10, 64), Vector2(10, 64), Vector2(11, 42), Vector2(8, 28), Vector2(-8, 28), Vector2(-11, 42)]))
+	lit(SkPath.rect(-10, -1, 20, 2), Palette.STEEL, 1, Vector2(0, 38))
+	part(SkPath.ellipse(-8, 64, 17, 17), 1)
+	# A dark wrap over the neck and chin, its end loose behind.
+	part(SkPath.polygon([Vector2(-8, 70), Vector2(9, 70), Vector2(8, 63), Vector2(-6, 62), Vector2(-15, 54), Vector2(-12, 64)]), 2)
+	eye = lit(SkPath.circle(1.8), Palette.VIOLET, 2, Vector2(7, 74))
+	off_knife = SkShape.make(SkPath.line(Vector2.ZERO, Vector2(0, -16)), CLEAR, Palette.STEEL, 2.5, 2)
+	off_knife.round_cap = true
+	off_knife.position = Vector2(-9, 48)
+	off_knife.rotation = 0.5
+	Sk.z(off_knife, 2)
+	figure.add_child(off_knife)
+	blade(24, Palette.STEEL, Vector2(7, 50))
+	# The reach: the off hand out at the swing, crooked to take it.
+	hook = Node2D.new()
+	var arm := SkShape.make(SkPath.line(Vector2.ZERO, Vector2(28, 0)), CLEAR, Palette.STEEL, 3, 2)
+	arm.round_cap = true
+	hook.add_child(arm)
+	var crook := SkShape.make(SkPath.new().add_arc(Vector2(28, 6), 6, -PI / 2.0, PI / 2.0, false), CLEAR, Palette.WHITE, 2.5, 4)
+	crook.round_cap = true
+	hook.add_child(crook)
+	hook.position = Vector2(8, 52)
+	hook.visible = false
+	Sk.z(hook, 3)
+	figure.add_child(hook)
+	# The held blow: a small white spark at the off hand.
+	spark = Node2D.new()
+	var dot := SkShape.make(SkPath.circle(2.2))
+	light(dot, Palette.WHITE, 6)
+	spark.add_child(dot)
+	spark.position = Vector2(-10, 44)
+	spark.visible = false
+	Sk.z(spark, 4)
+	figure.add_child(spark)
+
+
 # MARK: The Lantern Cities
 
 
@@ -905,6 +951,25 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 			var rise := fposmod(fr * 0.6 + 30.0 * float(i), 90.0)
 			var side := -1.0 if i % 2 == 0 else 1.0
 			(lift.get_child(i) as Node2D).position = Vector2(side * (f.spec.width / 2.0 + 9.0), 6.0 + rise)
+	if hook != null:
+		hook.visible = f.state == Fighter.St.SNATCH and f.is_alive()
+		off_knife.visible = not hook.visible
+		if hook.visible:
+			# Out fast, then drawn back in with what it took.
+			var t := float(f.state_frame) / float(maxi(f.state_duration, 1))
+			hook.scale.x = minf(1.0, 0.35 + t * 2.6) if t < 0.5 else 1.0 - (t - 0.5) * 1.2
+	if spark != null:
+		var held := f.stolen_frames > 0 and f.is_alive()
+		spark.visible = held
+		if held:
+			# It fades as the held blow runs out.
+			spark.modulate.a = 0.3 + 0.7 * float(f.stolen_frames) / float(f.spec.special.get("heldFrames", 240))
+			spark.scale = Vector2.ONE * (1.0 + (0.25 if f.doubled else 0.0) + 0.15 * sin(fr * 0.5))
+		elif _held_before and f.state == Fighter.St.ATTACK and f.current_attack() != null:
+			# Spent: the spark leaves with the cut.
+			var sa := f.current_attack()
+			_draw_streak(sa.reach, sa.y_offset + sa.height / 2.0, 3.0, Palette.WHITE)
+		_held_before = held
 	if aura != null:
 		aura.visible = f.is_alive() and f.awake
 	marker.visible = controlled and f.is_alive()
@@ -1122,6 +1187,9 @@ func _sweeps() -> Array:
 			return [[-1.2, -1.75], [1.5, -2.4]]
 		"nimue":
 			return [[0.6, -1.8], [0.3, -1.9], [1.2, -2.2]]
+		"xaj":
+			# Two quick cuts, then the closing one from high.
+			return [[0.5, -1.7], [-1.9, 0.2], [1.4, -2.4]]
 	return [[1.1, -2.3]]
 
 
@@ -1134,6 +1202,7 @@ func _weapon_length() -> float:
 		"elyra": return 38
 		"lira": return 80
 		"nimue": return 30
+		"xaj": return 26
 		"ratborn": return 22
 		"smugglerBrute": return 70
 		"cinderKing": return 110
@@ -1180,8 +1249,11 @@ func _animate_weapon(f: Fighter) -> void:
 			weapon_pivot.rotation = from + (to - from) * minf(1.0, t)
 			if not arc_drawn:
 				arc_drawn = true
+				# Port-only (Xaj): an emptied swing shows its motion without its trail.
+				if f.emptied:
+					pass
 				# Seraphine's second strike and all of Nimue's reach out past the weapon: draw how far.
-				if (kind == "seraphine" and f.attack_index == 1) or kind == "nimue":
+				elif (kind == "seraphine" and f.attack_index == 1) or kind == "nimue":
 					_draw_streak(a.reach, a.y_offset + a.height / 2.0, 3.0 if kind == "nimue" else 6.0)
 				elif f.slot == "answering_light":
 					_throw_pane(f.spec.width / 2.0, a.reach)
@@ -1206,8 +1278,8 @@ func _throw_pane(from: float, reach: float) -> void:
 
 
 ## A bolt of light or a thrown blade's path, straight out from the body.
-func _draw_streak(length: float, y: float, width: float) -> void:
-	var streak := SkShape.make(SkPath.line(Vector2(12, y), Vector2(12.0 + length, y)), CLEAR, rim, width, width)
+func _draw_streak(length: float, y: float, width: float, color := CLEAR) -> void:
+	var streak := SkShape.make(SkPath.line(Vector2(12, y), Vector2(12.0 + length, y)), CLEAR, color if color.a > 0.0 else rim, width, width)
 	streak.round_cap = true
 	Sk.z(streak, 5)
 	figure.add_child(streak)

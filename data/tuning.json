@@ -2945,5 +2945,92 @@
     "boss": false,
     "wakeDelay": 0,
     "brain": "PartnerBrain"
+  },
+  "xaj": {
+    "width": 34.0,
+    "height": 82.0,
+    "maxHP": 80.0,
+    "runSpeed": 290.0,
+    "jumpSpeed": 680.0,
+    "attacks": [
+      {
+        "windup": 2,
+        "active": 3,
+        "recovery": 8,
+        "damage": 8.0,
+        "reach": 42.0,
+        "height": 66.0,
+        "yOffset": 12.0,
+        "knockback": 90.0,
+        "lunge": 40.0,
+        "hitstun": 10,
+        "hitStop": 2,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      },
+      {
+        "windup": 3,
+        "active": 3,
+        "recovery": 12,
+        "damage": 12.0,
+        "reach": 48.0,
+        "height": 70.0,
+        "yOffset": 10.0,
+        "knockback": 150.0,
+        "lunge": 50.0,
+        "hitstun": 16,
+        "hitStop": 4,
+        "holdsStill": false,
+        "slowFrames": 0,
+        "bothSides": false,
+        "effect": "strike"
+      }
+    ],
+    "dodge": {
+      "duration": 14,
+      "speed": 600.0,
+      "invulnerable": {
+        "lowerBound": 1,
+        "upperBound": 9
+      },
+      "cooldown": 22
+    },
+    "parryWindow": 6,
+    "hurtInvulnerable": 40,
+    "frontalBlock": false,
+    "guardsWhileSwinging": false,
+    "poise": false,
+    "unflinching": false,
+    "selfDestruct": null,
+    "immortal": false,
+    "rooted": false,
+    "special": {
+      "case": "snatch",
+      "cooldown": 480,
+      "missCooldown": 150,
+      "reachFrames": 18,
+      "range": 64.0,
+      "heldFrames": 240,
+      "stealScale": 2.0,
+      "doubleScale": 1.0,
+      "shortFrames": 240
+    },
+    "isDecoy": false,
+    "lifetime": 0,
+    "choosesAttacks": false,
+    "hovers": false,
+    "wardRadius": 0.0,
+    "phaseThresholds": [],
+    "flightPhase": 0,
+    "shieldedBy": null,
+    "needsLight": false,
+    "riposte": null,
+    "armored": false,
+    "sworn": false,
+    "boss": false,
+    "wakeDelay": 0,
+    "brain": "PartnerBrain"
   }
 }

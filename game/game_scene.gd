@@ -7,7 +7,7 @@ extends Node2D
 ## y-up units: positions, paths and rotations carry over unchanged. Render randomness has its own generator;
 ## world.rng belongs to the simulation.
 ##
-## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra|lira  --snapshot DIR
+## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra|lira|xaj  --snapshot DIR
 ## --frames N (quit after N rendered frames)  --all-chapters (include chapters marked hidden in index.json; --level N
 ## counts them too).
 
@@ -207,9 +207,8 @@ static func route(p_lead: String, all := OS.get_cmdline_user_args().has("--all-c
 
 
 ## Leads that can be played with --lead before their story exists, and whose route they borrow. They are in no menu,
-## no scene plays for them, and nothing they do is saved. Empty since Lira's story landed (DEC-033); the next hero
-## waits here until theirs exists.
-const PREVIEW_LEADS: Dictionary = {}
+## no scene plays for them, and nothing they do is saved. Xaj is here until his story exists (DEC-034).
+const PREVIEW_LEADS: Dictionary = {"xaj": "nimue"}
 
 
 ## The lead whose levels `p_lead` plays.
@@ -801,7 +800,7 @@ static func _open(f: Fighter) -> bool:
 
 static func special_name(sp: Dictionary) -> String:
 	return {"command": "COMMAND", "adapt": "ADAPT", "heal": "LIGHT LISTENS", "decoy": "LANTERN TRICK", "hold": "HOLD THE LINE",
-		"rewire": "REWIRE", "recite": "RECITE"}.get(sp.get("case", ""), "")
+		"rewire": "REWIRE", "recite": "RECITE", "snatch": "SNATCH"}.get(sp.get("case", ""), "")
 
 
 func _debug_text() -> String:
@@ -1541,6 +1540,39 @@ func _react(events: Array) -> void:
 			"thrown":
 				_dust(e["id"], 12, 60)
 				sound.play("heavyHit", 0.5)
+			# Port-only: Xaj's Snatch and his abilities.
+			"snatched":
+				var f := world.fighter(e["id"])
+				var t := world.fighter(int(e["target"]))
+				if t != null:
+					_sparks(_mid(t), Palette.WHITE, 8)
+				if f != null:
+					_popup("SNATCHED", _top(f), Palette.WHITE, 14)
+				sound.play("parry", 0.5)
+				haptics.rigid(0.5)
+			"doubleCrossed":
+				var f := world.fighter(e["id"])
+				var t := world.fighter(int(e["target"]))
+				if t != null:
+					_sparks(_mid(t), Palette.WHITE, 12)
+				if f != null:
+					_ring(_mid(f), 50, Palette.WHITE)
+					_popup("DOUBLE CROSS", _top(f), Palette.WHITE, 16)
+				shake = maxf(shake, 3)
+				sound.play("parry", 0.8)
+				haptics.rigid(0.7)
+			"shorted":
+				var t := world.fighter(int(e["target"]))
+				if t != null:
+					_popup("SHORT CHANGED", _top(t), Palette.STEEL, 13)
+				sound.play("dodge", 0.5)
+			"snatchMissed":
+				sound.play("dodge", 0.3)
+			"stolenLost":
+				var f := world.fighter(e["id"])
+				if f != null:
+					_popup("LOST", _top(f), Palette.STEEL, 14)
+				sound.play("blocked", 0.6)
 			# Port-only: Elyra's Rewire and her abilities.
 			"rewired":
 				var f := world.fighter(e["id"])

@@ -335,6 +335,9 @@ func step(input: InputFrame) -> Array:
 			elif f.spec.special.get("case", "") == "rewire" and f.is_actionable() and (rewire_wanted(f) or overclock_wanted(f)):
 				# Elyra under AI. Step 0 included: Rewire is hers from the start.
 				inp.special = true
+			elif f.spec.special.get("case", "") == "snatch" and f.is_actionable() and (snatch_wanted(f) or short_change_wanted(f)):
+				# Xaj under AI, by the bot's rule; never Double Cross (double_cross_wanted is the player's only).
+				inp.special = true
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -353,6 +356,7 @@ func step(input: InputFrame) -> Array:
 	_resolve_rewires(events)
 	_resolve_specials(events)
 	_resolve_lifts(events)
+	_resolve_snatches(events)
 	_fade_summons(events)
 	_resolve_hits(events)
 	_apply_effects(events)
@@ -460,6 +464,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
+	# Port-only: a stolen blow (Snatch, Xaj) runs out; a fallen Xaj's goes quietly.
+	if f.stolen_frames > 0 and not f.is_alive():
+		f.stolen_frames = 0
+		f.stolen_damage = 0.0
+	elif f.stolen_frames > 0:
+		f.stolen_frames -= 1
+		if f.stolen_frames == 0:
+			f.stolen_damage = 0.0
+			events.append({"case": "stolenLost", "id": f.id})
+	if f.shorted_frames > 0:
+		f.shorted_frames -= 1
 	# Port-only: Rewire's clocks (Elyra). An overclocked machine attacks with no gap, then burns out.
 	if f.overclock_frames > 0:
 		f.overclock_frames -= 1
@@ -525,6 +540,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.enter(Fighter.St.IDLE)
 			elif inp.move_x * f.facing > 0.1 and Progression.has(f, "advance") and _can_advance(f):
 				f.vel.x = f.facing * float(Progression.load_default().ability(f.kind, "advance").speed)
+		Fighter.St.SNATCH:
+			# Port-only: Xaj's reach. Nothing pressed during it does anything, now or after.
+			f.vel.x = 0.0
+			f.attack_buffer = 0
+			f.jump_buffer = 0
+			f.dodge_buffer = 0
+			f.special_buffer = 0
+			if not f.on_ground:
+				f.enter(Fighter.St.AIR)
+			elif f.state_frame >= f.state_duration:
+				f.enter(Fighter.St.IDLE)
 		Fighter.St.RECITE:
 			# Port-only: Lira reads where she stands. A dodge or the ground going ends it here, a hit elsewhere; each
 			# leaves `reading` set, and _lost_readings settles it. Only the hand on the stick dodges out of it.
@@ -638,6 +664,17 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 				f.special_cooldown = int(f.spec.special["cooldown"])
 				f.lift_order = -1
 				events.append({"case": "lastWord", "id": f.id, "frames": left})
+			elif f.step > 0 and f.special_buffer > 0 and f.stolen_frames > 0 and not f.doubled and f.on_ground \
+					and Progression.has(f, "double_cross"):
+				# Port-only: Double Cross (Progression). Special while a stolen blow is held snatches again, cooldown or
+				# not; the world finds what he takes.
+				f.special_buffer = 0
+				f.vel.x = 0.0
+				f.attack_buffer = 0
+				f.jump_buffer = 0
+				f.dodge_buffer = 0
+				f.enter(Fighter.St.SNATCH, int(f.spec.special["reachFrames"]))
+				f.wants_snatch = true
 			elif f.special_buffer > 0 and f.special_cooldown == 0 and not f.spec.special.is_empty():
 				f.special_buffer = 0
 				var sp := f.spec.special
@@ -676,6 +713,16 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 							f.read_on = false
 							f.enter(Fighter.St.RECITE, int(sp["frames"]))
 							events.append({"case": "reciting", "id": f.id})
+					"snatch":
+						# Port-only: Snatch. A press in the air, or while a stolen blow is held, is used up and costs
+						# nothing. On the ground he reaches; the world finds what he takes after everyone has moved.
+						if f.on_ground and f.stolen_frames == 0:
+							f.vel.x = 0.0
+							f.attack_buffer = 0
+							f.jump_buffer = 0
+							f.dodge_buffer = 0
+							f.enter(Fighter.St.SNATCH, int(sp["reachFrames"]))
+							f.wants_snatch = true
 			elif _can_dodge(f):
 				_start_dodge(f, inp, events)
 			elif f.attack_buffer > 0 and f.riposte_frames > 0:
@@ -829,6 +876,8 @@ static func _finisher_id(f: Fighter) -> String:
 			return "tether" if Progression.has(f, "tether") else ""
 		"lira":
 			return "turn_page" if Progression.has(f, "turn_page") else ""
+		"xaj":
+			return "closing_cut" if Progression.has(f, "closing_cut") else ""
 	return ""
 
 
@@ -1543,6 +1592,124 @@ func _update_strikes(events: Array) -> void:
 
 
 ## Caelen's Command: marks the nearest enemy in front, or the nearest at all when none is in front.
+## Port-only: Snatch (Xaj). He takes the nearest swing in reach: it lands on nobody, and he holds its blow.
+func _resolve_snatches(events: Array) -> void:
+	for i in fighters.size():
+		if not fighters[i].wants_snatch:
+			continue
+		fighters[i].wants_snatch = false
+		var me := fighters[i]
+		var sp := me.spec.special
+		# A press while a blow is held is a Double Cross (Progression).
+		var second := me.stolen_frames > 0
+		var t := snatch_target(me)
+		if t < 0:
+			var standing := snatch_target(me, false) if not second and me.step > 0 and Progression.has(me, "short_change") else -1
+			if standing >= 0:
+				# Short Change (Progression): the next strike it starts lands on nobody.
+				fighters[standing].shorted_frames = int(sp["shortFrames"])
+				me.special_cooldown = int(sp["cooldown"])
+				events.append({"case": "shorted", "id": me.id, "target": fighters[standing].id})
+				continue
+			me.special_cooldown = maxi(me.special_cooldown, int(sp["missCooldown"]))
+			events.append({"case": "snatchMissed", "id": me.id})
+			if second:
+				me.stolen_frames = 0
+				me.stolen_damage = 0.0
+				events.append({"case": "stolenLost", "id": me.id})
+			continue
+		var damage := fighters[t].current_attack().damage
+		fighters[t].emptied = true
+		if second:
+			me.stolen_damage += damage * float(sp["doubleScale"]) / float(sp["stealScale"])
+			me.doubled = true
+			# The second take starts a fresh hold, so a late Double Cross does not run out in its own reach.
+			me.stolen_frames = int(sp["heldFrames"])
+			events.append({"case": "doubleCrossed", "id": me.id, "target": fighters[t].id, "damage": damage})
+			continue
+		me.stolen_frames = int(sp["heldFrames"])
+		me.stolen_damage = damage
+		me.doubled = false
+		me.special_cooldown = int(sp["cooldown"])
+		events.append({"case": "snatched", "id": me.id, "target": fighters[t].id, "damage": damage})
+
+
+## Port-only: the index of the swing Xaj's Snatch would take: the nearest opposed fighter in front of him, within the
+## special's range of his front edge and level with him, that is in a strike's windup or active frames and not taken
+## yet; -1 for none. With `swinging` false, the nearest such fighter whatever it is doing (Short Change).
+func snatch_target(me: Fighter, swinging := true) -> int:
+	var reach := float(me.spec.special.get("range", 0.0))
+	var mine := me.hurtbox()
+	var front := me.pos.x + me.facing * me.spec.width / 2.0
+	var best := -1
+	var best_gap := INF
+	for t in fighters.size():
+		var g := fighters[t]
+		if not (opposed(g, me) and g.is_alive() and not g.spec.is_decoy and not g.emptied):
+			continue
+		if swinging:
+			var a := g.current_attack()
+			if a == null or not a.is_strike() or g.state_frame >= a.windup + a.active:
+				continue
+		if (g.pos.x - me.pos.x) * me.facing <= 0.0:
+			continue
+		var hb := g.hurtbox()
+		if hb.max_y < mine.min_y or hb.min_y > mine.max_y:
+			continue
+		var gap := ((hb.min_x if me.facing > 0.0 else hb.max_x) - front) * me.facing
+		if gap > reach or gap >= best_gap:
+			continue
+		best = t
+		best_gap = gap
+	return best
+
+
+## Port-only (Xaj's bots): Snatch a swing in reach with at least 6 frames left of its windup and active frames.
+func snatch_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "snatch" or f.special_cooldown != 0 or f.stolen_frames > 0 or not f.on_ground \
+			or not f.is_actionable():
+		return false
+	var t := snatch_target(f)
+	if t < 0:
+		return false
+	var a := fighters[t].current_attack()
+	return a.windup + a.active - fighters[t].state_frame >= 6
+
+
+## Port-only (Xaj's bots): Short Change (Progression) when no swing is in reach, on the standing enemy Snatch would
+## take, if it faces Orion or stands within 80 of Xaj.
+func short_change_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "snatch" or f.step <= 0 or not Progression.has(f, "short_change") \
+			or f.special_cooldown != 0 or f.stolen_frames > 0 or not f.on_ground or not f.is_actionable():
+		return false
+	if snatch_target(f) >= 0:
+		return false
+	var t := snatch_target(f, false)
+	if t < 0:
+		return false
+	var e := fighters[t]
+	if absf(e.pos.x - f.pos.x) <= 80.0:
+		return true
+	for g in fighters:
+		if g.kind == "orion" and g.team == f.team and g.is_alive() and (g.pos.x - e.pos.x) * e.facing > 0.0:
+			return true
+	return false
+
+
+## Port-only (Xaj's bots): Double Cross (Progression) while holding a blow, on a boss swing in reach with 20 or more
+## frames left of its windup and active frames. The player's Xaj only: an AI Xaj never doubles.
+func double_cross_wanted(f: Fighter) -> bool:
+	if f.id != controlled_id or f.spec.special.get("case", "") != "snatch" or f.step <= 0 \
+			or not Progression.has(f, "double_cross") or f.stolen_frames <= 0 or f.doubled or not f.on_ground \
+			or not f.is_actionable():
+		return false
+	var t := snatch_target(f)
+	if t < 0 or not fighters[t].spec.boss:
+		return false
+	var a := fighters[t].current_attack()
+	return a.windup + a.active - fighters[t].state_frame >= 20
+
+
 func _resolve_commands(events: Array) -> void:
 	for i in fighters.size():
 		if not fighters[i].wants_command:
@@ -2203,7 +2370,8 @@ func _resolve_hits(events: Array) -> void:
 	for a in fighters.size():
 		var box := fighters[a].hitbox()
 		var attack := fighters[a].current_attack()
-		if box == null or attack == null:
+		# Port-only: a swing Xaj took (Snatch) lands on nobody.
+		if box == null or attack == null or fighters[a].emptied:
 			continue
 		# Port-only: Tether (Elyra) pulls the first enemy its line hits, on the frame it first hits.
 		var pulls := attack.effect.has("pull") and fighters[a].hit_ids.is_empty()
@@ -2299,6 +2467,11 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	if not target.is_open() or (target.is_guarding() and from_front and not _pierces(attacker, target)) \
 			or is_warded(target.id):
 		events.append({"case": "blocked", "attacker": attacker.id, "target": target.id, "at": contact})
+		# Port-only: a stolen blow (Snatch) is lost on a block from the front; armour or a ward keeps it.
+		if attacker.stolen_frames > 0 and target.is_open() and target.is_guarding() and from_front \
+				and not _pierces(attacker, target) and not is_warded(target.id):
+			fighters[a].stolen_frames = 0
+			fighters[a].stolen_damage = 0.0
 		if target.spec.riposte >= 0 and target.is_guarding() and from_front and target.is_actionable():
 			var g := fighters[t].copy()
 			_start_attack(g, target.spec.riposte, InputFrame.neutral(), events)
@@ -2310,7 +2483,16 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 
 	var push: float = attacker.facing if attacker.pos.x == target.pos.x else (1.0 if target.pos.x > attacker.pos.x else -1.0)
 	var ai := attacker.team == "hero" and attacker.id != controlled_id
-	_hurt(t, attack.damage * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0)
+	# Port-only: a stolen blow (Snatch) is spent on the first hit that lands.
+	var base := attack.damage
+	# Port-only: Closing Cut (Progression) bites deeper the more of its target's health is gone.
+	if attack.effect.has("closing"):
+		base = attack.damage + float(attack.effect["closing"]) * (1.0 - target.hp / target.spec.max_hp)
+	if attacker.stolen_frames > 0:
+		base = base + attacker.stolen_damage * float(attacker.spec.special["stealScale"])
+		fighters[a].stolen_frames = 0
+		fighters[a].stolen_damage = 0.0
+	_hurt(t, base * attacker.swing_scale * (tuning.partner_damage_scale if ai else 1.0)
 		* (_overclock_scale(attacker) if attacker.overclock_frames > 0 else 1.0) * lift_scale(attacker), attacker.id, contact,
 		push * attack.knockback, attack.hitstun, events)
 	hit_stop = maxi(hit_stop, tuning.hero_hurt_hit_stop if target.team == "hero" else attack.hit_stop)

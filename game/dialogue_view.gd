@@ -36,7 +36,7 @@ static func colour_for(speaker: String) -> Color:
 			return Color(1, 1, 1, 0.85)
 		"SERAPHINE", "VALEN", "LIRA":
 			return Color(1.0, 0.82, 0.4)
-		"NIMUE":
+		"NIMUE", "XAJ":
 			return Color(0.78, 0.58, 1.0)
 		"LAMPLIGHTER":
 			return Color(1.0, 0.62, 0.3)
