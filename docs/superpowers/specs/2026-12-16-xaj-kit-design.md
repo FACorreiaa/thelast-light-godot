@@ -178,6 +178,28 @@ On the HUD the special reads SNATCH.
   are failures of the idea. Per DEC-030 ("Harder = better") a hard fight is not a reason to ease him.
 - The creator plays him.
 
+## As built (2026-12-17)
+
+No approved number changed. What was left open, or found while building:
+
+- **The end of a swing's active frames:** Snatch takes a strike while its frame is before windup plus active.
+- **Closing Cut** adds 14 times the share of health the target has lost: nothing on a fresh enemy, 14 on one about to
+  fall, in a straight line between.
+- **The held blow** lasts 240 frames counted from the frame after the press, and is lost with a `stolenLost` event.
+- **A Double Cross that finds no swing** loses the first blow too, and Snatch cools down for at least its miss time
+  (150 frames).
+- **Short Change** marks the enemy for 240 frames; its next strike lands on nobody. A thrown shot (a lob) does not use
+  the mark.
+- **An AI Orion** ignores an emptied swing everywhere he reads threats: no dodge, no Adapt, no Interpose.
+- **The bot spends a held blow at once**, by attacking whatever is in reach, so it never holds one long enough to
+  Double Cross; only the tests and the player use it. At steps 2 and 3 the bot's Short Change rule spends the cooldown
+  whenever no swing is in reach, so it takes far fewer boss swings there (`docs/balance/2026-12-17-xaj.md`). Both are
+  left for the creator.
+- **How he looks:** a violet rim (the Lantern Cities' light, as Nimue's), dark close-cut clothes with a wrap at the
+  neck, a short knife forward and one held reversed in the off hand. The reach is that hand thrown out with a white
+  crook; the held blow is a small white spark at it, fading over the 240 frames, a little larger after a Double
+  Cross, and leaving as a white streak with the cut that spends it.
+
 ## Left to the builder
 
 Sounds (from the existing set), pose timing, the bot's exact thresholds, how Closing Cut scales between its ends,
