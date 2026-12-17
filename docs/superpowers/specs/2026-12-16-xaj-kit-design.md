@@ -188,6 +188,11 @@ No approved number changed. What was left open, or found while building:
 - **The held blow** lasts 240 frames counted from the frame after the press, and is lost with a `stolenLost` event.
 - **A Double Cross that finds no swing** loses the first blow too, and Snatch cools down for at least its miss time
   (150 frames).
+- **A Double Cross that takes a swing** starts a fresh 240-frame hold for both blows, so one pressed in the first
+  blow's last frames does not run out during its own reach.
+- **"Blocked from the front"** is a guard facing his cut. Armour that is not open, or a ward (the Cinder King while
+  his Ratborn shield him), blocks the cut but keeps the held blow.
+- **A fallen Xaj's blow** goes without a word: no LOST over him while Orion fights on.
 - **Short Change** marks the enemy for 240 frames; its next strike lands on nobody. A thrown shot (a lob) does not use
   the mark.
 - **An AI Orion** ignores an emptied swing everywhere he reads threats: no dodge, no Adapt, no Interpose.

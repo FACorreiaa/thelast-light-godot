@@ -121,7 +121,10 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 					held = held or (f.kind == lead and f.stolen_frames > 0)
 			var evs: Array = w.step(pilot.input_for(w))
 			if lead == "xaj":
-				_count_snatches(w, evs, lead, held, x)
+				var kept := false
+				for f: Fighter in w.fighters:
+					kept = kept or (f.kind == lead and f.stolen_frames > 0)
+				_count_snatches(w, evs, lead, held and not kept, x)
 			for e: Dictionary in evs:
 				if e.case == "walled":
 					walled += 1
@@ -173,7 +176,7 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 		"x_boss_share": 100.0 * float(x.boss_taken) / maxf(1.0, float(x.boss_swings))}
 
 
-## Xaj's Snatch in one step's events. `held`: he held a blow before the step.
+## Xaj's Snatch in one step's events. `held`: he held a blow before the step and not after it (it went this step).
 static func _count_snatches(w: World, evs: Array, lead: String, held: bool, x: Dictionary) -> void:
 	var missed_by := {}
 	for e: Dictionary in evs:
@@ -204,7 +207,7 @@ static func _count_snatches(w: World, evs: Array, lead: String, held: bool, x: D
 				var f := w.fighter(int(e.id))
 				if f != null and f.spec.boss and f.current_attack() != null and f.current_attack().is_strike():
 					x.boss_swings += 1
-			# The held blow goes with his first hit or guarded cut after it: once per step.
+			# The held blow went with his hit, or with a cut guarded from the front: once per step.
 			"hit", "blocked":
 				var by := w.fighter(int(e.attacker))
 				if held and by != null and by.kind == lead:
