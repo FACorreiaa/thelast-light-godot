@@ -464,8 +464,11 @@ func _update(f: Fighter, inp: InputFrame, events: Array) -> bool:
 			f.mark_breaks_guard = false
 	if f.slow_frames > 0:
 		f.slow_frames -= 1
-	# Port-only: a stolen blow (Snatch, Xaj) runs out.
-	if f.stolen_frames > 0:
+	# Port-only: a stolen blow (Snatch, Xaj) runs out; a fallen Xaj's goes quietly.
+	if f.stolen_frames > 0 and not f.is_alive():
+		f.stolen_frames = 0
+		f.stolen_damage = 0.0
+	elif f.stolen_frames > 0:
 		f.stolen_frames -= 1
 		if f.stolen_frames == 0:
 			f.stolen_damage = 0.0
@@ -1620,6 +1623,8 @@ func _resolve_snatches(events: Array) -> void:
 		if second:
 			me.stolen_damage += damage * float(sp["doubleScale"]) / float(sp["stealScale"])
 			me.doubled = true
+			# The second take starts a fresh hold, so a late Double Cross does not run out in its own reach.
+			me.stolen_frames = int(sp["heldFrames"])
 			events.append({"case": "doubleCrossed", "id": me.id, "target": fighters[t].id, "damage": damage})
 			continue
 		me.stolen_frames = int(sp["heldFrames"])
@@ -2462,8 +2467,9 @@ func _land(attack: Specs.AttackSpec, a: int, t: int, contact: Vec2, events: Arra
 	if not target.is_open() or (target.is_guarding() and from_front and not _pierces(attacker, target)) \
 			or is_warded(target.id):
 		events.append({"case": "blocked", "attacker": attacker.id, "target": target.id, "at": contact})
-		# Port-only: a stolen blow (Snatch) is lost on a block from the front.
-		if attacker.stolen_frames > 0:
+		# Port-only: a stolen blow (Snatch) is lost on a block from the front; armour or a ward keeps it.
+		if attacker.stolen_frames > 0 and target.is_open() and target.is_guarding() and from_front \
+				and not _pierces(attacker, target) and not is_warded(target.id):
 			fighters[a].stolen_frames = 0
 			fighters[a].stolen_damage = 0.0
 		if target.spec.riposte >= 0 and target.is_guarding() and from_front and target.is_actionable():

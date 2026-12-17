@@ -29,6 +29,7 @@ func _init() -> void:
 	_double_cross()
 	_wants()
 	_bots()
+	_review_fixes()
 	print("xaj: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -594,3 +595,45 @@ func _bots() -> void:
 	_swing(_foe(w, "swornSpear", 480.0), 1)
 	ev = w.step(Autopilot.new(true).input_for(w))
 	check(_count(ev, "doubleCrossed") == 1, "the bot double-crosses a boss swing")
+
+
+## Found in the whole-branch review.
+func _review_fixes() -> void:
+	# A Double Cross late in the first blow's 4 seconds keeps both: the second take starts a fresh hold.
+	var w := _double_world(3)
+	var me := w.controlled()
+	me.stolen_frames = 10
+	var ev := w.step(_special())
+	check(_count(ev, "doubleCrossed") == 1, "a late Double Cross takes the second swing")
+	for f: Fighter in w.fighters:
+		if f.team == "enemy":
+			f.pos.x = 1500.0
+	var tgt := _foe(w, "dummy", 460.0)
+	ev = _idle(w, 30)
+	check(_count(ev, "stolenLost") == 0, "and loses nothing in the reach")
+	var dealt := _cut_damage(w, tgt.id)
+	check(is_equal_approx(dealt, 8.0 + 32.0 + 22.0), "the next cut still lands both (%.1f)" % dealt)
+	# A block that is not a guard from the front (a shielded boss) keeps the blow: the spec loses it only on a front block.
+	w = _arena()
+	var k := _foe(w, "cinderKing", 470.0)
+	_foe(w, "ratborn", 560.0)
+	me = w.controlled()
+	me.stolen_frames = 200
+	me.stolen_damage = 16.0
+	ev = w.step(_attack())
+	ev.append_array(_idle(w, 20))
+	check(w.is_warded(k.id) and _count(ev, "blocked") >= 1, "a cut on the shielded king is blocked")
+	check(w.controlled().stolen_frames > 0 and w.controlled().stolen_damage == 16.0, "and keeps the held blow")
+	# A fallen Xaj's blow goes quietly: no LOST over him while Orion fights on.
+	w = _arena()
+	var x := _kind(w, "xaj")
+	w.control(_kind(w, "orion").id)
+	x = _kind(w, "xaj")
+	x.stolen_frames = 50
+	x.stolen_damage = 16.0
+	x.hp = 0.0
+	x.enter(Fighter.St.DEAD, 600)
+	ev = _idle(w, 60)
+	x = _kind(w, "xaj")
+	check(_count(ev, "stolenLost") == 0 and x.stolen_frames == 0 and x.stolen_damage == 0.0,
+		"a fallen Xaj's blow is gone without a stolenLost")
