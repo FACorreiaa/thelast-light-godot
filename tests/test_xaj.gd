@@ -27,6 +27,8 @@ func _init() -> void:
 	_closing_cut()
 	_short_change()
 	_double_cross()
+	_wants()
+	_bots()
 	print("xaj: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -474,3 +476,121 @@ func _double_cross() -> void:
 	check(_count(ev, "guarded") == 1 and _count(ev, "doubleCrossed") == 0, "Orion's special is still Adapt (%s, state %d, cd %d)"
 		% [ev.map(func(e: Dictionary) -> String: return e.case), w.controlled().state, w.controlled().special_cooldown])
 
+
+
+func _wants() -> void:
+	# Snatch: a swing in reach with at least 6 frames left of its windup and active frames (a brute's first: 27).
+	for c: Array in [[20, true], [21, true], [22, false]]:
+		var w := _arena()
+		_swing(_foe(w, "smugglerBrute", 470.0), 0, int(c[0]))
+		check(w.snatch_wanted(w.controlled()) == bool(c[1]), "%d frames in, wanted %s" % [c[0], c[1]])
+	var w := _arena()
+	_foe(w, "smugglerBrute", 470.0)
+	check(not w.snatch_wanted(w.controlled()), "not with nobody swinging")
+	w = _arena()
+	_swing(_foe(w, "smugglerBrute", 470.0), 0)
+	w.controlled().special_cooldown = 5
+	check(not w.snatch_wanted(w.controlled()), "not on cooldown")
+	w = _arena()
+	_swing(_foe(w, "smugglerBrute", 470.0), 0)
+	w.controlled().stolen_frames = 100
+	check(not w.snatch_wanted(w.controlled()), "not while holding a blow")
+	# Short Change: step 2, a standing enemy within 80 of him or facing Orion.
+	w = _arena(2)
+	_foe(w, "smugglerBrute", 470.0)
+	check(w.short_change_wanted(w.controlled()), "Short Change on an enemy at 70")
+	w.controlled().special_cooldown = 5
+	check(not w.short_change_wanted(w.controlled()), "no Short Change on cooldown")
+	w = _arena(2)
+	_foe(w, "smugglerBrute", 470.0)
+	w.controlled().stolen_frames = 100
+	check(not w.short_change_wanted(w.controlled()), "no Short Change while holding a blow")
+	w = _arena(1)
+	_foe(w, "smugglerBrute", 470.0)
+	check(not w.short_change_wanted(w.controlled()), "not before step 2")
+	w = _arena(2)
+	_foe(w, "smugglerBrute", 490.0, 1.0)
+	check(not w.short_change_wanted(w.controlled()), "not on one at 90 facing away from Orion")
+	w = _arena(2)
+	_foe(w, "smugglerBrute", 490.0, -1.0)
+	check(w.short_change_wanted(w.controlled()), "but yes when it faces Orion")
+	# Double Cross: step 3, holding, a boss swing with 20 or more frames left; never for an AI Xaj.
+	w = _arena(3)
+	var me := w.controlled()
+	me.stolen_frames = 100
+	me.stolen_damage = 10.0
+	me.special_cooldown = 300
+	var boss := _foe(w, "swornSpear", 480.0)
+	_swing(boss, 1)
+	check(w.double_cross_wanted(me), "Double Cross on a boss swing (44 frames)")
+	w.fighter(boss.id).state_frame = 25
+	check(not w.double_cross_wanted(me), "not with 19 left")
+	w = _arena(3)
+	me = w.controlled()
+	me.stolen_frames = 100
+	_swing(_foe(w, "smugglerBrute", 470.0), 1)
+	check(not w.double_cross_wanted(me), "not on an ordinary enemy")
+	w = _arena(3)
+	me = w.controlled()
+	me.stolen_frames = 100
+	_swing(_foe(w, "swornSpear", 480.0), 1)
+	w.control(_kind(w, "orion").id)
+	check(not w.double_cross_wanted(_kind(w, "xaj")), "never for an AI Xaj")
+
+
+func _bots() -> void:
+	# The autopilot snatches a swing in reach.
+	var w := _arena()
+	_swing(_foe(w, "smugglerBrute", 470.0), 0)
+	var pilot := Autopilot.new(true)
+	var ev := w.step(pilot.input_for(w))
+	check(_count(ev, "snatched") == 1, "the bot snatches")
+	# An AI Xaj snatches by the same rule.
+	w = _arena()
+	var o := _kind(w, "orion")
+	w.control(o.id)
+	var x := _kind(w, "xaj")
+	x.ai_cooldown = 0
+	_swing(_foe(w, "smugglerBrute", 470.0), 0)
+	ev = _idle(w, 3)
+	check(_count(ev, "snatched") == 1, "an AI Xaj snatches")
+	# An AI Orion does not dodge or guard against an emptied swing.
+	var guarded := 0
+	for seed in range(1, 41):
+		w = World.from_level(P1.arena([], true), "xaj", t, seed, -1, {}, {"xaj": 0, "orion": 0})
+		w.controlled().pos.x = 300.0
+		o = _kind(w, "orion")
+		o.pos.x = 400.0
+		o.facing = 1.0
+		var b := _foe(w, "smugglerBrute", 470.0)
+		_swing(b, 0)
+		w.fighter(b.id).emptied = true
+		for e: Dictionary in _idle(w, 25):
+			if e.case in ["guarded", "dodged"] and int(e.id) == o.id:
+				guarded += 1
+	check(guarded == 0, "an AI Orion ignores an emptied swing (%d of 40)" % guarded)
+	# Nor does a step-3 Orion Interpose for him against one.
+	for empty: bool in [false, true]:
+		w = _arena(3)
+		o = _kind(w, "orion")
+		o.pos.x = 330.0
+		o.facing = 1.0
+		o.ai_cooldown = 0
+		var b := _foe(w, "smugglerBrute", 470.0)
+		_swing(b, 0)
+		var a := b.current_attack()
+		b.state_frame = a.windup - (o.spec.dodge.duration + 6)
+		b.emptied = empty
+		var dodged := false
+		for e: Dictionary in _idle(w, 3):
+			dodged = dodged or (e.case == "dodged" and int(e.id) == o.id)
+		check(dodged != empty, "a step-3 Orion interposes %s" % ("never against an emptied swing" if empty else "against a live one"))
+	# The bot doubles on a boss swing while it holds a blow, Snatch cooling down.
+	w = _arena(3)
+	var me := w.controlled()
+	me.stolen_frames = 100
+	me.stolen_damage = 10.0
+	me.special_cooldown = 300
+	_swing(_foe(w, "swornSpear", 480.0), 1)
+	ev = w.step(Autopilot.new(true).input_for(w))
+	check(_count(ev, "doubleCrossed") == 1, "the bot double-crosses a boss swing")

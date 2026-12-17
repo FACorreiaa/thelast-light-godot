@@ -335,6 +335,9 @@ func step(input: InputFrame) -> Array:
 			elif f.spec.special.get("case", "") == "rewire" and f.is_actionable() and (rewire_wanted(f) or overclock_wanted(f)):
 				# Elyra under AI. Step 0 included: Rewire is hers from the start.
 				inp.special = true
+			elif f.spec.special.get("case", "") == "snatch" and f.is_actionable() and (snatch_wanted(f) or short_change_wanted(f)):
+				# Xaj under AI, by the bot's rule; never Double Cross (double_cross_wanted is the player's only).
+				inp.special = true
 			if f.team == "hero" and level != null:
 				_navigate(f, inp, lead_snap)
 			_latch(f, inp)
@@ -1654,6 +1657,52 @@ func snatch_target(me: Fighter, swinging := true) -> int:
 		best = t
 		best_gap = gap
 	return best
+
+
+## Port-only (Xaj's bots): Snatch a swing in reach with at least 6 frames left of its windup and active frames.
+func snatch_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "snatch" or f.special_cooldown != 0 or f.stolen_frames > 0 or not f.on_ground \
+			or not f.is_actionable():
+		return false
+	var t := snatch_target(f)
+	if t < 0:
+		return false
+	var a := fighters[t].current_attack()
+	return a.windup + a.active - fighters[t].state_frame >= 6
+
+
+## Port-only (Xaj's bots): Short Change (Progression) when no swing is in reach, on the standing enemy Snatch would
+## take, if it faces Orion or stands within 80 of Xaj.
+func short_change_wanted(f: Fighter) -> bool:
+	if f.spec.special.get("case", "") != "snatch" or f.step <= 0 or not Progression.has(f, "short_change") \
+			or f.special_cooldown != 0 or f.stolen_frames > 0 or not f.on_ground or not f.is_actionable():
+		return false
+	if snatch_target(f) >= 0:
+		return false
+	var t := snatch_target(f, false)
+	if t < 0:
+		return false
+	var e := fighters[t]
+	if absf(e.pos.x - f.pos.x) <= 80.0:
+		return true
+	for g in fighters:
+		if g.kind == "orion" and g.team == f.team and g.is_alive() and (g.pos.x - e.pos.x) * e.facing > 0.0:
+			return true
+	return false
+
+
+## Port-only (Xaj's bots): Double Cross (Progression) while holding a blow, on a boss swing in reach with 20 or more
+## frames left of its windup and active frames. The player's Xaj only: an AI Xaj never doubles.
+func double_cross_wanted(f: Fighter) -> bool:
+	if f.id != controlled_id or f.spec.special.get("case", "") != "snatch" or f.step <= 0 \
+			or not Progression.has(f, "double_cross") or f.stolen_frames <= 0 or f.doubled or not f.on_ground \
+			or not f.is_actionable():
+		return false
+	var t := snatch_target(f)
+	if t < 0 or not fighters[t].spec.boss:
+		return false
+	var a := fighters[t].current_attack()
+	return a.windup + a.active - fighters[t].state_frame >= 20
 
 
 func _resolve_commands(events: Array) -> void:

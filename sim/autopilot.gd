@@ -79,6 +79,9 @@ func _input_for(world: World) -> InputFrame:
 	# Port-only: Lira, reading.
 	if me.state == Fighter.St.RECITE:
 		return world.reciting_input(me)
+	# Port-only: Xaj, reaching for a swing.
+	if me.state == Fighter.St.SNATCH:
+		return InputFrame.neutral()
 	var special := _kit_special(me, world)
 	if special != null:
 		return special
@@ -556,6 +559,9 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 	var word := world.last_word_wanted(me)
 	if word != 0.0:
 		return InputFrame.make(word * 0.02, false, false, false, false, true)
+	# Port-only: Xaj's Double Cross is pressed while Snatch cools down.
+	if world.double_cross_wanted(me):
+		return InputFrame.make(0.0, false, false, false, false, true)
 	if not (me.special_cooldown == 0 and me.is_actionable()):
 		return null
 	match me.spec.special.get("case", ""):
@@ -578,6 +584,9 @@ func _kit_special(me: Fighter, world: World) -> InputFrame:
 			return InputFrame.make(0.0, false, false, false, false, true) if world.recite_wanted(me) else null
 		"rewire":
 			return InputFrame.make(0.0, false, false, false, false, true) if world.rewire_wanted(me) else null
+		"snatch":
+			return InputFrame.make(0.0, false, false, false, false, true) \
+				if world.snatch_wanted(me) or world.short_change_wanted(me) else null
 		"hold":
 			var toward := world.hold_wanted(me)
 			return InputFrame.make(toward * 0.02, false, false, false, false, true) if toward != 0.0 else null
