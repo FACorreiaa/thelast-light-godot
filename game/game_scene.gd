@@ -369,6 +369,18 @@ func _build_scenery() -> void:
 		_build_room_floor()
 
 
+## A gate that nothing in its level can open (the Front Gate behind Xaj, DEC-035): no lever or plate it needs exists.
+## It is drawn as a plain barred gate with no lamps, so it never reads as a puzzle to solve.
+static func is_sealed(gate: Level.Gate, level: Level) -> bool:
+	if gate.inverted or gate.opens_with.is_empty():
+		return false
+	for id in gate.opens_with:
+		if level.levers.any(func(l: Level.Lever) -> bool: return l.id == id) \
+				or level.plates.any(func(p: Level.Plate) -> bool: return p.id == id):
+			return false
+	return true
+
+
 ## A gate and the levers and plates that open it share a colour, so the link reads at a glance.
 func _puzzle_colour(input_id: int, level: Level) -> Color:
 	var colours := [Palette.CYAN, Palette.GOLD, Palette.VIOLET, Palette.EMBER]
@@ -446,6 +458,15 @@ func _build(level: Level) -> void:
 		Palette.GOLD, 3, 8, -2))
 
 
+## Plain steel, two leaves with a seam and heavy cross-bars: shut for good, not waiting on a lever.
+func _build_sealed_gate(node: Node2D, w: float, h: float) -> void:
+	var steel := Color(0.72, 0.76, 0.82)
+	node.add_child(_shape(SkPath.rect(0, 0, w, h), Palette.BODY, Sk.with_alpha(steel, 0.7), 2))
+	node.add_child(_shape(SkPath.rect(w / 2.0 - 0.5, 4, 1, h - 8), Sk.with_alpha(steel, 0.45), CLEAR))
+	for y: float in [h * 0.22, h * 0.5, h * 0.78]:
+		node.add_child(_shape(SkPath.rect(-3, y - 3, w + 6, 6), Sk.with_alpha(steel, 0.55), CLEAR))
+
+
 func _build_puzzles(level: Level) -> void:
 	for gate in level.gates:
 		if not world.gate_platform.has(gate.id) or not platform_nodes.has(world.gate_platform[gate.id]):
@@ -453,9 +474,14 @@ func _build_puzzles(level: Level) -> void:
 		var node: Node2D = platform_nodes[world.gate_platform[gate.id]]
 		for c in node.get_children():
 			c.free()
-		var colour := _puzzle_colour(gate.id, level)
 		var w := gate.box.max_x - gate.box.min_x
 		var h := gate.box.max_y - gate.box.min_y
+		if is_sealed(gate, level):
+			_build_sealed_gate(node, w, h)
+			gate_lamps[gate.id] = []
+			Sk.z(node, -1)
+			continue
+		var colour := _puzzle_colour(gate.id, level)
 		node.add_child(_shape(SkPath.rounded_rect(0, 0, w, h, 3), Palette.BODY, Sk.with_alpha(colour, 0.8), 2))
 		var y := 24.0
 		while y < h - 10.0:

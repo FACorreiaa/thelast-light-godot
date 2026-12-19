@@ -905,6 +905,12 @@ func _xaj_run() -> void:
 	cfg.load(SaveDir.path("progress.cfg"))
 	check(String(cfg.get_value("progress", "lead", "")) == "xaj" and String(cfg.get_value("progress", "level", "")) == "front_gate",
 		"his run is saved")
+	# The gate behind him is sealed: nothing opens it, so it shows no lamps and not a puzzle gate's colour.
+	var lv: Level = app.scene.world.level
+	check(lv.gates.size() == 1 and GameScene.is_sealed(lv.gates[0], lv), "the Front Gate's gate is sealed")
+	check((app.scene.gate_lamps.get(lv.gates[0].id, [null]) as Array).is_empty(), "and draws no lamps")
+	var locks := Level.load_id("lock_works")
+	check(locks.gates.all(func(g: Level.Gate) -> bool: return not GameScene.is_sealed(g, locks)), "a puzzle gate is not sealed")
 	app.queue_free()
 	await _frames(2)
 
