@@ -131,8 +131,10 @@
         "maxX": 64.0,
         "maxY": 170.0
       },
-      "opensWith": [],
-      "inverted": true,
+      "opensWith": [
+        99
+      ],
+      "inverted": false,
       "inOrder": false
     }
   ],

@@ -59,7 +59,7 @@ Risks his market position to expose an exploitative trade system.
 
 ## Possible endings (ALTERNATE)
 
-The Last Light 2D: he goes home to give something away (DEC-035, WC-046).
+The Last Light 2D: he means to go home and give something away (DEC-035, WC-046); whether he does stays open.
 
 ## Relationships (PROPOSED)
 

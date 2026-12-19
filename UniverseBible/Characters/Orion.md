@@ -27,8 +27,9 @@
   epilogue, by the trust choice, he asks her to check every line of her record against him, or to write down what
   she saw him do.
 - He meets Xaj at the Front Gate: "You came in through the front gate. I have not seen anyone do that." (WC-043,
-  DEC-035). Asked what he offers, he says "Nothing you could sell." In Xaj's epilogue, by the trust choice, he tells
-  Xaj he has started giving already, or to give where he cannot watch what happens next.
+  DEC-035). Asked what he offers, he says "Nothing you could sell." In Xaj's epilogue, by the trust choice, he says
+  "You walked beside me and never sent a bill. I think you have started already.", or "Then give it where you cannot
+  watch what happens next." Whether Xaj gives anything stays open (WC-046).
 
 ## Personality (PROPOSED)
 

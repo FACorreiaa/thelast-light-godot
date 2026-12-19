@@ -686,18 +686,33 @@ func _front_gate() -> void:
 				if e.case == "joined":
 					joined = true
 					early = snatched
-			if not behind.is_empty():
-				var open: float = w.gate_open.get((behind[0] as Level.Gate).id, 1.0)
-				if w.frame == 180:
-					check(open == 0.0, "the gate behind him has shut by 3 s, seed %d" % seed)
-				elif w.frame > 180 and open > 0.0:
-					reopened = true
+			if not behind.is_empty() and float(w.gate_open.get((behind[0] as Level.Gate).id, 1.0)) > 0.0:
+				reopened = true
 		var hp := 0.0
 		for f: Fighter in w.fighters:
 			if f.kind == "xaj":
 				hp = f.hp
 		print("front gate, seed %d: complete %s in %.0f s, he ends on %.0f of %.0f" % [seed, w.is_complete,
 			w.frame / 60.0, hp, t.spec("xaj").max_hp])
-		check(not reopened, "and never opens again, seed %d" % seed)
+		check(not reopened, "the gate behind him is shut on every step, seed %d" % seed)
 		check(w.is_complete, "he gets through the Front Gate, seed %d" % seed)
 		check(joined and early, "and snatches before Orion joins, seed %d" % seed)
+	_held_left(lv)
+
+
+## Review fix: no lead can get behind the shut gate. Each holds left (dodging too) from the first step, then turns
+## right: it must stand clear of the gate, never behind it.
+func _held_left(lv: Level) -> void:
+	var gate: Level.Gate = lv.gates.filter(func(g: Level.Gate) -> bool: return g.box.max_x < lv.start.x)[0]
+	for lead: String in ["caelen", "seraphine", "nimue", "valen", "elyra", "lira", "xaj"]:
+		var w := World.from_level(lv, lead, t, 1, -1, {}, {lead: 0, "orion": 0})
+		var events: Array = []
+		for i in 240:
+			var inp := InputFrame.neutral()
+			inp.move_x = -1.0 if i < 120 else 1.0
+			inp.dodge = i % 30 == 0
+			events.append_array(w.step(inp))
+		var me := w.controlled()
+		check(me.hurtbox().min_x >= gate.box.max_x - 0.001 and me.pos.x > lv.start.x,
+			"%s can't get behind the gate and walks on (x %.0f)" % [lead, me.pos.x])
+		check(events.all(func(e: Dictionary) -> bool: return e.case != "gate"), "%s: the gate never moves" % lead)
