@@ -1,6 +1,6 @@
 {
   "name": "The Front Gate",
-  "width": 3900.0,
+  "width": 4000.0,
   "start": {
     "x": 120.0,
     "y": 0.0
@@ -10,7 +10,7 @@
       "box": {
         "minX": -200.0,
         "minY": -460.0,
-        "maxX": 1500.0,
+        "maxX": 1250.0,
         "maxY": 0.0
       },
       "oneWay": false,
@@ -22,10 +22,24 @@
     },
     {
       "box": {
-        "minX": 1240.0,
-        "minY": 87.0,
-        "maxX": 1360.0,
-        "maxY": 105.0
+        "minX": 1250.0,
+        "minY": -460.0,
+        "maxX": 1900.0,
+        "maxY": 70.0
+      },
+      "oneWay": false,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 1650.0,
+        "minY": 142.0,
+        "maxX": 1770.0,
+        "maxY": 160.0
       },
       "oneWay": true,
       "travel": {
@@ -36,10 +50,10 @@
     },
     {
       "box": {
-        "minX": 1390.0,
-        "minY": 172.0,
-        "maxX": 1500.0,
-        "maxY": 190.0
+        "minX": 1800.0,
+        "minY": 232.0,
+        "maxX": 1900.0,
+        "maxY": 250.0
       },
       "oneWay": true,
       "travel": {
@@ -50,9 +64,37 @@
     },
     {
       "box": {
-        "minX": 1600.0,
+        "minX": 1900.0,
         "minY": -460.0,
-        "maxX": 2350.0,
+        "maxX": 2000.0,
+        "maxY": -30.0
+      },
+      "oneWay": false,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 2000.0,
+        "minY": -460.0,
+        "maxX": 2700.0,
+        "maxY": 70.0
+      },
+      "oneWay": false,
+      "travel": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "period": 0
+    },
+    {
+      "box": {
+        "minX": 2700.0,
+        "minY": -460.0,
+        "maxX": 3150.0,
         "maxY": 0.0
       },
       "oneWay": false,
@@ -64,38 +106,10 @@
     },
     {
       "box": {
-        "minX": 2350.0,
+        "minX": 3150.0,
         "minY": -460.0,
-        "maxX": 2450.0,
-        "maxY": 75.0
-      },
-      "oneWay": false,
-      "travel": {
-        "x": 0.0,
-        "y": 0.0
-      },
-      "period": 0
-    },
-    {
-      "box": {
-        "minX": 2450.0,
-        "minY": -460.0,
-        "maxX": 3100.0,
-        "maxY": 150.0
-      },
-      "oneWay": false,
-      "travel": {
-        "x": 0.0,
-        "y": 0.0
-      },
-      "period": 0
-    },
-    {
-      "box": {
-        "minX": 3100.0,
-        "minY": -460.0,
-        "maxX": 4100.0,
-        "maxY": 0.0
+        "maxX": 4200.0,
+        "maxY": -80.0
       },
       "oneWay": false,
       "travel": {
@@ -108,10 +122,10 @@
   "hazards": [
     {
       "box": {
-        "minX": 3560.0,
-        "minY": 0.0,
-        "maxX": 3592.0,
-        "maxY": 150.0
+        "minX": 3660.0,
+        "minY": -80.0,
+        "maxX": 3692.0,
+        "maxY": 70.0
       },
       "damage": 12.0,
       "period": 150,
@@ -140,19 +154,19 @@
   ],
   "checkpoints": [
     {
-      "x": 1720.0,
-      "y": 0.0
+      "x": 1320.0,
+      "y": 70.0
     },
     {
-      "x": 2560.0,
-      "y": 150.0
+      "x": 2760.0,
+      "y": 0.0
     }
   ],
   "pickups": [
     {
       "id": 1,
       "pos": {
-        "x": 420.0,
+        "x": 380.0,
         "y": 40.0
       },
       "secret": false
@@ -160,24 +174,24 @@
     {
       "id": 2,
       "pos": {
-        "x": 1445.0,
-        "y": 235.0
+        "x": 1850.0,
+        "y": 315.0
       },
       "secret": true
     },
     {
       "id": 3,
       "pos": {
-        "x": 2700.0,
-        "y": 190.0
+        "x": 2950.0,
+        "y": 40.0
       },
       "secret": false
     },
     {
       "id": 4,
       "pos": {
-        "x": 3460.0,
-        "y": 40.0
+        "x": 3560.0,
+        "y": -40.0
       },
       "secret": false
     }
@@ -186,65 +200,65 @@
     {
       "kind": "forgedSoldier",
       "pos": {
-        "x": 700.0,
+        "x": 650.0,
         "y": 0.0
       }
     },
     {
       "kind": "forgedSoldier",
       "pos": {
-        "x": 1150.0,
+        "x": 1100.0,
         "y": 0.0
       }
     },
     {
       "kind": "forgedSoldier",
       "pos": {
-        "x": 1820.0,
-        "y": 0.0
+        "x": 1480.0,
+        "y": 70.0
       }
     },
     {
       "kind": "forgedSoldier",
       "pos": {
-        "x": 1900.0,
-        "y": 0.0
+        "x": 1560.0,
+        "y": 70.0
       }
     },
     {
       "kind": "scrapDrone",
       "pos": {
-        "x": 2150.0,
-        "y": 0.0
+        "x": 2350.0,
+        "y": 70.0
       }
     },
     {
       "kind": "scrapDrone",
       "pos": {
-        "x": 2230.0,
-        "y": 0.0
+        "x": 2430.0,
+        "y": 70.0
       }
     },
     {
       "kind": "forgedSoldier",
       "pos": {
-        "x": 3300.0,
-        "y": 0.0
+        "x": 3380.0,
+        "y": -80.0
       }
     },
     {
       "kind": "sentryCore",
       "pos": {
-        "x": 3420.0,
-        "y": 40.0
+        "x": 3500.0,
+        "y": -40.0
       }
     }
   ],
   "partner": {
     "kind": "orion",
     "pos": {
-      "x": 2800.0,
-      "y": 150.0
+      "x": 2900.0,
+      "y": 0.0
     }
   },
   "boss": null,
@@ -259,6 +273,6 @@
       "cue": "partnerJoins"
     }
   ],
-  "exitX": 3700.0,
+  "exitX": 3800.0,
   "killY": -260.0
 }
