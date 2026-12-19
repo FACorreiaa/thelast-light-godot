@@ -6,13 +6,14 @@ Status: **PROPOSED.** Choices the creator made on 2026-12-19, in their words:
 - thread **1**: Orion's past;
 - confession **A**: he says it plainly (a disposal unit; sent to end people; stopped when one held up a light).
 
-Every line below and every claim (WC-047 to WC-050) still needs the creator's verdict. One question is open: see
-"Open: did he end anyone before he stopped?".
+Every line below and every claim (WC-047 to WC-050) still needs the creator's verdict. Four choices are the creator's:
+see "Bold or safe: the creator's calls".
 
-Revised after a Fable canon review (2026-12-19): the review found lines that settled UNKNOWNs by inference (the Still
-Quarter's people, the AI's place in the Heart, Xaj knowing the AI's reasoning before it speaks), lines that clashed with
-what is on screen (hostile enemies on the "unguarded" frame, a Mason that does not lay ground), a wrong claim (WC-051,
-dropped) and a wrong build note (scene triggers change the recorded replay events). All are fixed below.
+Revised after a Fable canon review (2026-12-19). Changed without asking, because they were errors: lines that clashed
+with what is on screen (hostile enemies on the "unguarded" frame, a Mason that does not lay ground), Xaj knowing the
+AI's reasoning before it speaks, a wrong claim (WC-051, dropped) and a wrong build note (scene triggers change the
+recorded replays). Not changed without asking: where the review's safer wording would replace a line the creator was
+shown when picking option 1 or A, both versions are set out below for the creator to choose.
 
 ## Intent
 
@@ -62,9 +63,13 @@ did." (WC-033) and Orion's "I cannot tell you it is wrong. I can tell you it nev
 - Story and level data only; no sim or game code. Cues used, all existing (`sim/level.gd`): `start`, `bossWakes`,
   `complete`.
 - **Replays: the Godot goldens of these five levels will change, by design.** A firing scene adds
-  `{"case": "scene", "id": ...}` to that step's events (`sim/world.gd` `_cue_scenes`), and `tests/replay.gd` hashes
-  events per step. Rule for the re-record: state hashes unchanged on every step; event hashes change only on the step
-  where a new scene fires. The 64 Swift replays do not touch Chapter 4 and must not move.
+  `{"case": "scene", "id": ...}` to that step's events and records it in `fired_scenes` (`sim/world.gd` `_cue_scenes`),
+  and `firedScenes` is part of the hashed state (`world.gd` state dump). So from the first firing step on, the state
+  hash changes too. Rule for the re-record: on every step, dump old and new state and diff them; the only differing key
+  is `firedScenes`, and the only differing events are the new `scene` ones. Same step count, same outcome. The 64 Swift
+  replays do not touch Chapter 4 and must not move.
+- `bossWakes` has never been used in `masons_span` or `heart`. Bosses start asleep and wake when a hero comes near
+  (`world.gd`, the "woke" event), the rooted Heart included, so it should fire; a test must prove both intros play.
 - Scene shape: the `warden.wake` shape. Lead lines chained by `requires.lead` / `otherwise` (Nimue's line also has
   `requires` and its `otherwise` goes to the Orion line), then Orion's line by `requires.orion` with a `neutral`
   fallback. `mason.end` starts at `orion` (`start: "orion"`), runs `orion → orion2 → orion3 → <lead chain> → trusted /
@@ -176,21 +181,28 @@ No VOICE: the Heart has no face and no voice until it is beaten (WC-026, DEC-019
 
 57 lines: 42 lead lines, 15 Orion lines.
 
-## Open: did he end anyone before he stopped?
+## Bold or safe: the creator's calls
 
-"I was sent to end people. One of them held up a lamp." leaves it open whether that one was the first. The cast sheet
-(PROPOSED) leans yes ("a killer's body used to protect"; weakness "his past acts"). Valen's `mason.end` line depends on
-it:
-- **Yes** (recommended: it is what "plainly" reads as, and it gives WC-033 its weight). Orion adds, after `orion2`:
-  "I did, many times, before that night." Valen: "Then you've stood on both sides of people. I know which side I'm
-  walking with."
-- **Left open.** No added line. Valen: "Then you know what you were sent to do. I'm walking with the one who stopped."
+The scene tables above use the **safe** wording. The **bold** wording is what the creator saw when picking option 1
+("I know this work. I was built to finish it.", "I did this to people once") and A ("the ones who would not convert").
+The Fable review flagged each bold line as settling something; that is the creator's call, not an error. Option 1 was
+pitched as settling "what did he defect from?": the safe column keeps that UNKNOWN, the bold column settles it.
+
+| # | Where | Bold (as pitched) | Safe (review) | Bold settles |
+|---|---|---|---|---|
+| 1 | `still.arrive`, Orion | "I know this work. I was built to finish it." | "I have stood in streets this quiet. I did not think I would again." | With the confession, that the Still Quarter's people were ended, or that his kind did this (WC-025 UNKNOWN today). Ties disposal units to the AI's plan. |
+| 2 | `mason.end`, orion2 | "I was built for disposal. I was sent to end the ones who would not convert." | "I was built for disposal. I was sent to end people." | That people were converted into something (WC-025), and that they were given a choice, against the shipped "it never asked" (WC-028). |
+| 3 | `heart.wake`, Orion beside | "I served this once. Not again, and not to you. When the floor erupts, take a ledge. Up close it strikes all around." | "I did work like this once. Never again. When the floor erupts, …" | What he defected from (the Engine, or what runs it), and that the AI is at the Heart (voice A placed it nowhere). Only on the trusted branch. |
+| 4 | after `orion2`: did he end anyone before he stopped? | **Yes**: Orion adds "I did, many times, before that night." Valen: "Then you've stood on both sides of people. I know which side I'm walking with." | **Left open**: no added line. Valen: "Then you know what you were sent to do. I'm walking with the one who stopped." | That he killed. Option A as pitched read "retired (killed) people", and the cast sheet says "during one execution", so **yes is the default** unless the creator says otherwise. |
+
+The anti-goals above describe the safe column; each bold pick settles the item named in its row, and its claim moves
+into CANON with it.
 
 ## World claims (PROPOSED, WC-047 to WC-050)
 
 | ID | Claim | Notes |
 |---|---|---|
-| WC-047 | **Orion's past.** Orion was built for disposal and sent to end people. He stopped when one of them held up a lamp, and he does not know why that stopped him. *(If "yes" above: he had ended people before that night.)* Who sent him, why, where and when stay UNKNOWN. | Moves part of his PROPOSED history to WORKING. "Wouldn't convert" and "broke his own restraint" stay PROPOSED. Amends WC-033 (it said nothing about why he changed; now: a lamp, reason unknown to him). |
+| WC-047 | **Orion's past.** Orion was built for disposal and sent to end people. He stopped when one of them held up a lamp, and he does not know why that stopped him. He had ended people before that night (call 4, default yes). Who sent him, why, where and when stay UNKNOWN. | Moves part of his PROPOSED history to WORKING. "Wouldn't convert" and "broke his own restraint" stay PROPOSED. Amends WC-033 (it said nothing about why he changed; now: a lamp, reason unknown to him). |
 | WC-048 | **Orion has stood in streets as quiet as the Still Quarter's** before, and did not expect to again. | His observation. Says nothing about this quarter's people (WC-025 stays UNKNOWN). |
 | WC-049 | **The Still Quarter is kept up**: things in it still run, nothing is written anywhere, and the heroes see nobody living there. | Detail on WC-025; holds with or without Stand-ins (Stand-ins are not living). |
 | WC-050 | **The Scaffold Ways' builders do not look up from the work**, and the heroes see no overseer. | Observation; detail on WC-024. |
