@@ -1,8 +1,9 @@
 # Xaj's story: design (DRAFT-022)
 
-Status: **PROPOSED, awaiting the creator's picks and approval.** Nothing here is canon until the creator approves it;
-the approval and the creator's exact words go in `UniverseBible/DECISION_LOG.md`. The kit's delegation (DEC-034,
-"go with your recommended defaults") covered his moves only, not his story.
+Status: **APPROVED (DEC-035, 2026-12-19).** The creator's words: "The Front Gate (Recommended)" for his opening,
+"Gives something away (Recommended)" for his epilogue, "Approve as written" for his lines, his card and the Lantern
+Cities faction card, and "Approve all four" for the world claims (WC-043 to WC-046). The kit's delegation (DEC-034)
+covered his moves only; this approval covers his story.
 
 ## Intent
 
@@ -47,11 +48,11 @@ someone who treats every bond as a transaction learn to give without controlling
     a trade. That stays for a later story to use or drop.
 - **Anti-goal:** Orion hinting at Xaj's trade. Orion says only what he knows (WC-014) and cannot lie (DEC-012).
 
-## Decision 1 (yours): his opening
+## Decision 1 (made): his opening, "The Front Gate"
 
 Three ways in were considered. Each lists what it would make true.
 
-### A. The Front Gate (recommended)
+### A. The Front Gate (picked)
 
 A new small level, **The Front Gate**: the Foundry's main gate and the ground just inside it, sized like the Sun
 Gauges, leading into the Foundry Yard. Xaj walks in the front, because he has come to find out what the dark is
@@ -61,7 +62,7 @@ It claims only that the Foundry has a front gate a person can walk through, that
 that way, and that it shut behind Xaj. It says nothing about trade, debts, or what he sells. That is why it is
 recommended: it claims the least.
 
-### B. The Freight Lift
+### B. The Freight Lift (not picked)
 
 He rides up the shaft the Foundry's crates go down, to see where the goods start. It is a good broker's entrance, but
 it claims a freight lift that sends crates to the Cities, and it puts him beside Foundry goods in his first scene.
@@ -161,9 +162,9 @@ Notes on the closest lines:
 - `road.arrive` gives him a reason to go on, as every lead has one (WC-023). It reuses the approved Dawnfaith seal in
   the ledgers (WC-018).
 
-## Decision 2 (yours): his epilogue (ALTERNATE, like the others)
+## Decision 2 (made): his epilogue, "Gives something away" (ALTERNATE, like the others)
 
-### A. Gives something away (recommended)
+### A. Gives something away (picked)
 
 He is going home to give something away. He doesn't say what, or to whom. It raises his question and doesn't answer
 it.
@@ -178,7 +179,7 @@ Two things to weigh before picking A:
   road nobody charges for").
 - Orion's watched line states Xaj's PROPOSED question almost word for word. Approving it makes that question his.
 
-### B. Back to business
+### B. Back to business (not picked)
 
 He stays the man he was, and keeps the arc open for a later story.
 
@@ -188,7 +189,7 @@ He stays the man he was, and keeps the arc open for a later story.
 
 B claims more than it seems: what he saw at the Heart becomes his next trade.
 
-## World claims to approve (for opening A and epilogue A)
+## World claims (approved: WC-043 to WC-046)
 
 1. **The Foundry has a front gate a person can walk through, and Orion has not seen anyone come in that way**
    (`gate.orion`). Orion's own observation (WC-014). Who else uses the gate stays UNKNOWN.
