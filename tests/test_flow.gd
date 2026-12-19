@@ -366,6 +366,7 @@ func _run() -> void:
 	await _valen_run()
 	await _elyra_run()
 	await _lira_run()
+	await _xaj_run()
 	await _hero_pick()
 	await _valen_drawn()
 	await _elyra_drawn()
@@ -892,8 +893,23 @@ func _lira_run() -> void:
 	app.queue_free()
 	await _frames(2)
 
-## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen, and
-## the Foundry one with Caelen then Elyra (DEC-029).
+func _xaj_run() -> void:
+	var app := await _launch()
+	app.begin("xaj")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "xaj", "his story is not muted")
+	check(app.scene.world.level.name == "The Front Gate", "his run opens at the Front Gate")
+	check(app.story.is_active() and app.story.runner.scene_id == "gate.arrive", "and his arrival plays")
+	check(app.story.state.flags.get("lead") == "xaj", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "xaj" and String(cfg.get_value("progress", "level", "")) == "front_gate",
+		"his run is saved")
+	app.queue_free()
+	await _frames(2)
+
+## New Game (DEC-026): every faction opens a hero pick: the Dawnfaith with Seraphine, Valen and Lira, the Foundry with
+## Caelen then Elyra (DEC-029), the Lantern Cities with Nimue then Xaj (DEC-035).
 func _hero_pick() -> void:
 	var app := await _launch()
 	var texts := func() -> Array:
@@ -902,9 +918,11 @@ func _hero_pick() -> void:
 		return app.menus.find_children("*", "TextureRect", true, false).size()
 	app.new_game()
 	await _frames(2)
-	check(portraits.call() == 6, "the faction pick shows six heroes on three cards (%d)" % portraits.call())
-	check(texts.call().has("Caelen · Elyra") and texts.call().count("Two ways in. Choose your hero next.") == 1,
+	check(portraits.call() == 7, "the faction pick shows seven heroes on three cards (%d)" % portraits.call())
+	check(texts.call().has("Caelen · Elyra") and texts.call().count("Two ways in. Choose your hero next.") == 2,
 		"the Foundry card names both heroes")
+	check(texts.call().has("Nimue · Xaj") and not texts.call().has("THE SMUGGLER"),
+		"the Lantern Cities card names both heroes, not Nimue's card (DEC-035)")
 	check(texts.call().has("Seraphine · Valen · Lira") and texts.call().has("Three ways in. Choose your hero next."),
 		"the Dawnfaith card names all three heroes (DEC-033)")
 	app.pick_faction("dawnfaith")
@@ -961,9 +979,28 @@ func _hero_pick() -> void:
 	await _frames(2)
 	(app.menus._keys[KEY_3] as Callable).call()
 	await _frames(2)
-	check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == "nimue", "a one-hero faction starts at once: nimue")
+	check(app.screen == GameApp.Screen.HERO_PICK and app.picked_faction == "lanternCities",
+		"3 on the faction pick opens the Lantern Cities' hero pick")
+	var lc: Array = texts.call()
+	check(portraits.call() == 2 and lc.find("Nimue") >= 0 and lc.find("Nimue") < lc.find("Xaj"), "Nimue, then Xaj")
+	check(lc.has("THE BROKER") and lc.has("“Everything has a price. Even hope.”")
+		and lc.has("Walk in the Foundry's front gate. Find out what the dark is worth before anyone else does."), "Xaj's card")
+	check(lc.has("THE SMUGGLER") and lc.has("“The night hides more than you think.”")
+		and lc.has("Slip in by the undercroft and bring your runners home."), "Nimue's card is unchanged")
+	(app.menus._keys[KEY_ESCAPE] as Callable).call()
+	await _frames(2)
+	check(app.screen == GameApp.Screen.FACTION_PICK, "Escape goes back from the Lantern Cities' hero pick")
+	for pair: Array in [[KEY_1, "nimue", "The Undercroft"], [KEY_2, "xaj", "The Front Gate"]]:
+		app.new_game()
+		await _frames(2)
+		app.pick_faction("lanternCities")
+		await _frames(2)
+		(app.menus._keys[pair[0]] as Callable).call()
+		await _frames(2)
+		check(app.screen == GameApp.Screen.PLAYING and app.scene.lead == pair[1] and app.scene.world.level.name == pair[2],
+			"the Lantern Cities' hero pick starts %s at %s" % [pair[1], pair[2]])
 	# Left alone, a hero pick stays: nothing chooses for the player.
-	for faction: String in ["foundry", "dawnfaith"]:
+	for faction: String in ["foundry", "dawnfaith", "lanternCities"]:
 		app.new_game()
 		await _frames(2)
 		app.pick_faction(faction)

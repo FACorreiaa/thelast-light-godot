@@ -46,6 +46,7 @@ Ember and amber, coal black, copper, fabric awnings, hanging lanterns, rooftops,
 | The Breach | WORKING (DEC-026) | A gap in the Foundry's outer wall; Valen's way in |
 | The Repair Bay | WORKING (DEC-029) | A floor of the Foundry where its machines are mended; Elyra's opening |
 | The Record Hall | WORKING (DEC-033) | Where the Foundry keeps its written records: orders, repairs, what it builds and why (WC-038); Lira's opening |
+| The Front Gate | WORKING (DEC-035) | The Foundry's main gate, which a person can walk through; Orion has not seen anyone come in that way (WC-043). It shut behind Xaj; why, and whether it opens again, stay UNKNOWN (WC-044). Xaj's opening |
 
 ## The Dimmed (name LOCKED, LC-006; everything else PROPOSED)
 

@@ -45,6 +45,15 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Dawnfaith land. Their seal was in his books. Everyone who sells has a shop somewhere.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue",
           "next": "orion"
         },
@@ -108,6 +117,14 @@
           "text": "The hour bells. I've read of them ringing through floods and fires. Never of this.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Bells that told everyone the hour for nothing. In the Cities, someone would charge you to listen.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue"
         },
@@ -183,6 +200,14 @@
           "text": "Every lamp here is lit with a prayer. I always wanted to know which part does the lighting.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Lamps lit, and nobody standing by to charge for them. I don't understand this place.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue"
         },
@@ -263,6 +288,15 @@
           "text": "Ask them what the oath says, word for word. I doubt they know.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "An oath with no price in it, and two of them keeping it. I wouldn't know where to open the bidding.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -353,6 +387,14 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Not one water-seller the whole way up. Someone's missing a trick.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -431,6 +473,15 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj",
+          "next": "oracle"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "They say you know how it ends. Name your price. I'm serious.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue",
           "next": "oracle"
         },
@@ -503,6 +554,15 @@
           "text": "She was certain, and she was afraid. I've never found one without the other.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "She offered everyone the end and asked nothing for it. Even I'd have named a price.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue",
           "next": "orion"

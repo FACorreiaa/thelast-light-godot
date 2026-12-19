@@ -90,7 +90,7 @@ func _port_scenes(lib: Story.Library, index: Dictionary) -> int:
 				if got != want[scene]:
 					print("MISMATCH %s for %s: %s" % [scene, flags, got])
 					bad += 1
-	return bad + _valen_scenes(lib) + _elyra_scenes(lib) + _lira_scenes(lib)
+	return bad + _valen_scenes(lib) + _elyra_scenes(lib) + _lira_scenes(lib) + _xaj_scenes(lib)
 
 
 ## What Orion adds in a shared scene after the lead's line, by the trust choice. The same for every lead.
@@ -232,6 +232,47 @@ func _lira_scenes(lib: Story.Library) -> int:
 	return _record_hall(lib) + _lead_scenes(lib, "lira", want)
 
 
+## Xaj's lines in the same 22 scenes (DEC-035).
+func _xaj_scenes(lib: Story.Library) -> int:
+	var epilogue := {"trusted": "ORION|You walked beside me and never sent a bill. I think you have started already.",
+		"watched": "ORION|Then give it where you cannot watch what happens next."}
+	var want := {
+		"hall.enter": [["XAJ|All this metal, standing still. I've never seen so much of anything with nobody haggling over it."], {}],
+		"locks.arrive": [["XAJ|Somebody went to a lot of trouble over these doors. Nobody locks up what isn't worth something."], {}],
+		"warden.wake": [["XAJ|Nothing gets past that one from the front, and it isn't taking offers. Pity. I had a good one."], WARDEN],
+		"protocol.end": [["XAJ|No offer, no counter, just a verdict. I've never trusted anything that won't haggle."], PROTOCOL],
+		"market.arrive": [["XAJ|The Ember Market. Smile at everyone, Orion. Smiles are free, and that's why they work."], {}],
+		"market.ratborn": [["XAJ|Ratborn. Pay them to leave and they come back hungrier. Drive them off."], {}],
+		"canal.arrive": [["XAJ|Cheap enough that you pay, dear enough that you notice. That's a well-set rate."], {}],
+		"roofs.arrive": [["ORION|Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+			"XAJ|Two for the price of one, and one's a fake. Oldest offer in the market."], {}],
+		"docks.arrive": [["XAJ|The Cinder Docks. One man takes a cut of every crate. I'd give a lot to see his books."], {}],
+		"vault.wake": [["CINDER KING|You walk in like a man with something to sell. Is it the machine?",
+			"XAJ|This one's not for sale. I'm as surprised as you are.",
+			"CINDER KING|Everything has a price. Even light. Especially light."], {}],
+		"vault.end": [["XAJ|Everyone who sold to him, written down and kept. That isn't a ledger. That's a hold."], VAULT],
+		"lamp.wake": [["LAMPLIGHTER|Light costs. This row hasn't paid.",
+			"XAJ|No payment, no light, and he collects in person. Clever. I hate it."], LAMP],
+		"road.arrive": [["XAJ|Dawnfaith land. Their seal was in his books. Everyone who sells has a shop somewhere.", ROAD], {}],
+		"bells.arrive": [["XAJ|Bells that told everyone the hour for nothing. In the Cities, someone would charge you to listen."], {}],
+		"cloister.arrive": [["XAJ|Lamps lit, and nobody standing by to charge for them. I don't understand this place."], {}],
+		"sworn.wake": [["SWORN SHIELD|We swore it together.", "SWORN SPEAR|We keep it together.",
+			"XAJ|An oath with no price in it, and two of them keeping it. I wouldn't know where to open the bidding."], SWORN],
+		"stair.arrive": [["XAJ|Not one water-seller the whole way up. Someone's missing a trick."], {}],
+		"oracle.wake": [["XAJ|They say you know how it ends. Name your price. I'm serious.",
+			"LAST ORACLE|I have seen how this ends. The light goes out, and everyone is finally still.",
+			"LAST ORACLE|I will not stop it. I will only make it gentle."], {}],
+		"oracle.end": [["XAJ|She offered everyone the end and asked nothing for it. Even I'd have named a price."], ORACLE],
+		"approach.arrive": [["XAJ|All this, built over a drowned city. I've priced a lot of things. I couldn't begin to price this."], {}],
+		"heart.end": [["VOICE|You have stopped the work. You have not stopped the reason for it.",
+			"VOICE|Every living thing burns a little of the light that is left. Mine do not.",
+			"VOICE|Look at the sun. Then tell me I am wrong.",
+			"XAJ|You've counted what we cost. You never counted what we're worth. I'd fire a clerk for books like that."], HEART],
+		"engine.epilogue": [["XAJ|I'm going home to give something away. Don't ask me what. I'm still haggling with myself."], epilogue],
+	}
+	return _front_gate(lib) + _lead_scenes(lib, "xaj", want)
+
+
 ## Each scene of `want` (scene -> [lines, Orion's line by the trust choice]) shows `lead` exactly those lines for both
 ## choices, and never a line spoken by another lead.
 func _lead_scenes(lib: Story.Library, lead: String, want: Dictionary) -> int:
@@ -251,7 +292,7 @@ func _lead_scenes(lib: Story.Library, lead: String, want: Dictionary) -> int:
 				bad += 1
 			for l: String in got:
 				var by := l.get_slice("|", 0).to_lower()
-				if by != lead and by in ["caelen", "seraphine", "nimue", "valen", "elyra", "lira"]:
+				if by != lead and by in ["caelen", "seraphine", "nimue", "valen", "elyra", "lira", "xaj"]:
 					print("MISMATCH %s %s shows another lead's line: %s" % [lead, scene, l])
 					bad += 1
 	return bad
@@ -298,6 +339,20 @@ func _record_hall(lib: Story.Library) -> int:
 		"LIRA|A machine that chose. That isn't in any book I've read.|Walk beside me. I have questions./Walk ahead, where I can study you."],
 		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "LIRA|Good. Then I'll ask the hard ones first."],
 		["ORION|Ahead. Study me as long as you like. I am not sure what you will find."])
+
+func _front_gate(lib: Story.Library) -> int:
+	return _opening(lib, "xaj", "gate.arrive",
+		["XAJ|The Foundry's front gate. I've never gone in the back way of anything, and I won't start here.",
+		"XAJ|And it shuts behind me. No refunds, then.",
+		"XAJ|Everyone's afraid of what's coming, and nobody can tell me what it's worth. I mean to find out first."],
+		"gate.orion", ["ORION|You came in through the front gate. I have not seen anyone do that.",
+		"XAJ|Few have my manners. And you haven't swung at me yet. Either you're a bargain or a trap.",
+		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+		"XAJ|A machine asking for help. What are you offering?",
+		"ORION|Nothing you could sell. I know the way, and I will walk it with you.",
+		"XAJ|Then you're the first honest seller I've met all year.|Walk beside me. That's a fair price./Walk ahead. Free things cost the most."],
+		["ORION|Beside, then. I still own nothing.", "XAJ|You keep saying that like it's a bad deal."],
+		["ORION|Ahead. Count what I cost you. I would like to know the sum."])
 
 ## An opening's two scenes: `arrive`, then `head` up to the choice (`line|first/second`), then what each pick shows and sets.
 func _opening(lib: Story.Library, lead: String, arrive: String, arrival: Array, meet: String, head: Array, trusted: Array, watched: Array) -> int:

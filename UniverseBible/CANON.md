@@ -60,6 +60,10 @@ register, the register wins until the conflict is resolved.
 | WC-040 | Lira in the Cities | The Cinder King knows a scholar on sight ("A scholar. Come to read my ledgers?"). | DEC-033 |
 | WC-041 | Bells and lamps | The hour bells rang through floods and fires, as Lira has read; never were they silent like this. The cloister's lamps are lit with a prayer; whether the prayer or the hand does the lighting is Lira's question, not answered. | DEC-033 |
 | WC-042 | Lira's record | After the Heart, Lira writes down what she saw there, all of it, so people can read it before they pray over it. Who reads it and how the faith takes it stay UNKNOWN. | DEC-033 |
+| WC-043 | The Front Gate | The Foundry has a front gate a person can walk through; Orion has not seen anyone come in that way ("I have not seen anyone do that."). Who else uses it stays UNKNOWN. | DEC-035 |
+| WC-044 | The gate shuts | The front gate shut behind Xaj, so his way out runs past the Protocol. Why it shut, and whether it opens again, stay UNKNOWN. | DEC-035 |
+| WC-045 | Xaj in the Cities | The Cinder King reads a seller by his manner ("You walk in like a man with something to sell. Is it the machine?"). It does not say whether they have met, and the King does not use his name. | DEC-035 |
+| WC-046 | Xaj's gift | After the Heart, Xaj means to go home and give something away. His intention only: what, to whom, and whether he does stay UNKNOWN. | DEC-035 |
 
 ## SHIPPED: in a build players have played
 

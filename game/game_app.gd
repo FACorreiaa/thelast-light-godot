@@ -78,8 +78,8 @@ func _ready() -> void:
 				screen = Screen.PAUSED
 			"factions":
 				screen = Screen.FACTION_PICK
-			"heroes", "heroes-foundry":
-				picked_faction = "foundry" if args[i + 1] == "heroes-foundry" else "dawnfaith"
+			"heroes", "heroes-foundry", "heroes-lantern":
+				picked_faction = {"heroes-foundry": "foundry", "heroes-lantern": "lanternCities"}.get(args[i + 1], "dawnfaith")
 				screen = Screen.HERO_PICK
 			"settings":
 				sheet = Sheet.SETTINGS

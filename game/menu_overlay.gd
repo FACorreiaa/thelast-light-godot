@@ -14,8 +14,8 @@ const FACTION_CARDS := [
 		"motive": "Two ways in. Choose your hero next.", "colour": Color(0.35, 0.92, 1.0)},
 	{"faction": "dawnfaith", "leads": ["seraphine", "valen", "lira"], "name": "THE DAWNFAITH", "themes": "Faith · Sacrifice · Renewal",
 		"motive": "Three ways in. Choose your hero next.", "colour": Color(1.0, 0.82, 0.4)},
-	{"faction": "lanternCities", "leads": ["nimue"], "name": "THE LANTERN CITIES", "themes": "Trade · Survival · Opportunity",
-		"colour": Color(0.78, 0.58, 1.0)},
+	{"faction": "lanternCities", "leads": ["nimue", "xaj"], "name": "THE LANTERN CITIES", "themes": "Trade · Survival · Opportunity",
+		"motive": "Two ways in. Choose your hero next.", "colour": Color(0.78, 0.58, 1.0)},
 ]
 
 ## What each lead's card says. Titles and quotes come from the concept art; the motive lines are the creator's
@@ -33,6 +33,8 @@ const LEAD_CARDS := {
 		"motive": "Read what the Foundry wrote down. Understand the dark before praying over it."},
 	"nimue": {"title": "The Smuggler", "quote": "The night hides more than you think.",
 		"motive": "Slip in by the undercroft and bring your runners home."},
+	"xaj": {"title": "The Broker", "quote": "Everything has a price. Even hope.",
+		"motive": "Walk in the Foundry's front gate. Find out what the dark is worth before anyone else does."},
 }
 
 

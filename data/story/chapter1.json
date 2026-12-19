@@ -388,6 +388,88 @@
         }
       }
     },
+    "gate.arrive": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "XAJ",
+          "text": "The Foundry's front gate. I've never gone in the back way of anything, and I won't start here.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "XAJ",
+          "text": "And it shuts behind me. No refunds, then.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "XAJ",
+          "text": "Everyone's afraid of what's coming, and nobody can tell me what it's worth. I mean to find out first."
+        }
+      }
+    },
+    "gate.orion": {
+      "start": "a",
+      "lines": {
+        "a": {
+          "speaker": "ORION",
+          "text": "You came in through the front gate. I have not seen anyone do that.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "XAJ",
+          "text": "Few have my manners. And you haven't swung at me yet. Either you're a bargain or a trap.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "ORION",
+          "text": "I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+          "next": "d"
+        },
+        "d": {
+          "speaker": "XAJ",
+          "text": "A machine asking for help. What are you offering?",
+          "next": "e"
+        },
+        "e": {
+          "speaker": "ORION",
+          "text": "Nothing you could sell. I know the way, and I will walk it with you.",
+          "next": "f"
+        },
+        "f": {
+          "speaker": "XAJ",
+          "text": "Then you're the first honest seller I've met all year.",
+          "choices": [
+            {
+              "text": "Walk beside me. That's a fair price.",
+              "next": "trusted",
+              "set": {
+                "orion": "trusted"
+              }
+            },
+            {
+              "text": "Walk ahead. Free things cost the most.",
+              "next": "watched",
+              "set": {
+                "orion": "watched"
+              }
+            }
+          ]
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Beside, then. I still own nothing.",
+          "next": "trusted2"
+        },
+        "trusted2": {
+          "speaker": "XAJ",
+          "text": "You keep saying that like it's a bad deal."
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Ahead. Count what I cost you. I would like to know the sum."
+        }
+      }
+    },
     "hall.enter": {
       "start": "caelen",
       "lines": {
@@ -428,6 +510,14 @@
           "text": "Every unit here has a number. Somewhere there's a book that says what each one is for.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "All this metal, standing still. I've never seen so much of anything with nobody haggling over it.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue"
         },
@@ -489,6 +579,15 @@
           "text": "It judged us by rules someone wrote down. I want that page.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "No offer, no counter, just a verdict. I've never trusted anything that won't haggle.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue",
           "next": "trusted"
@@ -569,6 +668,15 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Nothing gets past that one from the front, and it isn't taking offers. Pity. I had a good one.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue",
           "next": "trusted"
         },
@@ -643,6 +751,14 @@
           "text": "A lock is only a question with levers. Read it in order.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Somebody went to a lot of trouble over these doors. Nobody locks up what isn't worth something.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue"
         },
