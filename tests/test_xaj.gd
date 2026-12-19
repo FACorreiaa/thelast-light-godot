@@ -30,6 +30,7 @@ func _init() -> void:
 	_wants()
 	_bots()
 	_review_fixes()
+	_front_gate()
 	print("xaj: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -54,12 +55,17 @@ func _body() -> void:
 		and float(sp.get("stealScale", 0)) == 2.0 and float(sp.get("doubleScale", 0)) == 1.0 and int(sp.get("shortFrames", 0)) == 240,
 		"Snatch")
 	check(Fighter.team_of("xaj") == "hero", "he is a hero")
-	check(GameScene.PREVIEW_LEADS.get("xaj", "") == "nimue", "a preview lead on Nimue's route")
-	check(GameScene.route("xaj") == GameScene.route("nimue"), "he plays her levels")
+	check(not GameScene.PREVIEW_LEADS.has("xaj"), "he is no longer a preview lead")
+	var route := GameScene.route("xaj")
+	check(not route.is_empty() and route[0] == "front_gate", "his route opens at the Front Gate")
+	check(route.slice(1) == GameScene.route("nimue").slice(1), "then plays Nimue's levels")
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
 	for c: Dictionary in index.chapters:
-		check(not (c.route as Dictionary).has("xaj"), "no route of his own in %s" % c.id)
-	check((index.factions as Array).all(func(f: Dictionary) -> bool: return f.lead != "xaj"), "and no faction yet")
+		check((c.route as Dictionary).has("xaj"), "he has a route in %s" % c.id)
+	var factions: Array = index.factions
+	var at := factions.find_custom(func(f: Dictionary) -> bool: return f.id == "lanternCities" and f.lead == "xaj" and f.opening == "front_gate")
+	var nimue := factions.find_custom(func(f: Dictionary) -> bool: return f.id == "lanternCities" and f.lead == "nimue")
+	check(at >= 0 and at == nimue + 1, "he is a Lantern Cities lead after Nimue, opening at the Front Gate")
 
 
 ## Xaj (controlled, facing right at x 400) and Orion behind him at 200, alone in an arena; a test adds the enemies.
@@ -650,3 +656,48 @@ func _review_fixes() -> void:
 			dealt += float(e.damage)
 	check(is_equal_approx(dealt, 10.0 + 32.0) and w.controlled().stolen_frames == 0 and w.controlled().stolen_damage == 0.0,
 		"Closing Cut spends the held blow (%.1f)" % dealt)
+
+
+## His opening (DEC-035): the gate behind him shuts and stays shut, his first enemy comes alone so a first Snatch is
+## easy, and the bot, at his real health, snatches before Orion joins and reaches the exit.
+func _front_gate() -> void:
+	var lv := Level.load_id("front_gate")
+	if lv == null:
+		check(false, "the Front Gate loads")
+		return
+	check(lv.name == "The Front Gate", "its name")
+	var behind: Array = lv.gates.filter(func(g: Level.Gate) -> bool: return g.box.max_x < lv.start.x)
+	check(behind.size() == 1, "one gate stands behind the start")
+	var foes: Array = lv.enemies.duplicate()
+	foes.sort_custom(func(a: Level.Placement, b: Level.Placement) -> bool: return a.pos.x < b.pos.x)
+	check(foes.size() >= 2 and foes[1].pos.x - foes[0].pos.x >= 400.0, "his first enemy stands alone")
+	for seed in [1, 2, 3]:
+		var w := World.from_level(lv, "xaj", t, seed, -1, {}, {"xaj": 0, "orion": 0})
+		var pilot := Autopilot.new(true)
+		var snatched := false
+		var joined := false
+		var early := false
+		var reopened := false
+		for i in 60 * 150:
+			if w.is_over:
+				break
+			for e: Dictionary in w.step(pilot.input_for(w)):
+				snatched = snatched or e.case == "snatched"
+				if e.case == "joined":
+					joined = true
+					early = snatched
+			if not behind.is_empty():
+				var open: float = w.gate_open.get((behind[0] as Level.Gate).id, 1.0)
+				if w.frame == 180:
+					check(open == 0.0, "the gate behind him has shut by 3 s, seed %d" % seed)
+				elif w.frame > 180 and open > 0.0:
+					reopened = true
+		var hp := 0.0
+		for f: Fighter in w.fighters:
+			if f.kind == "xaj":
+				hp = f.hp
+		print("front gate, seed %d: complete %s in %.0f s, he ends on %.0f of %.0f" % [seed, w.is_complete,
+			w.frame / 60.0, hp, t.spec("xaj").max_hp])
+		check(not reopened, "and never opens again, seed %d" % seed)
+		check(w.is_complete, "he gets through the Front Gate, seed %d" % seed)
+		check(joined and early, "and snatches before Orion joins, seed %d" % seed)

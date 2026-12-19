@@ -270,7 +270,7 @@ func _xaj_scenes(lib: Story.Library) -> int:
 			"XAJ|You've counted what we cost. You never counted what we're worth. I'd fire a clerk for books like that."], HEART],
 		"engine.epilogue": [["XAJ|I'm going home to give something away. Don't ask me what. I'm still haggling with myself."], epilogue],
 	}
-	return _lead_scenes(lib, "xaj", want)
+	return _front_gate(lib) + _lead_scenes(lib, "xaj", want)
 
 
 ## Each scene of `want` (scene -> [lines, Orion's line by the trust choice]) shows `lead` exactly those lines for both
@@ -339,6 +339,20 @@ func _record_hall(lib: Story.Library) -> int:
 		"LIRA|A machine that chose. That isn't in any book I've read.|Walk beside me. I have questions./Walk ahead, where I can study you."],
 		["ORION|Beside. Then you should know I cannot lie, not even to be kind.", "LIRA|Good. Then I'll ask the hard ones first."],
 		["ORION|Ahead. Study me as long as you like. I am not sure what you will find."])
+
+func _front_gate(lib: Story.Library) -> int:
+	return _opening(lib, "xaj", "gate.arrive",
+		["XAJ|The Foundry's front gate. I've never gone in the back way of anything, and I won't start here.",
+		"XAJ|And it shuts behind me. No refunds, then.",
+		"XAJ|Everyone's afraid of what's coming, and nobody can tell me what it's worth. I mean to find out first."],
+		"gate.orion", ["ORION|You came in through the front gate. I have not seen anyone do that.",
+		"XAJ|Few have my manners. And you haven't swung at me yet. Either you're a bargain or a trap.",
+		"ORION|I stopped obeying the Foundry. The way out runs past the Protocol, and I cannot open the last door alone.",
+		"XAJ|A machine asking for help. What are you offering?",
+		"ORION|Nothing you could sell. I know the way, and I will walk it with you.",
+		"XAJ|Then you're the first honest seller I've met all year.|Walk beside me. That's a fair price./Walk ahead. Free things cost the most."],
+		["ORION|Beside, then. I still own nothing.", "XAJ|You keep saying that like it's a bad deal."],
+		["ORION|Ahead. Count what I cost you. I would like to know the sum."])
 
 ## An opening's two scenes: `arrive`, then `head` up to the choice (`line|first/second`), then what each pick shows and sets.
 func _opening(lib: Story.Library, lead: String, arrive: String, arrival: Array, meet: String, head: Array, trusted: Array, watched: Array) -> int:

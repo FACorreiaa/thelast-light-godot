@@ -366,6 +366,7 @@ func _run() -> void:
 	await _valen_run()
 	await _elyra_run()
 	await _lira_run()
+	await _xaj_run()
 	await _hero_pick()
 	await _valen_drawn()
 	await _elyra_drawn()
@@ -892,8 +893,23 @@ func _lira_run() -> void:
 	app.queue_free()
 	await _frames(2)
 
-## New Game (DEC-026): a faction with one lead starts at once; the Dawnfaith opens a hero pick, Seraphine then Valen, and
-## the Foundry one with Caelen then Elyra (DEC-029).
+func _xaj_run() -> void:
+	var app := await _launch()
+	app.begin("xaj")
+	await _frames(2)
+	check(not app.story.muted and app.scene.lead == "xaj", "his story is not muted")
+	check(app.scene.world.level.name == "The Front Gate", "his run opens at the Front Gate")
+	check(app.story.is_active() and app.story.runner.scene_id == "gate.arrive", "and his arrival plays")
+	check(app.story.state.flags.get("lead") == "xaj", "the story knows its lead")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "lead", "")) == "xaj" and String(cfg.get_value("progress", "level", "")) == "front_gate",
+		"his run is saved")
+	app.queue_free()
+	await _frames(2)
+
+## New Game (DEC-026): every faction opens a hero pick: the Dawnfaith with Seraphine, Valen and Lira, the Foundry with
+## Caelen then Elyra (DEC-029), the Lantern Cities with Nimue then Xaj (DEC-035).
 func _hero_pick() -> void:
 	var app := await _launch()
 	var texts := func() -> Array:

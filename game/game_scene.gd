@@ -207,8 +207,8 @@ static func route(p_lead: String, all := OS.get_cmdline_user_args().has("--all-c
 
 
 ## Leads that can be played with --lead before their story exists, and whose route they borrow. They are in no menu,
-## no scene plays for them, and nothing they do is saved. Xaj is here until his story exists (DEC-034).
-const PREVIEW_LEADS: Dictionary = {"xaj": "nimue"}
+## no scene plays for them, and nothing they do is saved. Empty since Xaj's story (DEC-035); kept for the next hero.
+const PREVIEW_LEADS: Dictionary = {}
 
 
 ## The lead whose levels `p_lead` plays.
