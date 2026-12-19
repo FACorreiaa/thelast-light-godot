@@ -26,6 +26,9 @@
 - He finds Lira reading in the Record Hall: "Few people come here to read." (WC-038, WC-039, DEC-033). In her
   epilogue, by the trust choice, he asks her to check every line of her record against him, or to write down what
   she saw him do.
+- He meets Xaj at the Front Gate: "You came in through the front gate. I have not seen anyone do that." (WC-043,
+  DEC-035). Asked what he offers, he says "Nothing you could sell." In Xaj's epilogue, by the trust choice, he tells
+  Xaj he has started giving already, or to give where he cannot watch what happens next.
 
 ## Personality (PROPOSED)
 

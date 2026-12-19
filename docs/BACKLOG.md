@@ -76,10 +76,12 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    `docs/balance/2026-12-13-lira.md`. **Story built** (DEC-033, `docs/superpowers/specs/2026-12-16-lira-story-design.md`):
    New Game → The Dawnfaith → Lira, opening at The Record Hall, her line in all 21 shared scenes, her epilogue.
    The Dawnfaith's hero pick now has three cards. Still open: the creator's feel and pixel verdicts.
-   **Xaj is next** (DEC-034): a second Lantern Cities lead beside Nimue; his special is Snatch. Kit design in
+   **Xaj** (DEC-034): a second Lantern Cities lead beside Nimue; his special is Snatch. Kit design in
    `docs/superpowers/specs/2026-12-16-xaj-kit-design.md`, approved by delegation (defaults after a Fable review).
-   **Kit built**; balance in `docs/balance/2026-12-17-xaj.md`. Playable with `--lead xaj` on Nimue's route until his
-   story exists. Still open: the creator's feel and pixel verdicts, and his story.
+   **Kit built**; balance in `docs/balance/2026-12-17-xaj.md`. **Story built** (DEC-035,
+   `docs/superpowers/specs/2026-12-19-xaj-story-design.md`): New Game → The Lantern Cities → Xaj, opening at The Front
+   Gate, his line in all 21 shared scenes, his epilogue. The Lantern Cities now have a hero pick. Every hero but Orion
+   now leads. Still open: the creator's feel and pixel verdicts.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);

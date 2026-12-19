@@ -9,13 +9,28 @@
 
 ## In the games
 
-Not in the first release (plan). Named **Xaj** by the creator (DEC-022, 2026-12-03); called Jax before that, in the roster art and older documents. Renamed because a League of Legends champion is called Jax.
+A lead in The Last Light 2D (DEC-034, DEC-035); before that, not in the first release (plan). Named **Xaj** by the creator (DEC-022, 2026-12-03); called Jax before that, in the roster art and older documents. Renamed because a League of Legends champion is called Jax.
 
-In The Last Light 2D he is a second Lantern Cities lead (DEC-034). His moves are in the game, playable with
-`--lead xaj` only until his story exists. His moves are approved by delegation; gameplay, not canon: `docs/superpowers/specs/2026-12-16-xaj-kit-design.md`.
+In The Last Light 2D he is a second Lantern Cities lead (DEC-034). His moves are approved by delegation; gameplay,
+not canon: `docs/superpowers/specs/2026-12-16-xaj-kit-design.md`.
 His special, **Snatch**, takes the blow out of an enemy's swing for him to land on his next hit. Nothing says how he
 does it, and fighting beside Orion implies nothing about his trade with the machines (PROPOSED below) or about who was
 buying (WC-018).
+
+His story is approved and in the game (DEC-035, 2026-12-19; lines in
+`docs/superpowers/specs/2026-12-19-xaj-story-design.md`):
+
+- **Opening, The Front Gate** (WC-043, WC-044): he walks in the Foundry's main gate to find out what the dark is
+  worth before anyone else does, and it shuts behind him. Orion has not seen anyone come in by the front. Asked what
+  he offers, Orion says "Nothing you could sell."
+- **Voice:** charming and easy. He talks in offers, prices, bargains and what a thing is worth, and means about half
+  of it.
+- **The Cinder King** reads a seller by his manner (WC-045); nothing says whether they have met. Xaj answers that
+  Orion is "not for sale".
+- **Epilogue** (ALTERNATE): he is going home to give something away (WC-046). What, to whom, and whether he does,
+  stay open.
+- Still UNKNOWN: his debts, his trade with the machines, his history with Nimue (they never meet in his route), and
+  who was buying from the other side (WC-018).
 
 ## Personality (PROPOSED)
 
@@ -42,9 +57,9 @@ To come out ahead.
 
 Risks his market position to expose an exploitative trade system.
 
-## Possible endings (ALTERNATE once written)
+## Possible endings (ALTERNATE)
 
-UNKNOWN.
+The Last Light 2D: he goes home to give something away (DEC-035, WC-046).
 
 ## Relationships (PROPOSED)
 
