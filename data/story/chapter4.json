@@ -41,6 +41,14 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "All this, built over a drowned city. I've priced a lot of things. I couldn't begin to price this.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -108,6 +116,15 @@
           "text": "You read the sun and wrote one answer. I've read too much to trust only one.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "You've counted what we cost. You never counted what we're worth. I'd fire a clerk for books like that.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -224,7 +241,7 @@
           "requires": {
             "lead": "lira"
           },
-          "otherwise": "nimue",
+          "otherwise": "xaj",
           "next": "lira_trusted"
         },
         "lira_trusted": {
@@ -238,6 +255,27 @@
         "lira_watched": {
           "speaker": "ORION",
           "text": "Write down what you saw me do. You watched closely enough."
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "I'm going home to give something away. Don't ask me what. I'm still haggling with myself.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "xaj_trusted"
+        },
+        "xaj_trusted": {
+          "speaker": "ORION",
+          "text": "You walked beside me and never sent a bill. I think you have started already.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "xaj_watched"
+        },
+        "xaj_watched": {
+          "speaker": "ORION",
+          "text": "Then give it where you cannot watch what happens next."
         },
         "nimue": {
           "speaker": "NIMUE",

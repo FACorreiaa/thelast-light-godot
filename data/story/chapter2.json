@@ -56,6 +56,14 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "The Ember Market. Smile at everyone, Orion. Smiles are free, and that's why they work.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -123,6 +131,14 @@
           "requires": {
             "lead": "lira"
           },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Ratborn. Pay them to leave and they come back hungrier. Drive them off.",
+          "requires": {
+            "lead": "xaj"
+          },
           "otherwise": "nimue"
         },
         "nimue": {
@@ -179,6 +195,14 @@
           "text": "A toll at every gate. Somebody keeps a ledger of all this. I'd like to read it.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Cheap enough that you pay, dear enough that you notice. That's a well-set rate.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue"
         },
@@ -275,12 +299,25 @@
           "requires": {
             "lead": "lira"
           },
-          "otherwise": "nimue",
+          "otherwise": "xaj",
           "next": "lira2"
         },
         "lira2": {
           "speaker": "LIRA",
           "text": "Then I watch them both until one slips."
+        },
+        "xaj": {
+          "speaker": "ORION",
+          "text": "Night Weavers keep these roofs. If you see two of one, one of them is not there.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "xaj2"
+        },
+        "xaj2": {
+          "speaker": "XAJ",
+          "text": "Two for the price of one, and one's a fake. Oldest offer in the market."
         },
         "nimue": {
           "speaker": "NIMUE",
@@ -341,6 +378,14 @@
           "text": "Every crate on this dock has a label. Labels are records too, if you read them.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "The Cinder Docks. One man takes a cut of every crate. I'd give a lot to see his books.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue"
         },
@@ -423,12 +468,26 @@
           "requires": {
             "lead": "lira"
           },
-          "otherwise": "nimue",
+          "otherwise": "xaj",
           "next": "lira2"
         },
         "lira2": {
           "speaker": "LIRA",
           "text": "Every page. Then I'll know who paid.",
+          "next": "price"
+        },
+        "xaj": {
+          "speaker": "CINDER KING",
+          "text": "You walk in like a man with something to sell. Is it the machine?",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "xaj2"
+        },
+        "xaj2": {
+          "speaker": "XAJ",
+          "text": "This one's not for sale. I'm as surprised as you are.",
           "next": "price"
         },
         "nimue": {
@@ -505,6 +564,15 @@
           "text": "Our seal, in his ledgers. I'm copying every page, before anyone decides what they mean.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Everyone who sold to him, written down and kept. That isn't a ledger. That's a hold.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue",
           "next": "orion"
@@ -586,6 +654,15 @@
           "text": "He goes lamp by lamp, as if he's reading them off a list.",
           "requires": {
             "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "No payment, no light, and he collects in person. Clever. I hate it.",
+          "requires": {
+            "lead": "xaj"
           },
           "otherwise": "nimue",
           "next": "trusted"
