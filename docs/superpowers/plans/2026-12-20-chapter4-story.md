@@ -53,7 +53,7 @@ the exact text: copy every line from them verbatim.
    trace check fails if any input, the frame count or the outcome differs. A state dump diff at the last step must
    show only `firedScenes`.
 5. **Two overlays at a boss wake.** The intro dialogue and the boss card fire together. That is the same as
-   `warden.wake` (DEC precedent), but these arenas haven't been seen that way. Task 4 takes a desktop snapshot of each
+   `warden.wake` in the Warden's Gate, but these two arenas haven't been seen that way. Task 4 takes a desktop snapshot of each
    boss wake.
 
 ---
@@ -178,7 +178,9 @@ the exact text: copy every line from them verbatim.
   - **State dumps:** compare one fighting run per level at its last step (its `frames`). Old state: in a worktree of
     main (`git worktree add <scratchpad>/main a8872b8`), run
     `$GODOT --headless --path <worktree> -s res://tests/replay.gd -- --dir=golden_godot --run=X --dump=<frames>`.
-    New state: the same in this repo. Then run `python3 tools/diff_state.py old.json new.json`.
+    Run `$GODOT --headless --path <worktree> --import` once first. Both runs write the same
+    `user://dump-<id>-<N>.json`, so copy the old dump to the scratchpad before making the new one.
+    New state: the same command in this repo. Then run `python3 tools/diff_state.py old.json new.json`.
     - Expected: only `$.firedScenes` lines.
     - Remove the worktree afterwards.
 
@@ -241,8 +243,10 @@ the exact text: copy every line from them verbatim.
 
 - [ ] **Step 1: Snapshot each boss wake on the desktop.** Run:
   `~/Downloads/Godot.app/Contents/MacOS/Godot --path . -- --level <N> --lead valen --snapshot <scratchpad>/snap --frames 2400`.
-  - Use the index of `masons_span`, then of `heart`, in `data/index.json`; `--level` counts the hidden chapters only
-    with `--all-chapters`.
+  - `--level N` is an index into the lead's route (`_levels`, `game/game_scene.gd:141`): use the index of
+    `masons_span`, then of `heart`, in Valen's route.
+  - The boss wakes only when the hero comes near. Use `--demo` if it drives with the autopilot (read
+    `game/game_scene.gd` around line 119); otherwise walk in by hand.
   - Open the snapshot taken after the wake.
   - Expected: the intro dialogue box and the boss card are both readable and neither covers the other's text.
   - If one covers the other, stop and report it. The fix is game code, outside this plan.
