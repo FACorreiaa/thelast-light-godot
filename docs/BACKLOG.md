@@ -86,7 +86,7 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    **Kit built**; balance in `docs/balance/2026-12-17-xaj.md`. **Story built** (DEC-035,
    `docs/superpowers/specs/2026-12-19-xaj-story-design.md`): New Game → The Lantern Cities → Xaj, opening at The Front
    Gate, his line in all 21 shared scenes, his epilogue. The Lantern Cities now have a hero pick. Every hero but Orion
-   now leads. His opening's look is approved (creator, 2026-12-19: "looks cool"). Still open: the creator's feel
+   now leads. His opening's look is approved (creator, 2026-12-19: "looks cool"; DEC-036). Still open: the creator's feel
    verdict.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2

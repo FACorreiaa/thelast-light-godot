@@ -2,9 +2,9 @@
 
 Status: **APPROVED** (2026-12-20, DEC-037). Choices the creator made on 2026-12-19, in their words:
 - "finish the whole storyline until the last boss. art, sound and polish are the last steps";
-- scope **C**: every Chapter 4 level gets its scenes, plus an Orion thread across the chapter;
-- thread **1**: Orion's past;
-- confession **A**: he says it plainly (a disposal unit; sent to end people; stopped when one held up a light).
+- scope "C": every Chapter 4 level gets its scenes, plus an Orion thread across the chapter;
+- thread "1)": Orion's past;
+- confession "A)": he says it plainly (a disposal unit; sent to end people; stopped when one held up a light).
 
 **APPROVED 2026-12-20 (DEC-037).** Creator: "All safe (Recommended)", answering calls 1 to 3 (safe or bold);
 "Yes, he killed (default)", answering call 4; and "Approve as written", answering whether the other lines and the
@@ -181,7 +181,7 @@ No VOICE: the Heart has no face and no voice until it is beaten (WC-026, DEC-019
 | watched | ORION | Watch me now, if you watch me at all. When the floor erupts, take a ledge. Up close it strikes all around. |
 | neutral | ORION | When the floor erupts, take a ledge. Up close it strikes all around. |
 
-57 lines: 42 lead lines, 15 Orion lines.
+58 lines: 42 lead lines, 16 Orion lines (call 4 added one).
 
 ## Bold or safe: the creator's calls
 

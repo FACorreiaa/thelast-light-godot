@@ -312,7 +312,7 @@ The personal epilogues are below (DEC-021).
 
 ## Chapter 4's climb: six scenes and Orion's thread (DRAFT-023, approved as DEC-037)
 
-Every Chapter 4 level now has its scenes, with a line for each of the 7 leads and Orion in each. All the lines are in
+Every Chapter 4 level now has its scenes. The six new ones have a line for each of the 7 leads and Orion in each. All the lines are in
 `docs/superpowers/specs/2026-12-19-chapter4-story-design.md` and `data/story/chapter4.json`.
 
 | Scene | Level | Cue | Orion |
