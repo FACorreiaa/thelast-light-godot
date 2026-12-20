@@ -43,6 +43,11 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    - Decided 2026-11-25 (DEC-020): voice A, every DRAFT-013 line, the ending line, the level names and the boss
      figures, cards and tips as they stand. The lines go into `data/story/chapter4.json`; then the chapter opens.
    - The three personal epilogues are in (DEC-021): they play after the chapter-end results screen.
+   - **Chapter 4's story is done** (DEC-037, `docs/superpowers/specs/2026-12-19-chapter4-story-design.md`): six new
+     scenes, one per level plus both boss intros (`scaffold.arrive`, `still.arrive`, `mason.wake`, `mason.end`,
+     `corona.arrive`, `heart.wake`), a line for each of the 7 leads, and Orion's thread: he tells what he was built
+     for after the Mason (WC-047). The story now runs to the last boss for every lead. Open: once the Stand-ins
+     exist, move the Still Quarter's scene to a mid-level `reach` cue (spec approach 3).
    - Voice A on screen: builder machines on the Heart level's backdrop pillars light their eyes while
      the AI speaks (drawing only, no sim change). Figures accepted by the creator ("looks good", 2026-11-26).
    - Known, left as is:
@@ -81,7 +86,8 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    **Kit built**; balance in `docs/balance/2026-12-17-xaj.md`. **Story built** (DEC-035,
    `docs/superpowers/specs/2026-12-19-xaj-story-design.md`): New Game → The Lantern Cities → Xaj, opening at The Front
    Gate, his line in all 21 shared scenes, his epilogue. The Lantern Cities now have a hero pick. Every hero but Orion
-   now leads. Still open: the creator's feel and pixel verdicts.
+   now leads. His opening's look is approved (creator, 2026-12-19: "looks cool"). Still open: the creator's feel
+   verdict.
 3. **Progression** (spec 4.7): a short ability track per hero, unlocked by story progress, with no stat grinding.
    Design approved 2026-11-26 (`docs/superpowers/specs/2026-11-26-hero-progression-design.md`). **Slices 1 and 2
    built**: Caelen and Orion, abilities 1-3 and 10-12 (balance in `docs/balance/2026-11-26-progression-slice1.md`);

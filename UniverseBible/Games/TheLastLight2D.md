@@ -310,6 +310,32 @@ Speaker label in the dialogue box: **"VOICE"**, so the AI is not given a name.
 
 The personal epilogues are below (DEC-021).
 
+## Chapter 4's climb: six scenes and Orion's thread (DRAFT-023, approved as DEC-037)
+
+Every Chapter 4 level now has its scenes, with a line for each of the 7 leads and Orion in each. All the lines are in
+`docs/superpowers/specs/2026-12-19-chapter4-story-design.md` and `data/story/chapter4.json`.
+
+| Scene | Level | Cue | Orion |
+|---|---|---|---|
+| `approach.arrive` | The Drowned Approach | start | (DEC-020) |
+| `scaffold.arrive` | The Scaffold Ways | start | "They do not look up from the work. I did not either, once." |
+| `still.arrive` | The Still Quarter | start | "I have stood in streets this quiet. I did not think I would again." |
+| `mason.wake` | The Mason's Span | the Mason wakes | His tip on the hammer, by the trust choice |
+| `mason.end` | The Mason's Span | complete | The confession (below), then a line by the trust choice |
+| `corona.arrive` | The Corona Stair | start | "I stopped for a lamp. It was smaller than this." |
+| `heart.wake` | The Heart | the Heart wakes | His tip, by the trust choice; beside: "I did work like this once. Never again." |
+| `heart.end` | The Heart | complete | (DEC-020) |
+| `engine.epilogue` | after the chapter | | (DEC-021) |
+
+Orion's thread, one beat a level: a hint (the Scaffold Ways), recognition (the Still Quarter), the confession after a
+machine that "never stopped working" (the Mason's Span), the lamp again (the Corona Stair), and standing at the Heart.
+The confession (WC-047): "He never stopped working. I did." "I was built for disposal. I was sent to end people." "I
+did, many times, before that night." "One of them held up a lamp. I do not know why that stopped me. It did."
+
+Guards kept: nothing ties his work to the Still Quarter or says what became of its people (WC-025); "sent" names no
+one; nobody says why he was sent; he stops for "a lamp", never "a light"; the AI does not speak and is not reasoned
+about before the Heart is beaten (DEC-019); the Mason and the Heart speak no lines (WC-026).
+
 ## The personal epilogues (DRAFT-014, approved as DEC-021; ALTERNATE)
 
 Claim 10's directions are approved (DEC-019, ALTERNATE: player continuity). Creator, 2026-11-25: "Approved": all

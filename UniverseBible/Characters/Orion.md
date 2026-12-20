@@ -30,6 +30,11 @@
   DEC-035). Asked what he offers, he says "Nothing you could sell." In Xaj's epilogue, by the trust choice, he says
   "You walked beside me and never sent a bill. I think you have started already.", or "Then give it where you cannot
   watch what happens next." Whether Xaj gives anything stays open (WC-046).
+- **His past, as he tells it after the Mason** (WC-047, DEC-037): "I was built for disposal. I was sent to end people."
+  "I did, many times, before that night." "One of them held up a lamp. I do not know why that stopped me. It did."
+  Who sent him, why, where and when stay UNKNOWN. Across Chapter 4 he hints at it (the Scaffold Ways), knows quiet
+  streets (the Still Quarter, WC-048), remembers the lamp (the Corona Stair), and at the Heart, if he walks beside the
+  lead: "I did work like this once. Never again."
 
 ## Personality (PROPOSED)
 
@@ -38,6 +43,10 @@ Literal-minded and curious, with a deadpan humour he doesn't know he has. Asks q
 ## History (PROPOSED)
 
 Built as a disposal unit, sent to retire people who wouldn't convert. During one execution the person held up a light. He stopped, and broke his own restraint. *(cast sheet; see DEC-010)*
+
+Now WORKING (WC-047, DEC-037): built for disposal, sent to end people, did it many times, and stopped when one of
+them held up **a lamp** (never "a light", so it cannot be read as the Light). Still PROPOSED: "who wouldn't convert"
+and "broke his own restraint".
 
 ## Motivation (PROPOSED)
 
