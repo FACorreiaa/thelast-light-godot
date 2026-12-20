@@ -1,13 +1,14 @@
 # Chapter 4's story: design (DRAFT-023)
 
-Status: **PROPOSED.** Choices the creator made on 2026-12-19, in their words:
+Status: **APPROVED** (2026-12-20, DEC-037). Choices the creator made on 2026-12-19, in their words:
 - "finish the whole storyline until the last boss. art, sound and polish are the last steps";
 - scope **C**: every Chapter 4 level gets its scenes, plus an Orion thread across the chapter;
 - thread **1**: Orion's past;
 - confession **A**: he says it plainly (a disposal unit; sent to end people; stopped when one held up a light).
 
-Every line below and every claim (WC-047 to WC-050) still needs the creator's verdict. Four choices are the creator's:
-see "Bold or safe: the creator's calls".
+**APPROVED 2026-12-20 (DEC-037).** Creator: "All safe (Recommended)", answering calls 1 to 3 (safe or bold);
+"Yes, he killed (default)", answering call 4; and "Approve as written", answering whether the other lines and the
+four world claims (WC-047 to WC-050) are approved. The scene tables below are final as written; call 4 is **yes**.
 
 Revised after a Fable canon review (2026-12-19). Changed without asking, because they were errors: lines that clashed
 with what is on screen (hostile enemies on the "unguarded" frame, a Mason that does not lay ground), Xaj knowing the
@@ -72,7 +73,7 @@ did." (WC-033) and Orion's "I cannot tell you it is wrong. I can tell you it nev
   (`world.gd`, the "woke" event), the rooted Heart included, so it should fire; a test must prove both intros play.
 - Scene shape: the `warden.wake` shape. Lead lines chained by `requires.lead` / `otherwise` (Nimue's line also has
   `requires` and its `otherwise` goes to the Orion line), then Orion's line by `requires.orion` with a `neutral`
-  fallback. `mason.end` starts at `orion` (`start: "orion"`), runs `orion → orion2 → orion3 → <lead chain> → trusted /
+  fallback. `mason.end` starts at `orion` (`start: "orion"`), runs `orion → orion2 → orion3 → orion4 → <lead chain> → trusted /
   watched / neutral`.
 - Line length: nothing longer than the longest shipped line (`lamp.wake` trusted, 129 characters).
 - The Mason is "he" (his boss card); the Heart is "it".
@@ -137,10 +138,11 @@ Speaker names as shown in game. *(trusted)* / *(watched)* / *(neutral)* pick Ori
 |---|---|---|
 | orion | ORION | He never stopped working. I did. |
 | orion2 | ORION | I was built for disposal. I was sent to end people. |
-| orion3 | ORION | One of them held up a lamp. I do not know why that stopped me. It did. |
+| orion3 | ORION | I did, many times, before that night. |
+| orion4 | ORION | One of them held up a lamp. I do not know why that stopped me. It did. |
 | caelen | CAELEN | You could have kept that to yourself. |
 | seraphine | SERAPHINE | You could have stayed silent. You chose not to. |
-| valen | VALEN | *(depends on the open question; see below)* |
+| valen | VALEN | Then you've stood on both sides of people. I know which side I'm walking with. |
 | elyra | ELYRA | Correction. I never asked what they meant to correct. I'm asking now. |
 | lira | LIRA | Say it again, slowly. I'm writing it down. It should be written down. |
 | xaj | XAJ | You just handed me that for nothing. Nobody does that. |
@@ -193,16 +195,16 @@ pitched as settling "what did he defect from?": the safe column keeps that UNKNO
 | 1 | `still.arrive`, Orion | "I know this work. I was built to finish it." | "I have stood in streets this quiet. I did not think I would again." | With the confession, that the Still Quarter's people were ended, or that his kind did this (WC-025 UNKNOWN today). Ties disposal units to the AI's plan. |
 | 2 | `mason.end`, orion2 | "I was built for disposal. I was sent to end the ones who would not convert." | "I was built for disposal. I was sent to end people." | That people were converted into something (WC-025), and that they were given a choice, against the shipped "it never asked" (WC-028). |
 | 3 | `heart.wake`, Orion beside | "I served this once. Not again, and not to you. When the floor erupts, take a ledge. Up close it strikes all around." | "I did work like this once. Never again. When the floor erupts, …" | What he defected from (the Engine, or what runs it), and that the AI is at the Heart (voice A placed it nowhere). Only on the trusted branch. |
-| 4 | after `orion2`: did he end anyone before he stopped? | **Yes**: Orion adds "I did, many times, before that night." Valen: "Then you've stood on both sides of people. I know which side I'm walking with." | **Left open**: no added line. Valen: "Then you know what you were sent to do. I'm walking with the one who stopped." | That he killed. Option A as pitched read "retired (killed) people", and the cast sheet says "during one execution", so **yes is the default** unless the creator says otherwise. |
+| 4 | after `orion2`: did he end anyone before he stopped? | **Yes**: Orion adds "I did, many times, before that night." Valen: "Then you've stood on both sides of people. I know which side I'm walking with." | **Left open**: no added line. Valen: "Then you know what you were sent to do. I'm walking with the one who stopped." | That he killed. Option A as pitched read "retired (killed) people", and the cast sheet says "during one execution", so **yes was the default**; the creator picked yes (DEC-037). |
 
 The anti-goals above describe the safe column; each bold pick settles the item named in its row, and its claim moves
 into CANON with it.
 
-## World claims (PROPOSED, WC-047 to WC-050)
+## World claims (approved, WC-047 to WC-050)
 
 | ID | Claim | Notes |
 |---|---|---|
-| WC-047 | **Orion's past.** Orion was built for disposal and sent to end people. He stopped when one of them held up a lamp, and he does not know why that stopped him. He had ended people before that night (call 4, default yes). Who sent him, why, where and when stay UNKNOWN. | Moves part of his PROPOSED history to WORKING. "Wouldn't convert" and "broke his own restraint" stay PROPOSED. Amends WC-033 (it said nothing about why he changed; now: a lamp, reason unknown to him). |
+| WC-047 | **Orion's past.** Orion was built for disposal and sent to end people. He stopped when one of them held up a lamp, and he does not know why that stopped him. He had ended people before that night (call 4: yes). Who sent him, why, where and when stay UNKNOWN. | Moves part of his PROPOSED history to WORKING. "Wouldn't convert" and "broke his own restraint" stay PROPOSED. Amends WC-033 (it said nothing about why he changed; now: a lamp, reason unknown to him). |
 | WC-048 | **Orion has stood in streets as quiet as the Still Quarter's** before, and did not expect to again. | His observation. Says nothing about this quarter's people (WC-025 stays UNKNOWN). |
 | WC-049 | **The Still Quarter is kept up**: things in it still run, nothing is written anywhere, and the heroes see nobody living there. | Detail on WC-025; holds with or without Stand-ins (Stand-ins are not living). |
 | WC-050 | **The Scaffold Ways' builders do not look up from the work**, and the heroes see no overseer. | Observation; detail on WC-024. |
