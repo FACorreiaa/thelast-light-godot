@@ -119,7 +119,16 @@
     }
   },
   "twin": null,
-  "scenes": [],
+  "scenes": [
+    {
+      "scene": "mason.wake",
+      "cue": "bossWakes"
+    },
+    {
+      "scene": "mason.end",
+      "cue": "complete"
+    }
+  ],
   "exitX": "inf",
   "killY": -260.0,
   "eclipsePeriod": 300,

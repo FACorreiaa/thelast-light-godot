@@ -400,7 +400,12 @@
   },
   "boss": null,
   "twin": null,
-  "scenes": [],
+  "scenes": [
+    {
+      "scene": "corona.arrive",
+      "cue": "start"
+    }
+  ],
   "exitX": 5100.0,
   "killY": -260.0,
   "eclipsePeriod": 260,

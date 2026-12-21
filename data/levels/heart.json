@@ -121,6 +121,10 @@
   "twin": null,
   "scenes": [
     {
+      "scene": "heart.wake",
+      "cue": "bossWakes"
+    },
+    {
       "scene": "heart.end",
       "cue": "complete"
     }

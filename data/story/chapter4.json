@@ -295,6 +295,506 @@
           "text": "Send me down it first, if you still want to watch."
         }
       }
+    },
+    "scaffold.arrive": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "Machines on every beam, and not one of them looks down.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "orion"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "They're building toward the dark. Not one of them looks up at the sun.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Builders and guards on one frame. I'll break the ones that swing first.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "No foreman, no shifts, no rest. Whoever set this work never meant it to stop.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "No plans on any wall. They don't need to read what they're building.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "All this labour and nobody getting paid. I can't decide if that's genius or theft.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "orion"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "Guards on a frame nobody would climb. So there's something up there.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "orion",
+          "next": "orion"
+        },
+        "orion": {
+          "speaker": "ORION",
+          "text": "They do not look up from the work. I did not either, once."
+        }
+      }
+    },
+    "still.arrive": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "Doors, windows, a whole street. Nobody living in any of it.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "orion"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "It's so quiet. Even an empty chapel makes a sound.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "I came too late for this one. Whatever happened here is done.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Everything here still runs. It's been kept up. By whom?",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "A whole quarter, and nothing written anywhere. As if no one lived here at all.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "A city quarter with nothing for sale. That's how I know something's wrong.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "orion"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "I've run through emptied streets. Never one this clean.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "orion",
+          "next": "orion"
+        },
+        "orion": {
+          "speaker": "ORION",
+          "text": "I have stood in streets this quiet. I did not think I would again."
+        }
+      }
+    },
+    "mason.wake": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "He's still building. Even now.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "trusted"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "He won't stop building, even to fight us.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "A builder with a hammer. Stay behind me, Orion.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "A builder's hammer on a fighting frame. I'd love to see how that joint is cut.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "He doesn't read the plans. He is the plans.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "He won't trade, he won't stop, and he's standing on the only way across.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "trusted"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "One bridge, one keeper. Runners would go round. Not up here.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "trusted",
+          "next": "trusted"
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "When his hammer strikes the floor, take a ledge. It still reaches you there. I am beside you.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "watched"
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "When his hammer strikes the floor, get onto a ledge. It still reaches you there. Watch the hammer, not me.",
+          "requires": {
+            "orion": "watched"
+          },
+          "otherwise": "neutral"
+        },
+        "neutral": {
+          "speaker": "ORION",
+          "text": "When his hammer strikes the floor, get onto a ledge. It still reaches you there."
+        }
+      }
+    },
+    "mason.end": {
+      "start": "orion",
+      "lines": {
+        "orion": {
+          "speaker": "ORION",
+          "text": "He never stopped working. I did.",
+          "next": "orion2"
+        },
+        "orion2": {
+          "speaker": "ORION",
+          "text": "I was built for disposal. I was sent to end people.",
+          "next": "orion3"
+        },
+        "orion3": {
+          "speaker": "ORION",
+          "text": "I did, many times, before that night.",
+          "next": "orion4"
+        },
+        "orion4": {
+          "speaker": "ORION",
+          "text": "One of them held up a lamp. I do not know why that stopped me. It did.",
+          "next": "caelen"
+        },
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "You could have kept that to yourself.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "trusted"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "You could have stayed silent. You chose not to.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Then you've stood on both sides of people. I know which side I'm walking with.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Correction. I never asked what they meant to correct. I'm asking now.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Say it again, slowly. I'm writing it down. It should be written down.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "You just handed me that for nothing. Nobody does that.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "trusted"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "Don't tell me any more. Not yet. Walk.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "trusted",
+          "next": "trusted"
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "You asked me to walk beside you. You should know who you asked.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "watched"
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "You were right to watch me. Keep watching.",
+          "requires": {
+            "orion": "watched"
+          },
+          "otherwise": "neutral"
+        },
+        "neutral": {
+          "speaker": "ORION",
+          "text": "Now you know what walks with you."
+        }
+      }
+    },
+    "corona.arrive": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "The last climb. The light's thin up here.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "orion"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "Even the corona looks thin up here. We climb by it anyway.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "No more streets, no more doors. Just up. Good.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "Ferries in the light, ferries in the dark. Someone thought about timing.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "No one ever wrote this stair down. I'd remember.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Whatever's up there never sent anyone a bill. I'd like a word.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "orion"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "Highest run I've ever made. Don't look down.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "orion",
+          "next": "orion"
+        },
+        "orion": {
+          "speaker": "ORION",
+          "text": "I stopped for a lamp. It was smaller than this."
+        }
+      }
+    },
+    "heart.wake": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "No face. Nothing to look at. Just the work.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "trusted"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "No face, no voice. It doesn't even need to be seen.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Nothing to shout at, nothing to warn. Just a heart. Stand behind me.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "If anything here runs the rest, it's this.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "No name on it anywhere. It never needed one.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "No face, no offer, no counter. Worst table I ever sat at. Fine.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "trusted"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "Every road we took ends here. Let's make it the last toll.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "trusted",
+          "next": "trusted"
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "I did work like this once. Never again. When the floor erupts, take a ledge. Up close it strikes all around.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "watched"
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Watch me now, if you watch me at all. When the floor erupts, take a ledge. Up close it strikes all around.",
+          "requires": {
+            "orion": "watched"
+          },
+          "otherwise": "neutral"
+        },
+        "neutral": {
+          "speaker": "ORION",
+          "text": "When the floor erupts, take a ledge. Up close it strikes all around."
+        }
+      }
     }
   }
 }

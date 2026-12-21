@@ -377,7 +377,12 @@
   },
   "boss": null,
   "twin": null,
-  "scenes": [],
+  "scenes": [
+    {
+      "scene": "scaffold.arrive",
+      "cue": "start"
+    }
+  ],
   "exitX": 5400.0,
   "killY": -260.0,
   "eclipsePeriod": 300,

@@ -78,5 +78,40 @@ func _init() -> void:
 				var r := _traverse(id, 1, true, lead)
 				check(r.world.is_complete, "%s in %s stopped at x %s" % [lead, id, _x(r.world)])
 
+	_chapter4_cues()
 	print("levels: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 else 0)
+
+
+## Chapter 4's scenes (DEC-037) fire where their levels cue them. The two boss intros are the first uses of `bossWakes`
+## in these arenas: for every lead, each fires on the step the boss itself wakes, and before the scene at the end.
+func _chapter4_cues() -> void:
+	var cases := {"scaffold_ways": ["scaffold.arrive"], "still_quarter": ["still.arrive"],
+		"corona_stair": ["corona.arrive"], "masons_span": ["mason.wake", "mason.end"],
+		"heart": ["heart.wake", "heart.end"]}
+	var t := Tuning.load_default()
+	for spec: Specs.FighterSpec in [t.caelen, t.seraphine, t.nimue, t.valen, t.elyra, t.lira, t.xaj]:
+		spec.max_hp = 100000.0
+	for id: String in cases:
+		var boss := (cases[id] as Array).size() == 2
+		for lead: String in (["caelen", "seraphine", "valen", "elyra", "lira", "xaj", "nimue"] if boss else ["caelen"]):
+			var cs := Progression.chapter_step(id)
+			var world := World.from_level(Level.load_id(id), lead, t, 1, -1, {}, {lead: cs, "orion": cs})
+			var pilot := Autopilot.new(true)
+			var fired: Array = []
+			var woke_step := -1
+			var wake_scene_step := -2
+			for i in FRAMES:
+				if world.is_over:
+					break
+				for e: Dictionary in world.step(pilot.input_for(world)):
+					if e.case == "scene":
+						fired.append(e.id)
+						if boss and e.id == cases[id][0]:
+							wake_scene_step = i
+					elif e.case == "woke" and boss and e.id == world.boss_id and woke_step < 0:
+						woke_step = i
+			check(fired == cases[id], "%s with %s: scenes %s, want %s" % [id, lead, fired, cases[id]])
+			if boss:
+				check(woke_step >= 0 and wake_scene_step == woke_step,
+					"%s with %s: the intro fired on step %d, the boss woke on step %d" % [id, lead, wake_scene_step, woke_step])

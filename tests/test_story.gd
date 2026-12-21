@@ -90,7 +90,7 @@ func _port_scenes(lib: Story.Library, index: Dictionary) -> int:
 				if got != want[scene]:
 					print("MISMATCH %s for %s: %s" % [scene, flags, got])
 					bad += 1
-	return bad + _valen_scenes(lib) + _elyra_scenes(lib) + _lira_scenes(lib) + _xaj_scenes(lib)
+	return bad + _valen_scenes(lib) + _elyra_scenes(lib) + _lira_scenes(lib) + _xaj_scenes(lib) + _chapter4_scenes(lib)
 
 
 ## What Orion adds in a shared scene after the lead's line, by the trust choice. The same for every lead.
@@ -109,6 +109,125 @@ const ORACLE := {"trusted": "ORION|She was sure. Being sure is not the same as b
 const HEART := {"trusted": "ORION|I cannot tell you it is wrong. I can tell you it never asked.",
 	"watched": "ORION|It is certain. I told you to watch the certain ones."}
 const ROAD := "ORION|These ones believe. Hurting them will not make them stop. It makes them faster."
+
+## Chapter 4's six scenes (DEC-037): each lead's line, by scene.
+const LEADS4 := {
+	"scaffold.arrive": {
+		"caelen": "CAELEN|Machines on every beam, and not one of them looks down.",
+		"seraphine": "SERAPHINE|They're building toward the dark. Not one of them looks up at the sun.",
+		"valen": "VALEN|Builders and guards on one frame. I'll break the ones that swing first.",
+		"elyra": "ELYRA|No foreman, no shifts, no rest. Whoever set this work never meant it to stop.",
+		"lira": "LIRA|No plans on any wall. They don't need to read what they're building.",
+		"xaj": "XAJ|All this labour and nobody getting paid. I can't decide if that's genius or theft.",
+		"nimue": "NIMUE|Guards on a frame nobody would climb. So there's something up there.",
+	},
+	"still.arrive": {
+		"caelen": "CAELEN|Doors, windows, a whole street. Nobody living in any of it.",
+		"seraphine": "SERAPHINE|It's so quiet. Even an empty chapel makes a sound.",
+		"valen": "VALEN|I came too late for this one. Whatever happened here is done.",
+		"elyra": "ELYRA|Everything here still runs. It's been kept up. By whom?",
+		"lira": "LIRA|A whole quarter, and nothing written anywhere. As if no one lived here at all.",
+		"xaj": "XAJ|A city quarter with nothing for sale. That's how I know something's wrong.",
+		"nimue": "NIMUE|I've run through emptied streets. Never one this clean.",
+	},
+	"mason.wake": {
+		"caelen": "CAELEN|He's still building. Even now.",
+		"seraphine": "SERAPHINE|He won't stop building, even to fight us.",
+		"valen": "VALEN|A builder with a hammer. Stay behind me, Orion.",
+		"elyra": "ELYRA|A builder's hammer on a fighting frame. I'd love to see how that joint is cut.",
+		"lira": "LIRA|He doesn't read the plans. He is the plans.",
+		"xaj": "XAJ|He won't trade, he won't stop, and he's standing on the only way across.",
+		"nimue": "NIMUE|One bridge, one keeper. Runners would go round. Not up here.",
+	},
+	"mason.end": {
+		"caelen": "CAELEN|You could have kept that to yourself.",
+		"seraphine": "SERAPHINE|You could have stayed silent. You chose not to.",
+		"valen": "VALEN|Then you've stood on both sides of people. I know which side I'm walking with.",
+		"elyra": "ELYRA|Correction. I never asked what they meant to correct. I'm asking now.",
+		"lira": "LIRA|Say it again, slowly. I'm writing it down. It should be written down.",
+		"xaj": "XAJ|You just handed me that for nothing. Nobody does that.",
+		"nimue": "NIMUE|Don't tell me any more. Not yet. Walk.",
+	},
+	"corona.arrive": {
+		"caelen": "CAELEN|The last climb. The light's thin up here.",
+		"seraphine": "SERAPHINE|Even the corona looks thin up here. We climb by it anyway.",
+		"valen": "VALEN|No more streets, no more doors. Just up. Good.",
+		"elyra": "ELYRA|Ferries in the light, ferries in the dark. Someone thought about timing.",
+		"lira": "LIRA|No one ever wrote this stair down. I'd remember.",
+		"xaj": "XAJ|Whatever's up there never sent anyone a bill. I'd like a word.",
+		"nimue": "NIMUE|Highest run I've ever made. Don't look down.",
+	},
+	"heart.wake": {
+		"caelen": "CAELEN|No face. Nothing to look at. Just the work.",
+		"seraphine": "SERAPHINE|No face, no voice. It doesn't even need to be seen.",
+		"valen": "VALEN|Nothing to shout at, nothing to warn. Just a heart. Stand behind me.",
+		"elyra": "ELYRA|If anything here runs the rest, it's this.",
+		"lira": "LIRA|No name on it anywhere. It never needed one.",
+		"xaj": "XAJ|No face, no offer, no counter. Worst table I ever sat at. Fine.",
+		"nimue": "NIMUE|Every road we took ends here. Let's make it the last toll.",
+	},
+}
+## Orion's line in each: "any" (everyone sees it) or by the trust choice.
+const ORION4 := {
+	"scaffold.arrive": {"any": "ORION|They do not look up from the work. I did not either, once."},
+	"still.arrive": {"any": "ORION|I have stood in streets this quiet. I did not think I would again."},
+	"mason.wake": {
+		"trusted": "ORION|When his hammer strikes the floor, take a ledge. It still reaches you there. I am beside you.",
+		"watched": "ORION|When his hammer strikes the floor, get onto a ledge. It still reaches you there. Watch the hammer, not me.",
+		"neutral": "ORION|When his hammer strikes the floor, get onto a ledge. It still reaches you there.",
+	},
+	"mason.end": {
+		"trusted": "ORION|You asked me to walk beside you. You should know who you asked.",
+		"watched": "ORION|You were right to watch me. Keep watching.",
+		"neutral": "ORION|Now you know what walks with you.",
+	},
+	"corona.arrive": {"any": "ORION|I stopped for a lamp. It was smaller than this."},
+	"heart.wake": {
+		"trusted": "ORION|I did work like this once. Never again. When the floor erupts, take a ledge. Up close it strikes all around.",
+		"watched": "ORION|Watch me now, if you watch me at all. When the floor erupts, take a ledge. Up close it strikes all around.",
+		"neutral": "ORION|When the floor erupts, take a ledge. Up close it strikes all around.",
+	},
+}
+## The four lines Orion opens `mason.end` with.
+const MASON_END_HEAD := [
+	"ORION|He never stopped working. I did.",
+	"ORION|I was built for disposal. I was sent to end people.",
+	"ORION|I did, many times, before that night.",
+	"ORION|One of them held up a lamp. I do not know why that stopped me. It did.",
+]
+
+
+## Chapter 4's six scenes (DEC-037), for every lead and every trust choice ("" leaves the flag unset, so Orion falls back
+## to his neutral line); with no flags at all only Orion speaks. And no line in any chapter is longer than 129
+## characters, the longest shipped line (`lamp.wake` trusted).
+func _chapter4_scenes(lib: Story.Library) -> int:
+	var bad := 0
+	for scene: String in LEADS4:
+		var orion: Dictionary = ORION4[scene]
+		var head: Array = MASON_END_HEAD if scene == "mason.end" else []
+		for lead: String in LEADS4[scene]:
+			for choice: String in ["trusted", "watched", ""]:
+				var flags := {"lead": lead}
+				if choice != "":
+					flags["orion"] = choice
+				var want: Array = head + [LEADS4[scene][lead], orion.get("any", orion.get(choice, orion.get("neutral")))]
+				var got := _lines(lib, scene, flags)
+				if got != want:
+					print("MISMATCH chapter4 %s %s: %s" % [scene, flags, got])
+					bad += 1
+		var alone: Array = head + [orion.get("any", orion.get("neutral"))]
+		var got_alone := _lines(lib, scene, {})
+		if got_alone != alone:
+			print("MISMATCH chapter4 %s {}: %s" % [scene, got_alone])
+			bad += 1
+	for scene: String in lib.scenes:
+		var lines: Dictionary = lib.scenes[scene].lines
+		for key: String in lines:
+			var n := String(lines[key].text).length()
+			if n > 129:
+				print("TOO LONG %s.%s (%d)" % [scene, key, n])
+				bad += 1
+	return bad
 
 
 ## Valen's lines in the 22 shared scenes (DEC-026), each followed by the scene's shared tail for both Orion choices, and

@@ -289,7 +289,12 @@
   },
   "boss": null,
   "twin": null,
-  "scenes": [],
+  "scenes": [
+    {
+      "scene": "still.arrive",
+      "cue": "start"
+    }
+  ],
   "exitX": 5150.0,
   "killY": -260.0,
   "eclipsePeriod": 300,
