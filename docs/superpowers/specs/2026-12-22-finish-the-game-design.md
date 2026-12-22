@@ -1,0 +1,53 @@
+# Finishing the game before art and sound
+
+Date: 2026-12-22. Status: approved by delegation. The creator's words: "assume all your recomendations about game,
+characters, levels. Just finish the whole game without asking me any more questions. Go with your recommendations.
+Make the game entertaining. When you finish, we will take care of art and sound".
+
+## Why
+
+The story runs to the last boss, but a playthrough is thin between bosses: 4 to 13 enemies a level, met one or two at a
+time, no set pieces, and nothing to come back for. Two approved Chapter 4 enemies were never built.
+
+## Constraints
+
+- Chapters 1-3 are replayed bit-exact against Swift. Their level files, shared tuning and shared sim paths stay as they
+  are. No existing golden, Swift or Godot, is re-recorded.
+- Approved kits, names, cards, boss numbers and difficulty stay ("Harder = better").
+- No UNKNOWN in the bible is answered. New names are WORKING.
+- No art, no sound, no credits spent. Placeholder figures only, machines lit red.
+- Merging and TestFlight stay the creator's.
+
+## Approaches
+
+1. Edit the level files. Breaks the Swift oracle. Rejected.
+2. Port-only levels only (Chapter 4 and the openings). Leaves three chapters thin. Rejected.
+3. **A play layer (chosen).** `data/play/<level>.json` is laid over the level when a person plays. The replay suite
+   loads the bare level, so the oracle still proves the engine; new tests and new goldens prove the layer.
+
+## What gets built, and how each is proven
+
+| # | Item | Proof |
+|---|---|---|
+| 1 | **Play layer**: `Level.load_play(id)`; keys `ambushes`, `enemies` (replaces), `scenes` (replaces), `summons` (kind swap) | Bare levels load unchanged; 64 Swift and 72 Godot goldens still match |
+| 2 | **Ambushes**: the way shuts on both sides, two or three waves come in, clearing them opens it, heals, and raises a fallen partner. At least one in every level that is not a boss room, two in the longer ones | `test_play.gd`; every lead finishes every level with the layer on; balance report with real health |
+| 3 | **Stand-in**: keeps its routine and ignores the heroes until one of them is struck, then all nearby turn. It waits for a missed swing and answers it | `test_play.gd` |
+| 4 | **Scaffold Crawler**: clings above the path, drops when a hero passes under, then bites close and throws parts from range. The Mason calls Crawlers instead of Scrap Drones | `test_play.gd` |
+| 5 | **A won boss fight stays won**: when the boss falls, what it called falls too | `test_play.gd` |
+| 6 | **Records**: best time, shards found and "unbroken" (nobody downed) per level and lead, on the results and in Chapters | `test_flow.gd` |
+| 7 | **Last Stand**: endless waves from every region with a boss every fifth, best wave kept per lead, in Chapters | `test_play.gd`, `test_flow.gd` |
+| 8 | **Story**: a Foundry Yard scene (the only level without one); the Still Quarter's scene moves to mid-level beside the Stand-ins; the text issues found after build 8 | `test_story.gd`, Fable canon review |
+| 9 | **Leftovers**: the leak at exit, the Windows menu font | Clean exit; font check |
+
+## Not doing
+
+The Heart's "last beat" and unmade floor (the finale is already thin for Nimue), new heroes, new chapters, retunes, a
+shop, currency or grinding, art, sound, Android, Steam.
+
+## Finish line
+
+All nine rows proven, the full suite and CI green, a fresh review of the branch with its real findings fixed, desktop
+snapshots looked at, bible, backlog and memory updated, PR open and unmerged.
+
+## Ledger
+

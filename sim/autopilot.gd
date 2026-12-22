@@ -140,10 +140,13 @@ func _input_for(world: World) -> InputFrame:
 	if beam and me.on_ground:
 		return InputFrame.make(1.0, false, false, false, true)
 
-	if fights:
+	# Port-only: shut in by an ambush, even a walking run has to fight its way out.
+	var shut_in := world.ambush_live()
+	if fights or shut_in:
 		var nearby: Array[Fighter] = []
 		for f: Fighter in world.fighters:
-			if World.opposed(f, me) and f.is_alive() and not f.spec.immortal and absf(f.pos.y - me.pos.y) < 70.0:
+			if World.opposed(f, me) and f.is_alive() and not f.spec.immortal and absf(f.pos.y - me.pos.y) < 70.0 \
+					and (not shut_in or world.in_ambush(f)):
 				nearby.append(f)
 		# A shielded machine cannot be hurt: go for the Dogma Frame that shields it.
 		var unwarded: Array[Fighter] = []
@@ -163,6 +166,26 @@ func _input_for(world: World) -> InputFrame:
 			if swing_coming or (shielded and world.frame % 40 == 0):
 				return InputFrame.make(dir, false, false, false, true)
 			return InputFrame.make(dir * 0.02, false, false, world.frame % 8 == 0)
+		if shut_in:
+			if foe == null:
+				# What hovers out of a standing swing's reach: get under it and strike from a jump.
+				var high: Array[Fighter] = []
+				for f: Fighter in world.fighters:
+					if World.opposed(f, me) and f.is_alive() and not f.spec.immortal and f.pos.y - me.pos.y > -60.0 and world.in_ambush(f):
+						high.append(f)
+				foe = _closest(high, me)
+				if foe == null:
+					return InputFrame.neutral()
+				var to: float = 1.0 if foe.pos.x >= me.pos.x else -1.0
+				if absf(foe.pos.x - me.pos.x) > 60.0:
+					return InputFrame.make(to, false, _jump_held > 0)
+				inp.move_x = to * 0.02
+				if me.on_ground:
+					_jump(inp)
+				else:
+					inp.attack = world.frame % 8 == 0
+				return inp
+			return InputFrame.make(1.0 if foe.pos.x >= me.pos.x else -1.0, false, _jump_held > 0)
 	if not me.on_ground:
 		return inp
 	var step := _puzzle_input(me, world, level)

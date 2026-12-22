@@ -1,0 +1,35 @@
+{
+ "ambushes": [
+  {
+   "x0": 2270.0,
+   "x1": 2950.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "ratborn",
+      0.08
+     ],
+     [
+      "ratborn",
+      0.92
+     ],
+     [
+      "ratborn",
+      0.86
+     ]
+    ],
+    [
+     [
+      "smugglerBrute",
+      0.92
+     ],
+     [
+      "lanternGunner",
+      0.08
+     ]
+    ]
+   ]
+  }
+ ]
+}

@@ -25,6 +25,12 @@ var kill_y: float
 var eclipse_period: int = 0
 ## Frames before a swap in which the ground about to go is shown failing.
 var eclipse_warning: int = 0
+## The play layer (port-only, data/play/<id>.json): what a person plays on top of the level the Swift oracle checks.
+## False and empty on a level loaded bare, as the replay suite loads it.
+var play := false
+var ambushes: Array[Ambush] = []
+## Whom a boss calls in play instead of the kind its tuning names: {"scrapDrone": "scaffoldCrawler"}.
+var summons: Dictionary = {}
 
 
 static func load_id(level_id: String) -> Level:
@@ -32,6 +38,30 @@ static func load_id(level_id: String) -> Level:
 	var l := from_data(d)
 	l.id = level_id
 	return l
+
+
+## The level as a person plays it: the bare level with its play layer over it.
+static func load_play(level_id: String) -> Level:
+	var l := load_id(level_id)
+	var path := "res://data/play/%s.json" % level_id
+	l.lay(JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {})
+	return l
+
+
+## Lays a play layer over this level. "enemies" and "scenes" replace the level's own when given.
+func lay(d: Dictionary) -> void:
+	play = true
+	for a: Dictionary in d.get("ambushes", []):
+		ambushes.append(Ambush.from_data(a))
+	if d.has("enemies"):
+		enemies.clear()
+		for e: Dictionary in d.enemies:
+			enemies.append(Placement.from_data(e))
+	if d.has("scenes"):
+		scenes.clear()
+		for t: Dictionary in d.scenes:
+			scenes.append(SceneTrigger.from_data(t))
+	summons = d.get("summons", {})
 
 
 static func from_data(d: Dictionary) -> Level:
@@ -204,6 +234,24 @@ class Pickup:
 		p.pos = Vec2.from_data(d.pos)
 		p.secret = bool(d.secret)
 		return p
+
+
+## A stretch of floor that shuts on whoever walks in, until everyone who comes is beaten.
+class Ambush:
+	extends RefCounted
+	var x0: float
+	var x1: float
+	var y: float
+	## Each wave is an array of [kind: String, x: float] pairs, x a fraction of the way from x0 to x1.
+	var waves: Array = []
+
+	static func from_data(d: Dictionary) -> Ambush:
+		var a := Ambush.new()
+		a.x0 = float(d.x0)
+		a.x1 = float(d.x1)
+		a.y = float(d.y)
+		a.waves = d.waves
+		return a
 
 
 class Placement:

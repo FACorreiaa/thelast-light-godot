@@ -1,0 +1,84 @@
+{
+ "ambushes": [
+  {
+   "x0": 2760.0,
+   "x1": 3470.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "forgedSoldier",
+      0.08
+     ],
+     [
+      "scrapDrone",
+      0.92
+     ]
+    ],
+    [
+     [
+      "sentryCore",
+      0.92
+     ],
+     [
+      "scrapDrone",
+      0.08
+     ],
+     [
+      "scrapDrone",
+      0.8
+     ]
+    ]
+   ]
+  },
+  {
+   "x0": 4720.0,
+   "x1": 5600.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "forgedSoldier",
+      0.08
+     ],
+     [
+      "forgedSoldier",
+      0.92
+     ]
+    ],
+    [
+     [
+      "scrapDrone",
+      0.08
+     ],
+     [
+      "scrapDrone",
+      0.16
+     ],
+     [
+      "scrapDrone",
+      0.92
+     ],
+     [
+      "sentryCore",
+      0.84
+     ]
+    ],
+    [
+     [
+      "dogmaFrame",
+      0.92
+     ],
+     [
+      "forgedSoldier",
+      0.84
+     ],
+     [
+      "scrapDrone",
+      0.08
+     ]
+    ]
+   ]
+  }
+ ]
+}

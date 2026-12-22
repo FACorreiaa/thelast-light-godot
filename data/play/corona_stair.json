@@ -1,0 +1,104 @@
+{
+ "ambushes": [
+  {
+   "x0": 4230.0,
+   "x1": 5080.0,
+   "y": 1190.0,
+   "waves": [
+    [
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "scaffoldCrawler",
+      0.75
+     ]
+    ],
+    [
+     [
+      "forgedSoldier",
+      0.08
+     ],
+     [
+      "forgedSoldier",
+      0.92
+     ],
+     [
+      "scaffoldCrawler",
+      0.5
+     ]
+    ],
+    [
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "standIn",
+      0.92
+     ],
+     [
+      "scaffoldCrawler",
+      0.3
+     ],
+     [
+      "sentryCore",
+      0.92
+     ]
+    ]
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "scrapDrone",
+   "pos": {
+    "x": 400.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "scaffoldCrawler",
+   "pos": {
+    "x": 540.0,
+    "y": 230.0
+   }
+  },
+  {
+   "kind": "scrapDrone",
+   "pos": {
+    "x": 1100.0,
+    "y": 210.0
+   }
+  },
+  {
+   "kind": "sentryCore",
+   "pos": {
+    "x": 2500.0,
+    "y": 630.0
+   }
+  },
+  {
+   "kind": "forgedSoldier",
+   "pos": {
+    "x": 3500.0,
+    "y": 910.0
+   }
+  },
+  {
+   "kind": "scrapDrone",
+   "pos": {
+    "x": 4600.0,
+    "y": 1190.0
+   }
+  },
+  {
+   "kind": "forgedSoldier",
+   "pos": {
+    "x": 4800.0,
+    "y": 1190.0
+   }
+  }
+ ]
+}

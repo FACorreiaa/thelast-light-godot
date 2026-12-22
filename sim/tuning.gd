@@ -165,6 +165,8 @@ var valen: Specs.FighterSpec
 var elyra: Specs.FighterSpec
 var lira: Specs.FighterSpec
 var xaj: Specs.FighterSpec
+var stand_in: Specs.FighterSpec
+var scaffold_crawler: Specs.FighterSpec
 
 
 static func load_default() -> Tuning:
@@ -331,6 +333,8 @@ static func from_data(d: Dictionary) -> Tuning:
 	t.elyra = Specs.FighterSpec.from_data(d["elyra"])
 	t.lira = Specs.FighterSpec.from_data(d["lira"])
 	t.xaj = Specs.FighterSpec.from_data(d["xaj"])
+	t.stand_in = Specs.FighterSpec.from_data(d["standIn"])
+	t.scaffold_crawler = Specs.FighterSpec.from_data(d["scaffoldCrawler"])
 	return t
 
 
@@ -401,5 +405,9 @@ func spec(kind: String) -> Specs.FighterSpec:
 			return lira
 		"xaj":
 			return xaj
+		"standIn":
+			return stand_in
+		"scaffoldCrawler":
+			return scaffold_crawler
 	push_error("Tuning: no spec for %s" % kind)
 	return null

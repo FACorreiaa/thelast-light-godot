@@ -1,0 +1,102 @@
+{
+ "ambushes": [
+  {
+   "x0": 4660.0,
+   "x1": 5140.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "standIn",
+      0.92
+     ]
+    ],
+    [
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "standIn",
+      0.92
+     ],
+     [
+      "standIn",
+      0.75
+     ]
+    ]
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "standIn",
+   "pos": {
+    "x": 420.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "standIn",
+   "pos": {
+    "x": 640.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "standIn",
+   "pos": {
+    "x": 760.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "forgedSoldier",
+   "pos": {
+    "x": 1250.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "standIn",
+   "pos": {
+    "x": 2950.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "standIn",
+   "pos": {
+    "x": 3060.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "sentryCore",
+   "pos": {
+    "x": 4050.0,
+    "y": 0.0
+   }
+  },
+  {
+   "kind": "standIn",
+   "pos": {
+    "x": 4850.0,
+    "y": 0.0
+   }
+  }
+ ],
+ "scenes": [
+  {
+   "cue": {
+    "case": "reach",
+    "_0": 330.0
+   },
+   "scene": "still.arrive"
+  }
+ ]
+}

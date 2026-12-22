@@ -1,0 +1,76 @@
+{
+ "ambushes": [
+  {
+   "x0": 1700.0,
+   "x1": 2390.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "ratborn",
+      0.08
+     ],
+     [
+      "ratborn",
+      0.92
+     ]
+    ],
+    [
+     [
+      "smugglerBrute",
+      0.08
+     ],
+     [
+      "lanternGunner",
+      0.92
+     ]
+    ]
+   ]
+  },
+  {
+   "x0": 4240.0,
+   "x1": 5060.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "ratborn",
+      0.08
+     ],
+     [
+      "ratborn",
+      0.92
+     ],
+     [
+      "lanternGunner",
+      0.85
+     ]
+    ],
+    [
+     [
+      "nightWeaver",
+      0.92
+     ],
+     [
+      "ratborn",
+      0.08
+     ],
+     [
+      "ratborn",
+      0.15
+     ]
+    ],
+    [
+     [
+      "smugglerBrute",
+      0.08
+     ],
+     [
+      "smugglerBrute",
+      0.92
+     ]
+    ]
+   ]
+  }
+ ]
+}
