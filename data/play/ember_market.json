@@ -28,6 +28,20 @@
       "lanternGunner",
       0.92
      ]
+    ],
+    [
+     [
+      "smugglerBrute",
+      0.92
+     ],
+     [
+      "ratborn",
+      0.08
+     ],
+     [
+      "ratborn",
+      0.16
+     ]
     ]
    ]
   },
@@ -42,8 +56,12 @@
       0.08
      ],
      [
-      "lanternGunner",
+      "ratborn",
       0.92
+     ],
+     [
+      "lanternGunner",
+      0.85
      ]
     ],
     [
@@ -52,8 +70,26 @@
       0.92
      ],
      [
-      "ratborn",
+      "smugglerBrute",
       0.08
+     ]
+    ],
+    [
+     [
+      "nightWeaver",
+      0.92
+     ],
+     [
+      "lanternGunner",
+      0.08
+     ],
+     [
+      "ratborn",
+      0.8
+     ],
+     [
+      "ratborn",
+      0.16
      ]
     ]
    ]

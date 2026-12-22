@@ -371,6 +371,7 @@ func _run() -> void:
 	await _records()
 	await _last_stand()
 	await _play_layer_drawn()
+	await _boss_tip_once()
 	await _valen_drawn()
 	await _elyra_drawn()
 	await _lira_drawn()
@@ -1142,5 +1143,23 @@ func _play_layer_drawn() -> void:
 		check(n.has_method("_build_" + kind.to_snake_case()) and n.eye != null, "%s has its own figure" % kind)
 		n.free()
 	check(app.scene.unhandled.is_empty(), "no event without a reaction: %s" % [app.scene.unhandled])
+	app.queue_free()
+	await _frames(2)
+
+
+## A waking boss's tip is not shown twice: Orion says it in the scene, and the hint comes only when the scene does not.
+func _boss_tip_once() -> void:
+	var app := await _launch()
+	app.begin("caelen")
+	app.play_chapter(app.scene._levels.find("masons_span"))
+	app.story.runner = null
+	await _frames(2)
+	var woke := [{"case": "woke", "id": app.scene.world.boss_id}, {"case": "scene", "id": "mason.wake"}]
+	app.scene._react(woke)
+	check(app.story.is_active() and app.scene.hud.hint.alpha == 0.0, "the scene gives the tip, so the hint does not")
+	while app.story.is_active():
+		app.story.advance()
+	app.scene._react(woke)
+	check(not app.story.is_active() and app.scene.hud.hint.alpha == 1.0, "on a retry the scene has been seen, and the hint gives it")
 	app.queue_free()
 	await _frames(2)

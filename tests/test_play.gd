@@ -94,6 +94,13 @@ func _layer() -> void:
 				check(floor_ok, "%s: solid ground at x %.0f" % [id, x])
 			for h in l.hazards:
 				check(h.box.max_x < a.x0 or h.box.min_x > a.x1, "%s: no hazard inside the ambush" % id)
+			# A gate or a wall of the eclipse in the room could end the fight with a hero on each side of it, and the plate
+			# that opens it on neither.
+			for g in l.gates:
+				check(g.box.max_x < a.x0 or g.box.min_x > a.x1, "%s: no gate inside the ambush at %.0f" % [id, a.x0])
+			for p in l.platforms:
+				check(p.eclipse == 0 or p.box.max_y <= a.y or p.box.min_y > a.y + 160.0 or p.box.max_x < a.x0 or p.box.min_x > a.x1,
+					"%s: no wall of the eclipse inside the ambush at %.0f" % [id, a.x0])
 
 
 func _ambush() -> void:

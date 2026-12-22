@@ -26,33 +26,34 @@ AMBUSHES = {
     "front_gate": [(2030, 2680, 70, [[("drone", L)], [("soldier", R), ("drone", L)]])],
     # Chapter 1
     "foundry_yard": [(3440, 4270, 0, [[("drone", L), ("drone", R)], [("soldier", L), ("soldier", R)], [("dogma", R), ("drone", L), ("drone", 0.8)]])],
-    "machine_hall": [(2760, 3470, 0, [[("soldier", L), ("drone", R)], [("sentry", R), ("drone", L), ("drone", 0.8)]]),
-                     (4720, 5600, 0, [[("soldier", L), ("soldier", R)], [("drone", L), ("drone", 0.16), ("drone", R), ("sentry", 0.84)], [("dogma", R), ("soldier", 0.84), ("drone", L)]])],
+    "machine_hall": [(2760, 3470, 0, [[("soldier", L), ("drone", R)], [("sentry", R), ("drone", L)]]),
+                     (4720, 5600, 0, [[("soldier", L), ("soldier", R)], [("dogma", R), ("sentry", L), ("drone", 0.84)]])],
     "lock_works": [(3470, 4280, 0, [[("soldier", L), ("drone", R)], [("sentry", L), ("soldier", R), ("drone", 0.84)]])],
     # Chapter 2
-    "ember_market": [(1560, 2440, 0, [[("rat", L), ("rat", R)], [("rat", L), ("rat", 0.14), ("gunner", R)]]),
-                     (2780, 3660, 0, [[("rat", L), ("gunner", R)], [("brute", R), ("rat", L)]])],
+    "ember_market": [(1560, 2440, 0, [[("rat", L), ("rat", R)], [("rat", L), ("rat", 0.14), ("gunner", R)], [("brute", R), ("rat", L), ("rat", 0.16)]]),
+                     (2780, 3660, 0, [[("rat", L), ("rat", R), ("gunner", 0.85)], [("brute", R), ("brute", L)], [("weaver", R), ("gunner", L), ("rat", 0.8), ("rat", 0.16)]])],
     # Ends well short of the first timed lamp (3100), so a fight cannot light it and waste it.
-    "toll_canal": [(2270, 2950, 0, [[("rat", L), ("rat", R), ("rat", 0.86)], [("brute", R), ("gunner", L)]])],
-    "lantern_roofs": [(1720, 2480, 150, [[("rat", L), ("rat", R)], [("weaver", R), ("rat", L)]]),
-                      (3820, 4390, 0, [[("gunner", L), ("rat", R)], [("rat", L), ("rat", R), ("gunner", 0.8)]])],
+    "toll_canal": [(2270, 2950, 0, [[("rat", L), ("rat", R), ("rat", 0.86)], [("brute", R), ("gunner", L), ("rat", 0.16)], [("weaver", L), ("brute", R), ("gunner", 0.84)]])],
+    "lantern_roofs": [(1720, 2480, 150, [[("rat", L), ("rat", R)], [("weaver", R), ("rat", L), ("rat", 0.16)], [("brute", L), ("gunner", R)]]),
+                      (3820, 4390, 0, [[("gunner", L), ("rat", R), ("rat", 0.84)], [("weaver", L), ("rat", R), ("gunner", 0.8)], [("brute", R), ("brute", L)]])],
     "cinder_docks": [(1700, 2390, 0, [[("rat", L), ("rat", R)], [("brute", L), ("gunner", R)]]),
                      (4240, 5060, 0, [[("rat", L), ("rat", R), ("gunner", 0.85)], [("weaver", R), ("rat", L), ("rat", 0.15)], [("brute", L), ("brute", R)]])],
     # Chapter 3
-    "pilgrim_road": [(1740, 2580, 0, [[("zealot", L), ("zealot", R)], [("guard", R), ("acolyte", L)]]),
-                     (3140, 3880, 0, [[("zealot", L), ("acolyte", R)], [("zealot", L), ("zealot", R), ("disciple", 0.8)]])],
+    "pilgrim_road": [(1740, 2580, 0, [[("zealot", L), ("zealot", R)], [("guard", R), ("acolyte", L), ("zealot", 0.16)]]),
+                     (3140, 3880, 0, [[("zealot", L), ("zealot", 0.16), ("acolyte", R)], [("zealot", L), ("zealot", R), ("disciple", 0.8)], [("guard", L), ("guard", R), ("acolyte", 0.85)]])],
     "bell_tower": [(1262, 1800, 0, [[("zealot", L), ("zealot", R)], [("disciple", R), ("zealot", L), ("acolyte", 0.84)]])],
-    "sun_cloister": [(1650, 2490, 0, [[("disciple", L), ("zealot", R)], [("guard", L), ("acolyte", R)]]),
-                     (3150, 3960, 0, [[("zealot", L), ("zealot", R), ("disciple", 0.85)], [("guard", L), ("guard", R)]])],
+    "sun_cloister": [(1650, 2490, 0, [[("disciple", L), ("zealot", R), ("zealot", 0.84)], [("guard", L), ("acolyte", R), ("zealot", 0.16)]]),
+                     (3150, 3960, 0, [[("zealot", L), ("zealot", R), ("disciple", 0.85)], [("guard", L), ("guard", R), ("acolyte", 0.85)], [("disciple", L), ("disciple", R), ("zealot", 0.16), ("zealot", 0.84)]])],
     "choir_stair": [(1640, 2500, 210, [[("zealot", L), ("zealot", R)], [("guard", R), ("disciple", L), ("acolyte", 0.85)]]),
                     (4330, 5220, 350, [[("zealot", L), ("zealot", R), ("acolyte", 0.86)], [("disciple", L), ("disciple", R), ("zealot", 0.2)], [("guard", L), ("guard", R), ("acolyte", 0.85)]])],
     # Chapter 4
-    "eclipse_approach": [(2020, 2690, 0, [[("drone", L), ("drone", R)], [("soldier", L), ("crawler", 0.7)]]),
-                         (4900, 5480, 0, [[("crawler", 0.25), ("drone", R)], [("soldier", R), ("crawler", 0.3), ("crawler", 0.6)]])],
+    "eclipse_approach": [(2020, 2690, 0, [[("drone", L), ("drone", R)], [("soldier", L), ("crawler", 0.7), ("crawler", 0.4)]]),
+                         (4900, 5480, 0, [[("crawler", 0.25), ("crawler", 0.7), ("drone", R)], [("soldier", R), ("soldier", L), ("crawler", 0.5)], [("dogma", R), ("crawler", 0.3), ("sentry", L)]])],
     "scaffold_ways": [(1510, 2090, 350, [[("crawler", 0.3), ("crawler", 0.7)], [("soldier", R), ("crawler", 0.3)]]),
                       (4540, 5380, 910, [[("crawler", 0.2), ("crawler", 0.8)], [("soldier", L), ("soldier", R)], [("crawler", 0.2), ("crawler", 0.5), ("crawler", 0.8), ("sentry", R)]])],
-    "still_quarter": [(4660, 5140, 0, [[("standin", L), ("standin", R)], [("standin", L), ("standin", R), ("standin", 0.75)]])],
-    "corona_stair": [(4230, 5080, 1190, [[("standin", L), ("crawler", 0.75)], [("soldier", L), ("soldier", R), ("crawler", 0.5)], [("standin", L), ("standin", R), ("crawler", 0.3), ("sentry", R)]])],
+    "still_quarter": [(2740, 3440, 0, [[("standin", L), ("standin", R)], [("soldier", R), ("standin", L), ("standin", 0.16)]]),
+                      (4660, 5140, 0, [[("standin", L), ("standin", R)], [("standin", L), ("standin", R), ("standin", 0.75)], [("standin", L), ("standin", 0.2), ("standin", R), ("soldier", 0.8)]])],
+    "corona_stair": [(4230, 5080, 1190, [[("standin", L), ("standin", R), ("crawler", 0.75)], [("soldier", L), ("soldier", R), ("crawler", 0.5)], [("dogma", R), ("standin", L), ("standin", 0.8), ("crawler", 0.3), ("crawler", 0.6)]])],
 }
 
 
@@ -74,7 +75,9 @@ ENEMIES = {
 SCENES = {
     "foundry_yard": [{"cue": "start", "scene": "yard.arrive"}],
     # Among the Stand-ins, once they are on screen, not at the door.
-    "still_quarter": [{"cue": {"case": "reach", "_0": 330.0}, "scene": "still.arrive"}],
+    "still_quarter": [{"cue": {"case": "reach", "_0": 330.0}, "scene": "still.arrive"},
+                      # With the first street of them behind.
+                      {"cue": {"case": "reach", "_0": 1000.0}, "scene": "still.shapes"}],
 }
 
 SUMMONS = {"masons_span": {"scrapDrone": "scaffoldCrawler"}}

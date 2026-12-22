@@ -37,14 +37,14 @@ func _init() -> void:
 	quit(1 if bad > 0 else 0)
 
 
-## The port's own scenes (Chapter 4, DEC-020 and DEC-021), which have no Swift golden: every scene a level triggers exists, and
+## The port's own scenes (Chapter 4 and the play layer's, DEC-020 and DEC-021), which have no Swift golden: every scene a level triggers exists, and
 ## each lead and Orion choice sees exactly its approved lines, in order, and nothing meant for another lead.
 func _port_scenes(lib: Story.Library, index: Dictionary) -> int:
 	var bad := 0
 	for c: Dictionary in index.chapters:
 		for lead: String in c.route:
 			for id: String in c.route[lead]:
-				for t: Level.SceneTrigger in Level.load_id(id).scenes:
+				for t: Level.SceneTrigger in Level.load_play(id).scenes:
 					if not lib.scenes.has(t.scene):
 						print("MISSING scene %s, triggered by %s" % [t.scene, id])
 						bad += 1
@@ -112,6 +112,24 @@ const ROAD := "ORION|These ones believe. Hurting them will not make them stop. I
 
 ## Chapter 4's six scenes (DEC-037): each lead's line, by scene.
 const LEADS4 := {
+	"yard.arrive": {
+		"caelen": "CAELEN|A yard full of machines, and every one of them is looking at us.",
+		"seraphine": "SERAPHINE|I expected smoke and noise. It's tidy. Somehow that's worse.",
+		"valen": "VALEN|So this is where they form up. I've only ever met the far end of it.",
+		"elyra": "ELYRA|I've crossed this yard a thousand times. Nothing in it ever turned to look at me.",
+		"lira": "LIRA|Numbers painted on everything, even the ground. They've filed the floor.",
+		"xaj": "XAJ|Plenty of stock, and no one minding it. That's either trust or bait.",
+		"nimue": "NIMUE|Too much open ground. My runners would keep to the wall.",
+	},
+	"still.shapes": {
+		"caelen": "CAELEN|They looked like people. They even stood like people.",
+		"seraphine": "SERAPHINE|I lowered my voice for one of them. I thought it was someone praying.",
+		"valen": "VALEN|I nearly wished one good evening.",
+		"elyra": "ELYRA|The height, the walk, the stoop. All of that was copied from someone.",
+		"lira": "LIRA|They keep somebody's habits. I'd want to know whose.",
+		"xaj": "XAJ|I've been sold fakes before. Never a whole street of them.",
+		"nimue": "NIMUE|I nodded to one. Habit. It never nodded back.",
+	},
 	"scaffold.arrive": {
 		"caelen": "CAELEN|Machines on every beam, and not one of them looks down.",
 		"seraphine": "SERAPHINE|They're building toward the dark. Not one of them looks up at the sun.",
@@ -169,12 +187,18 @@ const LEADS4 := {
 }
 ## Orion's line in each: "any" (everyone sees it) or by the trust choice.
 const ORION4 := {
+	"yard.arrive": {
+		"trusted": "ORION|The yard shuts on anyone it does not know. Stay beside me until it opens.",
+		"watched": "ORION|The yard shuts on anyone it does not know. I will stand in front until it opens.",
+		"neutral": "ORION|The yard shuts on anyone it does not know. It opens when nothing is left to hold it.",
+	},
+	"still.shapes": {"any": "ORION|Someone lived here, and stood like that. I do not know where they went."},
 	"scaffold.arrive": {"any": "ORION|They do not look up from the work. I did not either, once."},
 	"still.arrive": {"any": "ORION|I have stood in streets this quiet. I did not think I would again."},
 	"mason.wake": {
-		"trusted": "ORION|When his hammer strikes the floor, take a ledge. It still reaches you there. I am beside you.",
-		"watched": "ORION|When his hammer strikes the floor, get onto a ledge. It still reaches you there. Watch the hammer, not me.",
-		"neutral": "ORION|When his hammer strikes the floor, get onto a ledge. It still reaches you there.",
+		"trusted": "ORION|When his hammer strikes the floor, take a ledge. The floor will not reach you there. The hammer will. I am beside you.",
+		"watched": "ORION|When his hammer strikes the floor, get onto a ledge. The floor will not reach you there. Watch the hammer, not me.",
+		"neutral": "ORION|When his hammer strikes the floor, get onto a ledge. The floor will not reach you there. The hammer will.",
 	},
 	"mason.end": {
 		"trusted": "ORION|You asked me to walk beside you. You should know who you asked.",
@@ -192,8 +216,8 @@ const ORION4 := {
 const MASON_END_HEAD := [
 	"ORION|He never stopped working. I did.",
 	"ORION|I was built for disposal. I was sent to end people.",
-	"ORION|I did, many times, before that night.",
-	"ORION|One of them held up a lamp. I do not know why that stopped me. It did.",
+	"ORION|I did, many times.",
+	"ORION|Then one of them held up a lamp. I do not know why that stopped me. It did.",
 ]
 
 
@@ -205,17 +229,19 @@ func _chapter4_scenes(lib: Story.Library) -> int:
 	for scene: String in LEADS4:
 		var orion: Dictionary = ORION4[scene]
 		var head: Array = MASON_END_HEAD if scene == "mason.end" else []
+		# What Orion says of the Stand-ins, before the first of them.
+		var tail: Array = ["ORION|Those at the doors are not people. Leave them, or strike one and the others will turn."] if scene == "still.arrive" else []
 		for lead: String in LEADS4[scene]:
 			for choice: String in ["trusted", "watched", ""]:
 				var flags := {"lead": lead}
 				if choice != "":
 					flags["orion"] = choice
-				var want: Array = head + [LEADS4[scene][lead], orion.get("any", orion.get(choice, orion.get("neutral")))]
+				var want: Array = head + [LEADS4[scene][lead], orion.get("any", orion.get(choice, orion.get("neutral")))] + tail
 				var got := _lines(lib, scene, flags)
 				if got != want:
 					print("MISMATCH chapter4 %s %s: %s" % [scene, flags, got])
 					bad += 1
-		var alone: Array = head + [orion.get("any", orion.get("neutral"))]
+		var alone: Array = head + [orion.get("any", orion.get("neutral"))] + tail
 		var got_alone := _lines(lib, scene, {})
 		if got_alone != alone:
 			print("MISMATCH chapter4 %s {}: %s" % [scene, got_alone])

@@ -1,6 +1,37 @@
 {
  "ambushes": [
   {
+   "x0": 2740.0,
+   "x1": 3440.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "standIn",
+      0.92
+     ]
+    ],
+    [
+     [
+      "forgedSoldier",
+      0.92
+     ],
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "standIn",
+      0.16
+     ]
+    ]
+   ]
+  },
+  {
    "x0": 4660.0,
    "x1": 5140.0,
    "y": 0.0,
@@ -27,6 +58,24 @@
      [
       "standIn",
       0.75
+     ]
+    ],
+    [
+     [
+      "standIn",
+      0.08
+     ],
+     [
+      "standIn",
+      0.2
+     ],
+     [
+      "standIn",
+      0.92
+     ],
+     [
+      "forgedSoldier",
+      0.8
      ]
     ]
    ]
@@ -97,6 +146,13 @@
     "_0": 330.0
    },
    "scene": "still.arrive"
+  },
+  {
+   "cue": {
+    "case": "reach",
+    "_0": 1000.0
+   },
+   "scene": "still.shapes"
   }
  ]
 }

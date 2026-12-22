@@ -23,6 +23,10 @@
      [
       "radiantAcolyte",
       0.08
+     ],
+     [
+      "zealot",
+      0.16
      ]
     ]
    ]
@@ -36,6 +40,10 @@
      [
       "zealot",
       0.08
+     ],
+     [
+      "zealot",
+      0.16
      ],
      [
       "radiantAcolyte",
@@ -54,6 +62,20 @@
      [
       "haloDisciple",
       0.8
+     ]
+    ],
+    [
+     [
+      "solarGuard",
+      0.08
+     ],
+     [
+      "solarGuard",
+      0.92
+     ],
+     [
+      "radiantAcolyte",
+      0.85
      ]
     ]
    ]

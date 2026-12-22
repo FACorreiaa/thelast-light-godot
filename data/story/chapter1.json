@@ -807,6 +807,94 @@
           "text": "That lever springs back, and its gate is far. Throw it and run."
         }
       }
+    },
+    "yard.arrive": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "A yard full of machines, and every one of them is looking at us.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "trusted"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "I expected smoke and noise. It's tidy. Somehow that's worse.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "So this is where they form up. I've only ever met the far end of it.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "I've crossed this yard a thousand times. Nothing in it ever turned to look at me.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Numbers painted on everything, even the ground. They've filed the floor.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "Plenty of stock, and no one minding it. That's either trust or bait.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "trusted"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "Too much open ground. My runners would keep to the wall.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "trusted",
+          "next": "trusted"
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "The yard shuts on anyone it does not know. Stay beside me until it opens.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "watched"
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "The yard shuts on anyone it does not know. I will stand in front until it opens.",
+          "requires": {
+            "orion": "watched"
+          },
+          "otherwise": "neutral"
+        },
+        "neutral": {
+          "speaker": "ORION",
+          "text": "The yard shuts on anyone it does not know. It opens when nothing is left to hold it."
+        }
+      }
     }
   }
 }

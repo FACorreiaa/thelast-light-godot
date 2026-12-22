@@ -23,6 +23,10 @@
      [
       "scaffoldCrawler",
       0.7
+     ],
+     [
+      "scaffoldCrawler",
+      0.4
      ]
     ]
    ]
@@ -38,6 +42,10 @@
       0.25
      ],
      [
+      "scaffoldCrawler",
+      0.7
+     ],
+     [
       "scrapDrone",
       0.92
      ]
@@ -48,12 +56,26 @@
       0.92
      ],
      [
+      "forgedSoldier",
+      0.08
+     ],
+     [
+      "scaffoldCrawler",
+      0.5
+     ]
+    ],
+    [
+     [
+      "dogmaFrame",
+      0.92
+     ],
+     [
       "scaffoldCrawler",
       0.3
      ],
      [
-      "scaffoldCrawler",
-      0.6
+      "sentryCore",
+      0.08
      ]
     ]
    ]

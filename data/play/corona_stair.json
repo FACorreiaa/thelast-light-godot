@@ -11,6 +11,10 @@
       0.08
      ],
      [
+      "standIn",
+      0.92
+     ],
+     [
       "scaffoldCrawler",
       0.75
      ]
@@ -31,20 +35,24 @@
     ],
     [
      [
+      "dogmaFrame",
+      0.92
+     ],
+     [
       "standIn",
       0.08
      ],
      [
       "standIn",
-      0.92
+      0.8
      ],
      [
       "scaffoldCrawler",
       0.3
      ],
      [
-      "sentryCore",
-      0.92
+      "scaffoldCrawler",
+      0.6
      ]
     ]
    ]

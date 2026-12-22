@@ -23,10 +23,6 @@
      [
       "scrapDrone",
       0.08
-     ],
-     [
-      "scrapDrone",
-      0.8
      ]
     ]
    ]
@@ -48,34 +44,16 @@
     ],
     [
      [
-      "scrapDrone",
-      0.08
-     ],
-     [
-      "scrapDrone",
-      0.16
-     ],
-     [
-      "scrapDrone",
-      0.92
-     ],
-     [
-      "sentryCore",
-      0.84
-     ]
-    ],
-    [
-     [
       "dogmaFrame",
       0.92
      ],
      [
-      "forgedSoldier",
-      0.84
+      "sentryCore",
+      0.08
      ],
      [
       "scrapDrone",
-      0.08
+      0.84
      ]
     ]
    ]
