@@ -51,3 +51,17 @@ snapshots looked at, bible, backlog and memory updated, PR open and unmerged.
 
 ## Ledger
 
+Status 2026-12-22: rows 1 to 9 are built. Rulings:
+
+- Ruling: Machine Hall's rooms got smaller and Chapters 2 to 4 fuller. The third level was the hardest in the game.
+- Ruling: the Still Quarter stays the quietest level.
+- Ruling: no ambush may hold a gate (a room in the Still Quarter could split the heroes for good).
+- Ruling: heroes the computer drives leave idle Stand-ins alone, as Orion says to.
+- Ruling: Stand-in patience 110 to 60; long-reach lunge 220 to 90; Crawler bite lunge 240 to 60 (their blows went past the target).
+- Ruling: menus use the bundled Figtree off Apple systems.
+- Known: the test bot loses the Foundry Yard as Nimue and Xaj by missing a jump over a pit, with or without the layer.
+- Known: `Autopilot` stands still without a level; measure the Last Stand with `DemoBot`.
+
+Left to do: balance report `docs/balance/2026-12-22-play-layer.md` (re-measure: the last numbers predate the lunge fix, and
+masons_span with Crawlers was never measured); the whole-branch code review (started, stopped unfinished, no findings
+received); the full `tools/run_tests.sh`; push, PR, CI.

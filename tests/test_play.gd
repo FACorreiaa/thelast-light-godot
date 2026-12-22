@@ -35,6 +35,7 @@ func _init() -> void:
 		_ambush_partner_and_retry()
 		_stand_ins()
 		_crawlers()
+		_their_blows_land()
 		_won_stays_won()
 		_last_stand()
 		print("play: %d checks, %d failed" % [checks, failed])
@@ -262,6 +263,23 @@ func _crawlers() -> void:
 		var kinds: Array = m.step(InputFrame.neutral()).filter(func(e: Dictionary) -> bool: return e.case == "spawned").map(func(e: Dictionary) -> String: return e.kind)
 		var want := "scaffoldCrawler" if play else "scrapDrone"
 		check(kinds == [want, want], "the Mason calls %s (play %s): %s" % [want, play, kinds])
+
+
+## Each blow of the two new machines lands on someone who just stands there: a lunge runs through the windup too, and a
+## long one carries the machine past its target before it strikes.
+func _their_blows_land() -> void:
+	for kind: String in ["standIn", "scaffoldCrawler"]:
+		var w := World.from_level(_room([], [_enemy(kind, 800.0)]), "caelen", sturdy(), 1)
+		w.fighters[w.index_of(w.controlled_id)].pos.x = 640.0
+		var id: int = w.fighters.filter(func(f: Fighter) -> bool: return f.kind == kind)[0].id
+		w.fighters[w.index_of(id)].awake = true
+		var swings := 0
+		for i in 900:
+			for e: Dictionary in w.step(InputFrame.neutral()):
+				if e.case == "swing" and e.id == id:
+					swings += 1
+		var hurt := w.controlled().spec.max_hp - w.controlled().hp
+		check(swings >= 4 and hurt >= 10.0 * float(swings) / 2.0, "%s: most blows land (%d swings, %.0f damage)" % [kind, swings, hurt])
 
 
 func _won_stays_won() -> void:
