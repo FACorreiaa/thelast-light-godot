@@ -59,7 +59,9 @@ Status 2026-12-22: rows 1 to 9 are built. Rulings:
 - Ruling: heroes the computer drives leave idle Stand-ins alone, as Orion says to.
 - Ruling: Stand-in patience 110 to 60; long-reach lunge 220 to 90; Crawler bite lunge 240 to 60 (their blows went past the target).
 - Ruling: a Crawler joins the Mason's drones instead of replacing them. Replacing them left every hero healthier than the
-  approved fight did.
+  approved fight did. This changes a fight the creator had chosen not to retune: over ten seeds every hero still wins all
+  ten; the lowest health at the end is the same for five, falls from 55 to 25 for Nimue and rises from 66 to 76 for Valen.
+  To undo it, empty `JOINS` in `tools/gen_play.py` and run that script.
 - Ruling: Crawler bite damage 12 to 14.
 - Ruling: menus use the bundled Figtree off Apple systems.
 - Ruling: after a fall, a room already cleared stays cleared, also when the checkpoint stands inside it.

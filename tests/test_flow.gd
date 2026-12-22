@@ -1094,6 +1094,18 @@ func _records() -> void:
 	check(app.scene.world.ambushes_done.has(0), "a cleared ambush stays cleared after a retry")
 	app.scene.restart_level()
 	check(app.scene.world.ambushes_done.is_empty(), "and comes back when the level starts over")
+	# Falling in the middle of one skips nothing: it is waiting, and shuts again.
+	var room: Level.Ambush = app.scene.world.level.ambushes[0]
+	for fall in 2:
+		var w := app.scene.world
+		w.fighters[w.index_of(w.controlled_id)].pos = Vec2.new((room.x0 + room.x1) / 2.0, room.y)
+		for i in 5:
+			w.step(InputFrame.neutral())
+		check(w.ambush_live() and w.ambushes_done.is_empty(), "shut in, try %d: not done yet" % (fall + 1))
+		w.fighters[w.index_of(w.controlled_id)].hp = 0.0
+		w.fighters[w.index_of(w.controlled_id)].enter(Fighter.St.DEAD)
+		app.scene._restart(false)
+		check(app.scene.world.ambushes_done.is_empty(), "falling inside leaves it to be fought")
 	app.quit_to_title()
 	app.sheet = GameApp.Sheet.CHAPTERS
 	await _frames(2)
