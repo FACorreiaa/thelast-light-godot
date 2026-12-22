@@ -102,7 +102,7 @@ func _smoke(frames: int) -> void:
 	var w: World = scene.world
 	print("smoke: screen=%s level=%d sim_frame=%d story=%s" % [Screen.keys()[screen], scene.current_level(),
 			w.frame if w != null else -1, "active" if story.is_active() else "idle"])
-	get_tree().quit()
+	scene.quit()
 
 
 ## Godot's default ui_accept and ui_cancel are keyboard only; a gamepad's A and B join them, so menus work

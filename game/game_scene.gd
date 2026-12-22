@@ -736,7 +736,16 @@ func _after_frame(delta: float) -> void:
 			var img := get_viewport().get_texture().get_image()
 			img.save_png(_snapshot_dir.path_join("shot%03d.png" % _snapshot_count))
 	if _frame_limit >= 0 and _frames_drawn >= _frame_limit:
-		get_tree().quit(0)
+		_frame_limit = -1
+		quit()
+
+
+## Leaves nothing playing behind: a sound cut off by the exit itself is reported as leaked.
+func quit() -> void:
+	sound.volume = 0.0
+	sound.hush()
+	await get_tree().create_timer(0.25).timeout
+	get_tree().quit(0)
 
 
 func _draw_frame() -> void:
