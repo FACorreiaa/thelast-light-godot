@@ -64,10 +64,13 @@ register, the register wins until the conflict is resolved.
 | WC-044 | The gate shuts | The front gate shut behind Xaj, so his way out runs past the Protocol. Why it shut, and whether it opens again, stay UNKNOWN. | DEC-035 |
 | WC-045 | Xaj in the Cities | The Cinder King reads a seller by his manner ("You walk in like a man with something to sell. Is it the machine?"). It does not say whether they have met, and the King does not use his name. | DEC-035 |
 | WC-046 | Xaj's gift | After the Heart, Xaj means to go home and give something away. His intention only: what, to whom, and whether he does stay UNKNOWN. | DEC-035 |
-| WC-047 | Orion's past | Orion was built for disposal and sent to end people. He stopped when one of them held up a lamp, and he does not know why that stopped him. He had ended people before that night. Who sent him, why, where and when stay UNKNOWN. | DEC-037 |
+| WC-047 | Orion's past | Orion was built for disposal and sent to end people. He stopped when one of them held up a lamp, and he does not know why that stopped him. He had ended people before that. Who sent him, why, where and when stay UNKNOWN. | DEC-037 |
 | WC-048 | Quiet streets | Orion has stood in streets as quiet as the Still Quarter's before, and did not expect to again. His observation; it says nothing about this quarter's people (WC-025). | DEC-037 |
 | WC-049 | The Still Quarter is kept up | Things in the Still Quarter still run, nothing is written anywhere, and the heroes see nobody living there. Detail on WC-025; holds with or without the Stand-ins, which are not living. | DEC-037 |
 | WC-050 | The builders don't look up | The machines building the Scaffold Ways do not look up from the work, and the heroes see no overseer. Detail on WC-024. | DEC-037 |
+| WC-051 | The Foundry Yard shuts | The Foundry Yard can shut people in, and opens when the machines inside are down (Orion). Why it does is not said, and it does not explain the front gate (WC-044, UNKNOWN). That other places do the same in the game is gameplay, not a claim. In the yard, numbers are painted on things and on the ground (Lira). | DEC-038 |
+| WC-052 | How Stand-ins behave | Stand-ins take no notice of the living until one of them is struck; then those near it turn. Someone lived in the Still Quarter and stood as they stand; Orion does not know what became of them (WC-025 stays UNKNOWN). | DEC-038 |
+| WC-053 | Elyra knew the yard | Elyra crossed the Foundry Yard many times and never had cause to look over her shoulder there. | DEC-038 |
 
 ## SHIPPED: in a build players have played
 

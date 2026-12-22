@@ -813,7 +813,7 @@
       "lines": {
         "caelen": {
           "speaker": "CAELEN",
-          "text": "A yard full of machines, and every one of them is looking at us.",
+          "text": "An open yard, and nothing in it moves. I'd feel better if something did.",
           "requires": {
             "lead": "caelen"
           },
@@ -822,7 +822,7 @@
         },
         "seraphine": {
           "speaker": "SERAPHINE",
-          "text": "I expected smoke and noise. It's tidy. Somehow that's worse.",
+          "text": "I expected smoke and noise. It's quiet. Somehow that's worse.",
           "requires": {
             "lead": "seraphine"
           },
@@ -831,7 +831,7 @@
         },
         "valen": {
           "speaker": "VALEN",
-          "text": "So this is where they form up. I've only ever met the far end of it.",
+          "text": "Every wall here is theirs. On the roads I at least knew which way to face.",
           "requires": {
             "lead": "valen"
           },
@@ -840,7 +840,7 @@
         },
         "elyra": {
           "speaker": "ELYRA",
-          "text": "I've crossed this yard a thousand times. Nothing in it ever turned to look at me.",
+          "text": "I've crossed this yard a thousand times. I never looked over my shoulder before.",
           "requires": {
             "lead": "elyra"
           },
@@ -858,7 +858,7 @@
         },
         "xaj": {
           "speaker": "XAJ",
-          "text": "Plenty of stock, and no one minding it. That's either trust or bait.",
+          "text": "No one's stopped us to ask our business. Somebody is very sure of this yard.",
           "requires": {
             "lead": "xaj"
           },
@@ -876,7 +876,7 @@
         },
         "trusted": {
           "speaker": "ORION",
-          "text": "The yard shuts on anyone it does not know. Stay beside me until it opens.",
+          "text": "Further in, the yard will shut around us. Stay beside me until it opens.",
           "requires": {
             "orion": "trusted"
           },
@@ -884,7 +884,7 @@
         },
         "watched": {
           "speaker": "ORION",
-          "text": "The yard shuts on anyone it does not know. I will stand in front until it opens.",
+          "text": "Further in, the yard will shut around us. I will stand in front until it opens.",
           "requires": {
             "orion": "watched"
           },
@@ -892,7 +892,7 @@
         },
         "neutral": {
           "speaker": "ORION",
-          "text": "The yard shuts on anyone it does not know. It opens when nothing is left to hold it."
+          "text": "Further in, the yard will shut around us. It opens when nothing is left to hold it."
         }
       }
     }

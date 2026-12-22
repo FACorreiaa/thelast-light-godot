@@ -190,6 +190,17 @@ func _stand_ins() -> void:
 	w.step(InputFrame.neutral())
 	w.step(InputFrame.neutral())
 	check(ids.all(func(id: int) -> bool: return w.fighter(id).awake), "strike one and all of them turn")
+	# Orion says to leave them, so he does: only the player's own blow, or a fight already begun, turns them.
+	var l2 := Level.load_play("still_quarter")
+	var o := World.from_level(l2, "caelen", sturdy(), 1)
+	var still: Array = o.fighters.filter(func(f: Fighter) -> bool: return f.kind == "standIn" and f.pos.x < 1000.0).map(func(f: Fighter) -> int: return f.id)
+	for i in 600:
+		o.step(_right() if o.controlled().pos.x < 600.0 else InputFrame.neutral())
+	check(still.size() == 3 and still.all(func(id: int) -> bool: return not o.fighter(id).awake), "Orion leaves them alone too")
+	o.fighters[o.index_of(still[0])].hp -= 5.0
+	for i in 600:
+		o.step(InputFrame.neutral())
+	check(still.any(func(id: int) -> bool: return o.fighter(id) == null or o.fighter(id).hp < 65.0), "and fights them once they turn")
 	# It waits for a swing that misses, and answers it.
 	var answer := func(swing: bool) -> int:
 		var u := World.from_level(_room([], [_enemy("standIn", 800.0)]), "caelen", sturdy(), 1)

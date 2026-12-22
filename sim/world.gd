@@ -377,6 +377,9 @@ func step(input: InputFrame) -> Array:
 			for s in snapshot:
 				if opposed(s, f) and s.is_alive() and not s.spec.immortal and absf(s.pos.y - f.pos.y) <= sight \
 						and (s.team == "enemy" or s.awake):
+					# Port-only: a Stand-in that has not turned is left alone; whether to strike it is the player's choice.
+					if s.spec.brain == "StandInBrain" and not s.awake:
+						continue
 					foes.append(s)
 			# A decoy is nobody's ally: the partner neither follows it nor counts it. A turned machine's allies are
 			# the heroes; its own side still counts it as theirs (a boss's help stays its help, Rewire).

@@ -113,17 +113,17 @@ const ROAD := "ORION|These ones believe. Hurting them will not make them stop. I
 ## Chapter 4's six scenes (DEC-037): each lead's line, by scene.
 const LEADS4 := {
 	"yard.arrive": {
-		"caelen": "CAELEN|A yard full of machines, and every one of them is looking at us.",
-		"seraphine": "SERAPHINE|I expected smoke and noise. It's tidy. Somehow that's worse.",
-		"valen": "VALEN|So this is where they form up. I've only ever met the far end of it.",
-		"elyra": "ELYRA|I've crossed this yard a thousand times. Nothing in it ever turned to look at me.",
+		"caelen": "CAELEN|An open yard, and nothing in it moves. I'd feel better if something did.",
+		"seraphine": "SERAPHINE|I expected smoke and noise. It's quiet. Somehow that's worse.",
+		"valen": "VALEN|Every wall here is theirs. On the roads I at least knew which way to face.",
+		"elyra": "ELYRA|I've crossed this yard a thousand times. I never looked over my shoulder before.",
 		"lira": "LIRA|Numbers painted on everything, even the ground. They've filed the floor.",
-		"xaj": "XAJ|Plenty of stock, and no one minding it. That's either trust or bait.",
+		"xaj": "XAJ|No one's stopped us to ask our business. Somebody is very sure of this yard.",
 		"nimue": "NIMUE|Too much open ground. My runners would keep to the wall.",
 	},
 	"still.shapes": {
 		"caelen": "CAELEN|They looked like people. They even stood like people.",
-		"seraphine": "SERAPHINE|I lowered my voice for one of them. I thought it was someone praying.",
+		"seraphine": "SERAPHINE|I lowered my voice for them. I knew what they were, and I still did it.",
 		"valen": "VALEN|I nearly wished one good evening.",
 		"elyra": "ELYRA|The height, the walk, the stoop. All of that was copied from someone.",
 		"lira": "LIRA|They keep somebody's habits. I'd want to know whose.",
@@ -188,11 +188,11 @@ const LEADS4 := {
 ## Orion's line in each: "any" (everyone sees it) or by the trust choice.
 const ORION4 := {
 	"yard.arrive": {
-		"trusted": "ORION|The yard shuts on anyone it does not know. Stay beside me until it opens.",
-		"watched": "ORION|The yard shuts on anyone it does not know. I will stand in front until it opens.",
-		"neutral": "ORION|The yard shuts on anyone it does not know. It opens when nothing is left to hold it.",
+		"trusted": "ORION|Further in, the yard will shut around us. Stay beside me until it opens.",
+		"watched": "ORION|Further in, the yard will shut around us. I will stand in front until it opens.",
+		"neutral": "ORION|Further in, the yard will shut around us. It opens when nothing is left to hold it.",
 	},
-	"still.shapes": {"any": "ORION|Someone lived here, and stood like that. I do not know where they went."},
+	"still.shapes": {"any": "ORION|Someone lived here, and stood like that. I do not know what became of them."},
 	"scaffold.arrive": {"any": "ORION|They do not look up from the work. I did not either, once."},
 	"still.arrive": {"any": "ORION|I have stood in streets this quiet. I did not think I would again."},
 	"mason.wake": {
@@ -230,7 +230,7 @@ func _chapter4_scenes(lib: Story.Library) -> int:
 		var orion: Dictionary = ORION4[scene]
 		var head: Array = MASON_END_HEAD if scene == "mason.end" else []
 		# What Orion says of the Stand-ins, before the first of them.
-		var tail: Array = ["ORION|Those at the doors are not people. Leave them, or strike one and the others will turn."] if scene == "still.arrive" else []
+		var tail: Array = ["ORION|Those in the street are not people. Leave them, or strike one and the others will turn."] if scene == "still.arrive" else []
 		for lead: String in LEADS4[scene]:
 			for choice: String in ["trusted", "watched", ""]:
 				var flags := {"lead": lead}

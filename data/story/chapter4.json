@@ -441,7 +441,7 @@
         },
         "orion2": {
           "speaker": "ORION",
-          "text": "Those at the doors are not people. Leave them, or strike one and the others will turn."
+          "text": "Those in the street are not people. Leave them, or strike one and the others will turn."
         }
       }
     },
@@ -815,7 +815,7 @@
         },
         "seraphine": {
           "speaker": "SERAPHINE",
-          "text": "I lowered my voice for one of them. I thought it was someone praying.",
+          "text": "I lowered my voice for them. I knew what they were, and I still did it.",
           "requires": {
             "lead": "seraphine"
           },
@@ -869,7 +869,7 @@
         },
         "orion": {
           "speaker": "ORION",
-          "text": "Someone lived here, and stood like that. I do not know where they went."
+          "text": "Someone lived here, and stood like that. I do not know what became of them."
         }
       }
     }
