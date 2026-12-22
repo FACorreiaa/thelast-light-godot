@@ -86,11 +86,19 @@ func _draw() -> void:
 	var px := maxi(1, int(round(font_size)))
 	var k := font_size / float(px)
 	var lines := text.split("\n")
-	var ascent := font.get_ascent(px)
-	var descent := font.get_descent(px)
 	var line_h := font.get_height(px)
-	var block := line_h * float(lines.size() - 1) + ascent + descent
-	# Baseline of the first line, in the upright (y-down) frame, before scaling.
+	var y0 := _first_baseline(px, lines.size())
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, -k))
+	for i in lines.size():
+		var w := font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var x := 0.0 if h_align == H.LEFT else (-w if h_align == H.RIGHT else -w / 2.0)
+		draw_string(font, Vector2(x, y0 + line_h * float(i)), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
+## Baseline of the first line, in the upright (y-down) frame, before scaling.
+func _first_baseline(px: int, count: int) -> float:
+	var ascent := font.get_ascent(px)
+	var block := font.get_height(px) * float(count - 1) + ascent + font.get_descent(px)
 	var y0 := 0.0
 	match v_align:
 		V.TOP:
@@ -99,8 +107,18 @@ func _draw() -> void:
 			y0 = ascent - block / 2.0
 		V.BOTTOM:
 			y0 = ascent - block
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, -k))
-	for i in lines.size():
-		var w := font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var x := 0.0 if h_align == H.LEFT else (-w if h_align == H.RIGHT else -w / 2.0)
-		draw_string(font, Vector2(x, y0 + line_h * float(i)), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	return y0
+
+
+## The box the text covers, in the parent's frame (y up).
+func bounds() -> Rect2:
+	var px := maxi(1, int(round(font_size)))
+	var k := font_size / float(px)
+	var lines := text.split("\n")
+	var w := 0.0
+	for line in lines:
+		w = maxf(w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var x := 0.0 if h_align == H.LEFT else (-w if h_align == H.RIGHT else -w / 2.0)
+	var y0 := _first_baseline(px, lines.size())
+	var low := y0 + font.get_height(px) * float(lines.size() - 1) + font.get_descent(px)
+	return Rect2(position.x + x * k, position.y - low * k, w * k, (low - y0 + font.get_ascent(px)) * k)

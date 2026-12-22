@@ -33,6 +33,7 @@ func _init() -> void:
 		_layer()
 		_ambush()
 		_ambush_partner_and_retry()
+		_walls_keep_out()
 		_stand_ins()
 		_crawlers()
 		_their_blows_land()
@@ -297,6 +298,43 @@ func _crawlers() -> void:
 
 ## Each blow of the two new machines lands on someone who just stands there: a lunge runs through the windup too, and a
 ## long one carries the machine past its target before it strikes.
+## While a room is shut, whoever was left outside waits: nobody inside can get at them, so they may not get at anyone.
+func _walls_keep_out() -> void:
+	for kind: String in ["forgedSoldier", "lanternGunner"]:
+		for awake: bool in [true, false]:
+			var what := "%s (%s)" % [kind, "awake" if awake else "asleep"]
+			var w := World.from_level(_room([{"x0": 600.0, "x1": 1400.0, "y": 0.0, "waves": [[["scrapDrone", 0.9]]]}],
+				[_enemy(kind, 560.0)]), "caelen", sturdy(), 1)
+			var id: int = w.fighters.filter(func(f: Fighter) -> bool: return f.kind == kind)[0].id
+			w.fighters[w.index_of(id)].awake = awake
+			w.fighters[w.index_of(w.controlled_id)].pos.x = 660.0
+			w.step(InputFrame.neutral())
+			check(w.ambush_live() and not w.in_ambush(w.fighter(id)), "%s is left outside" % what)
+			var swings := 0
+			var struck := 0
+			for i in 600:
+				# The drone inside stays far off, so the room stays shut and only the outsider could do harm.
+				for f in w.fighters:
+					if f.kind == "scrapDrone":
+						f.pos.x = 1300.0
+						f.vel = Vec2.zero()
+				for e: Dictionary in w.step(InputFrame.make(-1.0, false, i % 40 == 0) if i < 300 else InputFrame.neutral()):
+					if e.case == "swing" and e.id == id:
+						swings += 1
+					if e.case == "hit" and (e.attacker == id or e.target == id):
+						struck += 1
+			check(w.ambush_live() and swings == 0 and struck == 0, "%s waits and no blow crosses the wall: %d swings, %d hits" % [what, swings, struck])
+			for i in w.fighters.size():
+				if w.fighters[i].kind == "scrapDrone":
+					w.fighters[i].enter(Fighter.St.DEAD)
+			var after := 0
+			for i in 600:
+				for e: Dictionary in w.step(InputFrame.neutral()):
+					if e.case == "swing" and e.id == id:
+						after += 1
+			check(not w.ambush_live() and after > 0, "%s fights again once it opens: %d swings" % [what, after])
+
+
 func _their_blows_land() -> void:
 	for kind: String in ["standIn", "scaffoldCrawler"]:
 		var w := World.from_level(_room([], [_enemy(kind, 800.0)]), "caelen", sturdy(), 1)

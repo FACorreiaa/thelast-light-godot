@@ -71,8 +71,15 @@ Status 2026-12-22: rows 1 to 9 are built. Rulings:
 Review of the whole branch (Fable, 2026-12-22): six findings, all reproduced and fixed. Nimue could Switchback out of a shut
 ambush and be locked out for good; a fall in the Toll Canal could skip its ambush; leaving the Last Stand lost the wave;
 the results could say "0 DOWNED"; an odd records file broke Chapters; Orion could wake Stand-ins by swinging at a soldier
-placed too near them. Set aside: Lantern Gunner shots pass through a shut wall, and the M debug key in the Last Stand jumps
-to level 1 and saves it, as it already did from the Training Room.
+placed too near them. Set aside: the M debug key in the Last Stand jumps to level 1 and saves it, as it already did from the
+Training Room.
+
+After build 0.2 (9):
+
+- Ruling: while a room is shut, enemies left outside wait, and no blow crosses the wall. They used to go on fighting through
+  it (the review saw this as gunners only; soldiers and brutes also struck through the wall), and nobody inside could reach them.
+- Fixed: on an iPhone SE the boss bar covered the end of the health bar. The help line covered the level's name there, and
+  on larger iPhones on levels with long names.
 
 - Known: the test bot loses the Foundry Yard as Nimue and Xaj by missing a jump over a pit, with or without the layer.
 - Known: `Autopilot` stands still without a level; measure the Last Stand with `DemoBot`.

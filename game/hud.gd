@@ -27,6 +27,7 @@ var twin_back := SkShape.make(SkPath.rounded_rect(-160, 0, 320, 6, 2))
 var twin_fill := SkShape.make(SkPath.rect(0, 0, 316, 3), Palette.RED, CLEAR)
 var special := SkLabel.make("", 10, Palette.GOLD, "demibold")
 var pause_button := SkShape.make(SkPath.rect_of(34, 30, 6))
+var _top := 0.0
 var _banner_tween: Tween
 var _hint_tween: Tween
 var _damage_tween: Tween
@@ -105,14 +106,28 @@ func layout(size: Vector2, insets: Rect2) -> void:
 	status.position = Vector2(right, top - 6)
 	banner.position = Vector2(size.x / 2.0, size.y * 0.68)
 	message.position = Vector2(size.x / 2.0, size.y * 0.56)
-	hint.position = Vector2(size.x / 2.0, top - 6)
+	_top = top
+	_place_hint()
 	damage.path = SkPath.rect(0, 0, size.x, size.y)
 	special.position = Vector2(left, top - 54)
 	boss_back.position = Vector2(size.x / 2.0, top - 30)
 	twin_back.position = Vector2(size.x / 2.0, top - 39)
 	boss_name.position = Vector2(size.x / 2.0, top - 34)
 	pause_button.position = Vector2(right - 17, top - 30)
+	# On a narrow screen the boss bar gives way to the health bar and the pause button; it stays centred.
+	var half := minf(size.x / 2.0 - (left + 190.0), right - 34.0 - size.x / 2.0) - 12.0
+	boss_back.scale.x = clampf(half / 160.0, 0.4, 1.0)
+	twin_back.scale.x = boss_back.scale.x
 	debug.position = Vector2(right, top - 52)
+
+
+## The hint goes on the top line where it fits between the hero's name and the status, else on a line of its own under
+## the boss bar.
+func _place_hint() -> void:
+	hint.position = Vector2(banner.position.x, _top - 6)
+	var h := hint.bounds().grow(8.0)
+	if h.intersects(hero_name.bounds()) or h.intersects(status.bounds()):
+		hint.position.y = _top - 72
 
 
 ## The pause button under the status line, with a generous target. `point` in points, y up.
@@ -129,7 +144,9 @@ func set_debug(text: String) -> void:
 ## The controlled hero gets the large bar; the partner, if there is one, the small one under it.
 ## lead and partner are [name, health]; an empty partner hides the small bar.
 func set_heroes(lead: Array, partner: Array) -> void:
-	hero_name.text = lead[0]
+	if hero_name.text != String(lead[0]):
+		hero_name.text = lead[0]
+		_place_hint()
 	var health: float = lead[1]
 	bar_fill.scale.x = clampf(health, 0.0, 1.0)
 	bar_fill.fill_color = Palette.RED if health < 0.3 else Palette.CYAN
@@ -174,7 +191,9 @@ func set_special(info: Array) -> void:
 
 
 func set_status(text: String) -> void:
-	status.text = text
+	if status.text != text:
+		status.text = text
+		_place_hint()
 
 
 func announce(text: String) -> void:
@@ -199,6 +218,7 @@ func hide_message() -> void:
 
 func show_hint(text: String) -> void:
 	hint.text = text
+	_place_hint()
 	if _hint_tween != null:
 		_hint_tween.kill()
 	hint.alpha = 1.0

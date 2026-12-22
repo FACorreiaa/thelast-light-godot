@@ -338,6 +338,9 @@ func step(input: InputFrame) -> Array:
 				f.awake = true
 				f.facing = lead_snap.facing
 				events.append({"case": "joined", "id": f.id})
+		elif f.team == "enemy" and ambush_index >= 0 and not in_ambush(f):
+			# Port-only: whoever an ambush left outside waits until it opens. Nobody inside could get at them.
+			pass
 		elif f.is_alive() and not f.awake:
 			var noticed := false
 			for s in snapshot:
@@ -2470,6 +2473,9 @@ func _resolve_hits(events: Array) -> void:
 			if not (opposed(tf, fighters[a]) and tf.is_alive() and (tf.awake or tf.team == "enemy")
 					and not fighters[a].hit_ids.has(tf.id) and box.intersects(tf.hurtbox())):
 				continue
+			# Port-only: no blow crosses the wall of an ambush.
+			if ambush_index >= 0 and in_ambush(tf) != in_ambush(fighters[a]):
+				continue
 			fighters[a].hit_ids[tf.id] = true
 			var hb := fighters[t].hurtbox()
 			var contact := Vec2.new(
@@ -2997,6 +3003,11 @@ func _start_ambush(n: int, a: Level.Ambush, hero: Fighter, events: Array) -> voi
 			f.awake = true
 			f.ai_aux3 = CRAWLER_STIR if f.spec.brain == "CrawlerBrain" and not f.on_ground else f.ai_aux3
 			events.append({"case": "woke", "id": f.id})
+		elif f.team == "enemy" and not in_ambush(f) and f.state == Fighter.St.ATTACK:
+			# Shut out in the middle of a swing or a throw: it comes to nothing.
+			f.enter(Fighter.St.IDLE)
+			f.pending_effect = -1
+			f.attack_buffer = 0
 		elif f.team == "hero" and f.id != hero.id and f.is_alive() and f.awake and not f.spec.is_decoy and not inside:
 			f.holding = false
 			f.pos = hero.pos.copy()

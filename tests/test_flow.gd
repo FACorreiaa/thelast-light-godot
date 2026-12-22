@@ -372,6 +372,7 @@ func _run() -> void:
 	await _last_stand()
 	await _play_layer_drawn()
 	await _boss_tip_once()
+	_hud_fits()
 	await _valen_drawn()
 	await _elyra_drawn()
 	await _lira_drawn()
@@ -1185,6 +1186,29 @@ func _play_layer_drawn() -> void:
 
 
 ## A waking boss's tip is not shown twice: Orion says it in the scene, and the hint comes only when the scene does not.
+## Nothing along the top of the screen covers anything else, from an iPhone SE to a big phone.
+func _hud_fits() -> void:
+	var tips: Array = ["A/D move   Space jump   J attack   K dodge   I special   L switch   R restart   Esc pause",
+		"Reach the gate.  Dodge passes through arcs.  ⇄ switches hero."]
+	for screen: Array in [[Vector2(715, 402), Rect2()], [Vector2(874, 402), Rect2(62, 0, 62, 21)], [Vector2(932, 430), Rect2(59, 0, 59, 21)]]:
+		var hud := Hud.new()
+		hud.set_heroes(["SERAPHINE", 1.0], ["ORION", 1.0])
+		hud.set_status("THE DROWNED APPROACH   ◆ 0/4")
+		hud.set_boss(["THE SWORN SHIELD   OPEN", 1.0, false], [1.0, false])
+		hud.layout(screen[0], screen[1])
+		var bar := hud.boss_back.position.x - 160.0 * hud.boss_back.scale.x
+		check(bar >= hud.bar_back.position.x + 190.0 + 8.0, "%s: the boss bar clears the health bar" % screen[0])
+		check(hud.boss_back.position.x + 160.0 * hud.boss_back.scale.x <= hud.pause_button.position.x - 17.0 - 8.0, "%s: and the pause button" % screen[0])
+		check(hud.boss_back.scale.x >= 0.6 and hud.twin_back.scale.x == hud.boss_back.scale.x, "%s: and is still a bar" % screen[0])
+		for tip: String in tips:
+			hud.show_hint(tip)
+			var h := hud.hint.bounds()
+			check(h.position.x >= 8.0 and h.end.x <= screen[0].x - 8.0, "%s: the hint fits the screen" % screen[0])
+			for l: SkLabel in [hud.hero_name, hud.status, hud.boss_name, hud.special, hud.partner_name]:
+				check(not h.intersects(l.bounds()), "%s: the hint is clear of %s" % [screen[0], l.text])
+		hud.free()
+
+
 func _boss_tip_once() -> void:
 	var app := await _launch()
 	app.begin("caelen")
