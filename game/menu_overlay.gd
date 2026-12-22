@@ -446,7 +446,12 @@ func _chapter_panel(close: Callable) -> void:
 		var names: Array = entry.names
 		for i in names.size():
 			var note := "opening" if int(entry.start) == 0 and i == 0 else ""
+			var best := Records.level(app.scene.lead, String(entry.levels[i]))
+			if not best.is_empty():
+				note = Records.clock(best.time) + ("  ·  ◆ %d" % best.found if int(best.found) > 0 else "") + ("  ·  unbroken" if best.unbroken else "")
 			list.add_child(_chapter_row(str(i + 1), names[i], note, app.play_chapter.bind(int(entry.start) + i), scroll_by))
+	var stood := Records.stand(app.scene.lead)
+	list.add_child(_chapter_row("·", "Last Stand", "best wave %d" % stood if stood > 0 else "how long can you hold?", app.last_stand, scroll_by))
 	list.add_child(_chapter_row("·", "Training Room", "waves", app.training_room, scroll_by))
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -516,12 +521,16 @@ func _results_screen() -> void:
 		cpad.add_child(card)
 		left.add_child(cpad)
 	var stats := _hbox(22)
-	var total := int(round(float(r.seconds)))
-	stats.add_child(_stat("TIME", "%d:%02d" % [total / 60, total % 60]))
+	var bests: Array = r.get("bests", [])
+	stats.add_child(_stat("NEW BEST" if bests.has("time") else "TIME", Records.clock(r.seconds), bests.has("time")))
 	stats.add_child(_stat("DEFEATED", str(r.defeated)))
 	if int(r.hidden) > 0:
-		stats.add_child(_stat("FOUND", "%d/%d" % [r.found, r.hidden]))
-	stats.add_child(_stat("DOWNED", str(r.downs)))
+		stats.add_child(_stat("FOUND", "%d/%d" % [r.found, r.hidden], int(r.found) == int(r.hidden)))
+	# Nobody fell, not even for a moment: worth saying instead of a zero.
+	if bool(r.get("unbroken", false)):
+		stats.add_child(_stat("UNBROKEN", "✦", true))
+	else:
+		stats.add_child(_stat("DOWNED", str(r.downs)))
 	var spad := MarginContainer.new()
 	spad.add_theme_constant_override("margin_top", 10)
 	spad.add_child(stats)
@@ -546,9 +555,9 @@ func _results_screen() -> void:
 	_center(row, width)
 
 
-func _stat(label: String, value: String) -> Control:
+func _stat(label: String, value: String, proud := false) -> Control:
 	var v := _vbox(3)
-	var val := UI.label(value, 22, Color.WHITE, "bold")
+	var val := UI.label(value, 22, GOLD if proud else Color.WHITE, "bold")
 	val.add_theme_font_override("font", _mono_digits(UI.font("bold")))
 	v.add_child(val)
 	v.add_child(UI.label(label, 11, Color(1, 1, 1, 0.5), "heavy", 1.5))

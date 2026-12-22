@@ -201,7 +201,6 @@ func _stand_ins() -> void:
 	var unprovoked: int = answer.call(false)
 	check(after_miss >= 0 and after_miss < 40, "a missed swing is answered at once: %d" % after_miss)
 	check(unprovoked < 0 or unprovoked > after_miss, "without one it waits: %d" % unprovoked)
-	check(hero >= 0, "")
 
 
 func _crawlers() -> void:

@@ -16,7 +16,7 @@ func check(ok: bool, what: String) -> void:
 
 func _init() -> void:
 	SaveDir.root = "user://test-flow/"
-	for f in ["settings.cfg", "progress.cfg", "story.json"]:
+	for f in ["settings.cfg", "progress.cfg", "story.json", "records.cfg"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	_run.call_deferred()
 
@@ -368,11 +368,14 @@ func _run() -> void:
 	await _lira_run()
 	await _xaj_run()
 	await _hero_pick()
+	await _records()
+	await _last_stand()
+	await _play_layer_drawn()
 	await _valen_drawn()
 	await _elyra_drawn()
 	await _lira_drawn()
 	await _xaj_drawn()
-	for f in ["settings.cfg", "progress.cfg", "story.json"]:
+	for f in ["settings.cfg", "progress.cfg", "story.json", "records.cfg"]:
 		DirAccess.remove_absolute(SaveDir.path(f))
 	print("flow: %d checks, %d failed" % [_checks, _bad])
 	quit(1 if _bad > 0 else 0)
@@ -1024,5 +1027,120 @@ func _hero_pick() -> void:
 	(app.menus._keys[KEY_2] as Callable).call()
 	await _frames(2)
 	check(app.screen == GameApp.Screen.HERO_PICK, "2 on the faction pick is still the Dawnfaith")
+	app.queue_free()
+	await _frames(2)
+
+
+func _texts(app: GameApp) -> Array:
+	return app.menus.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+
+
+## Best time, shards and "unbroken" are kept per lead and level, only ever improve, and show on the results and in
+## Chapters.
+func _records() -> void:
+	DirAccess.remove_absolute(SaveDir.path("records.cfg"))
+	check(Records.level("caelen", "awakening").is_empty(), "no record before the first clear")
+	check(Records.beat("caelen", "awakening", 100.0, 2, false).is_empty(), "a first clear is a record nobody has to beat")
+	check(Records.beat("caelen", "awakening", 90.0, 1, true) == ["time", "unbroken"], "a faster, unbroken run beats it")
+	var r := Records.level("caelen", "awakening")
+	check(r.time == 90.0 and r.found == 2 and r.unbroken, "the best of each is kept: %s" % r)
+	check(Records.beat("caelen", "awakening", 95.0, 2, false).is_empty() and Records.level("caelen", "awakening").time == 90.0,
+		"a worse run changes nothing")
+	check(Records.level("elyra", "awakening").is_empty(), "each lead has their own")
+	DirAccess.remove_absolute(SaveDir.path("records.cfg"))
+
+	var app := await _launch()
+	app.begin("caelen")
+	await _frames(2)
+	app.story.runner = null
+	app.scene.level_frames = 60 * 75
+	app.scene.kills = 4
+	app.scene.world.is_complete = true
+	app.scene.world.is_over = true
+	app.scene._complete_level()
+	app.result = app.scene._level_result()
+	app.screen = GameApp.Screen.RESULTS
+	await _frames(2)
+	check(_texts(app).has("UNBROKEN"), "a level nobody fell in says so")
+	check(Records.level("caelen", "awakening").time == 75.0, "the clear is recorded: %s" % Records.level("caelen", "awakening"))
+	app.scene.restart_level()
+	app.scene.level_frames = 60 * 60
+	app.scene._react([{"case": "died", "id": app.scene.world.controlled_id}])
+	app.scene._complete_level()
+	app.result = app.scene._level_result()
+	app.screen = GameApp.Screen.PLAYING
+	app.screen = GameApp.Screen.RESULTS
+	await _frames(2)
+	check(_texts(app).has("NEW BEST") and not _texts(app).has("UNBROKEN"), "a faster clear with a fall: a best time, not unbroken")
+	app.quit_to_title()
+	app.sheet = GameApp.Sheet.CHAPTERS
+	await _frames(2)
+	check(_texts(app).any(func(t: String) -> bool: return t.begins_with("1:00") and t.ends_with("unbroken")), "Chapters shows the best: %s" % [_texts(app)])
+	app.queue_free()
+	await _frames(2)
+
+
+## The Last Stand: from Chapters, as whoever leads; it ends with how far they got and keeps the best.
+func _last_stand() -> void:
+	var app := await _launch()
+	app.begin("xaj")
+	app.quit_to_title()
+	app.sheet = GameApp.Sheet.CHAPTERS
+	await _frames(2)
+	check(_texts(app).has("Last Stand"), "Chapters offers the Last Stand")
+	app.last_stand()
+	await _frames(3)
+	check(app.screen == GameApp.Screen.PLAYING and app.scene.mode == GameScene.Mode.STAND and app.scene.world.stand, "it plays")
+	check(app.scene.world.controlled().kind == "xaj", "as the lead of the saved run")
+	app.scene.world.wave_number = 7
+	app.scene._react([{"case": "heroDown"}])
+	check(app.scene.hud.message.text.contains("WAVE 7") and Records.stand("xaj") == 7, "it says how far they got, and keeps it: %s" % app.scene.hud.message.text)
+	app.scene.world.wave_number = 3
+	app.scene._react([{"case": "heroDown"}])
+	check(Records.stand("xaj") == 7 and app.scene.hud.message.text.contains("BEST 7"), "a shorter stand does not replace the best")
+	app.scene._restart(false)
+	await _frames(2)
+	check(app.scene.mode == GameScene.Mode.STAND and app.scene.world.wave_number <= 1, "trying again starts the stand over")
+	var cfg := ConfigFile.new()
+	cfg.load(SaveDir.path("progress.cfg"))
+	check(String(cfg.get_value("progress", "level", "")) == "front_gate", "the saved place is untouched")
+	app.queue_free()
+	await _frames(2)
+
+
+## Everything the play layer brings has a figure and a reaction: a whole Still Quarter and Corona Stair ambush, a Last
+## Stand wave of each kind, and no event the scene does not know.
+func _play_layer_drawn() -> void:
+	var app := await _launch()
+	app.begin("caelen")
+	app.story.muted = true
+	for id: String in ["still_quarter", "scaffold_ways", "corona_stair"]:
+		app.play_chapter(app.scene._levels.find(id))
+		app.story.runner = null
+		await _frames(2)
+		check(app.scene.world.level.play, "%s is played with its layer" % id)
+		var a: Level.Ambush = app.scene.world.level.ambushes[-1]
+		var hero: Fighter = app.scene.world.fighters[app.scene.world.index_of(app.scene.world.controlled_id)]
+		hero.spec.max_hp = 100000.0
+		hero.hp = 100000.0
+		hero.pos = Vec2.new((a.x0 + a.x1) / 2.0, a.y)
+		var pilot := Autopilot.new(true)
+		var walls := false
+		for i in 60 * 90:
+			app.scene._react(app.scene.world.step(pilot.input_for(app.scene.world)))
+			if i % 10 == 0:
+				app.scene._draw_frame()
+			if app.scene.world.ambush_live():
+				walls = walls or app.scene.platform_nodes[app.scene.world.ambush_walls[app.scene.world.ambush_index][0]].visible
+			elif walls:
+				break
+		app.scene._draw_frame()
+		check(walls and not app.scene.world.ambush_live(), "%s: the walls showed, and it was fought through" % id)
+		check(not app.scene.platform_nodes[app.scene.world.ambush_walls[0][0]].visible, "%s: and went" % id)
+	for kind: String in ["standIn", "scaffoldCrawler"]:
+		var n := FighterNode.new(kind)
+		check(n.has_method("_build_" + kind.to_snake_case()) and n.eye != null, "%s has its own figure" % kind)
+		n.free()
+	check(app.scene.unhandled.is_empty(), "no event without a reaction: %s" % [app.scene.unhandled])
 	app.queue_free()
 	await _frames(2)

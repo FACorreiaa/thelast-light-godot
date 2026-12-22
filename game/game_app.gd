@@ -57,7 +57,7 @@ func _ready() -> void:
 	_layout()
 
 	# Launch arguments used for checking a level skip the title.
-	var direct := args.has("--demo") or args.has("--level") or args.has("--room") or args.has("--scene")
+	var direct := args.has("--demo") or args.has("--level") or args.has("--room") or args.has("--stand") or args.has("--scene")
 	screen = Screen.PLAYING if direct else Screen.TITLE
 	scene.pause_requested.connect(pause)
 	scene.demo_shows_results = args.has("--results")
@@ -205,6 +205,12 @@ func play_chapter(index: int) -> void:
 func training_room() -> void:
 	sheet = Sheet.NONE
 	scene.play_training_room()
+	screen = Screen.PLAYING
+
+
+func last_stand() -> void:
+	sheet = Sheet.NONE
+	scene.play_last_stand()
 	screen = Screen.PLAYING
 
 

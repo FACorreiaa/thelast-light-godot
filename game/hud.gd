@@ -207,6 +207,12 @@ func show_hint(text: String) -> void:
 	_hint_tween.tween_property(hint, "modulate:a", 0.0, 1.0)
 
 
+func hide_hint() -> void:
+	if _hint_tween != null:
+		_hint_tween.kill()
+	hint.alpha = 0.0
+
+
 func flash_damage() -> void:
 	if _damage_tween != null:
 		_damage_tween.kill()

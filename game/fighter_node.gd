@@ -78,6 +78,9 @@ func _init(p_kind: String) -> void:
 			rim = Palette.GOLD
 		_:
 			rim = Palette.CYAN if Fighter.team_of(kind) == "hero" else (Palette.STEEL if kind == "dummy" else Palette.RED)
+	# A Stand-in looks like anyone: no red until it turns.
+	if kind == "standIn":
+		rim = Palette.STEEL
 	if kind == "orion":
 		base_fill = Palette.PLATE
 	if kind in ["seraphine", "valen", "lira", "lastOracle"]:
@@ -308,6 +311,35 @@ func _build_forged_soldier() -> void:
 	Sk.z(plate, 4)
 	figure.add_child(plate)
 	shield = plate
+
+
+## A Stand-in (placeholder): someone in a long plain coat and a shawl, until it turns: then the eye lights red and what
+## it was holding is a blade.
+func _build_stand_in() -> void:
+	leg(-6, 34, 34, 8)
+	leg(6, 34, 34, 8)
+	part(SkPath.polygon([Vector2(-11, 74), Vector2(11, 74), Vector2(16, 20), Vector2(-16, 20)]))
+	part(SkPath.polygon([Vector2(-15, 78), Vector2(15, 78), Vector2(9, 58), Vector2(-12, 60)]), 1)
+	part(SkPath.ellipse(-8, 74, 17, 18), 1)
+	eye = lit(SkPath.rect(1, 82, 7, 2.5), Palette.RED, 4)
+	blade(52, Palette.RED, Vector2(4, 62))
+
+
+## A Scaffold Crawler (placeholder): a low builder on six splayed legs with a rivet-red lamp and a claw in front. The
+## line it hangs by shows until it lets go.
+var tether: SkShape
+
+
+func _build_scaffold_crawler() -> void:
+	for x: float in [-22.0, -14.0, -6.0, 6.0, 14.0, 22.0]:
+		leg(x, 16, 17, 4)
+	part(SkPath.rounded_rect(-24, 12, 46, 16, 5))
+	part(SkPath.rounded_rect(-12, 26, 22, 12, 4), 1)
+	part(SkPath.polygon([Vector2(20, 22), Vector2(34, 28), Vector2(30, 20), Vector2(34, 12), Vector2(20, 14)]), 1)
+	eye = lit(SkPath.circle(5), Palette.RED, 4, Vector2(6, 31))
+	tether = SkShape.make(SkPath.rect(-1, 38, 2, 420), Sk.with_alpha(Palette.STEEL, 0.5), CLEAR)
+	Sk.z(tether, -2)
+	figure.add_child(tether)
 
 
 ## The Line Warden: a tall soldier frame, a tower shield held forward and a long blade. The shield dims when it
@@ -932,7 +964,7 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 		@warning_ignore("integer_division")
 		turned.alpha = 0.4 if f.turned_frames < 60 and (frame / 5) % 2 == 0 else 0.9
 	if eye != null and is_turned != _was_turned:
-		eye.fill_color = Palette.CYAN if is_turned else rim
+		eye.fill_color = Palette.CYAN if is_turned else (Palette.RED if kind == "standIn" else rim)
 		_was_turned = is_turned
 	jolt.visible = f.jolted_frames > 0 and f.is_alive()
 	if jolt.visible:
@@ -970,6 +1002,13 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 			var sa := f.current_attack()
 			_draw_streak(sa.reach, sa.y_offset + sa.height / 2.0, 3.0, Palette.WHITE)
 		_held_before = held
+	if kind == "standIn":
+		eye.visible = f.awake
+		weapon_pivot.visible = f.awake and f.is_alive()
+		if eye_glow != null:
+			eye_glow.visible = f.awake
+	if tether != null:
+		tether.visible = World._clings(f)
 	if aura != null:
 		aura.visible = f.is_alive() and f.awake
 	marker.visible = controlled and f.is_alive()
@@ -1072,6 +1111,9 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 
 	figure.rotation = tilt
 	figure.scale = stretch
+	if tether != null and f.awake and World._clings(f):
+		# It shakes on its line before it lets go.
+		offset.x += 2.0 * sin(fr * 1.7)
 	figure.position = offset
 	figure.modulate.a = opacity
 
@@ -1127,7 +1169,7 @@ func sync(f: Fighter, frame: int, controlled := false, warded := false) -> void:
 
 func _animate_legs(f: Fighter, frame: int) -> void:
 	var moving := f.state == Fighter.St.RUN or (f.state == Fighter.St.FUSE and absf(f.vel.x) > 1.0)
-	var rate := 0.7 if kind == "scrapDrone" else 0.32
+	var rate := 0.7 if kind in ["scrapDrone", "scaffoldCrawler"] else 0.32
 	var swing := 0.6 if moving else (0.25 if f.state == Fighter.St.AIR else 0.0)
 	for i in legs.size():
 		var ph := float(frame) * rate + float(i) * PI
@@ -1203,6 +1245,7 @@ func _weapon_length() -> float:
 		"lira": return 80
 		"nimue": return 30
 		"xaj": return 26
+		"standIn": return 52
 		"ratborn": return 22
 		"smugglerBrute": return 70
 		"cinderKing": return 110

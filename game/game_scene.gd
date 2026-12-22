@@ -7,11 +7,11 @@ extends Node2D
 ## y-up units: positions, paths and rotations carry over unchanged. Render randomness has its own generator;
 ## world.rng belongs to the simulation.
 ##
-## Command line (after `--`): --demo  --room  --level N  --lead caelen|seraphine|nimue|valen|elyra|lira|xaj  --snapshot DIR
+## Command line (after `--`): --demo  --room  --stand  --level N  --lead caelen|seraphine|nimue|valen|elyra|lira|xaj  --snapshot DIR
 ## --frames N (quit after N rendered frames)  --all-chapters (include chapters marked hidden in index.json; --level N
 ## counts them too).
 
-enum Mode { LEVEL, ROOM }
+enum Mode { LEVEL, ROOM, STAND }
 
 ## Asks for the pause menu.
 signal pause_requested
@@ -101,6 +101,10 @@ var run := 0
 var kills := 0
 var level_frames := 0
 var downs := 0
+## Whether any hero has fallen since the level began; a level cleared without is "unbroken".
+var broken := false
+## What this clear beat (Records.beat), for the results screen.
+var _bests: Array[String] = []
 var fx_rng := RandomNumberGenerator.new()
 
 var _levels: Array[String] = []
@@ -116,6 +120,8 @@ func _ready() -> void:
 	demo = args.has("--demo")
 	if args.has("--room"):
 		mode = Mode.ROOM
+	if args.has("--stand"):
+		mode = Mode.STAND
 	lead = _arg(args, "--lead", "caelen")
 	_snapshot_dir = _arg(args, "--snapshot", "")
 	_frame_limit = int(_arg(args, "--frames", "-1"))
@@ -247,9 +253,12 @@ func _make_world(seed: int, from_checkpoint: int, collected: Dictionary) -> Worl
 	if mode == Mode.ROOM:
 		var s := earned_step if steps_override < 0 else steps_override
 		return World.partner_slice(seed, t, {"caelen": s, "orion": s})
+	if mode == Mode.STAND:
+		var s := earned_step if steps_override < 0 else steps_override
+		return World.last_stand(seed, t, lead, {lead: s, "orion": s})
 	var id := _levels[level_index]
 	var step := Progression.chapter_step(id) if demo else effective_step(earned_step, id, steps_override)
-	return World.from_level(Level.load_id(id), lead, t, seed, from_checkpoint, collected, {lead: step, "orion": step})
+	return World.from_level(Level.load_play(id), lead, t, seed, from_checkpoint, collected, {lead: step, "orion": step})
 
 
 ## The step a level is played at: `override` (--steps) when given, else what was earned, but never below the
@@ -334,7 +343,7 @@ var _pending: Dictionary = {}
 ## A boss room is seen from further back, so the boss fits under the bars at the top.
 func _zoom() -> float:
 	var size := get_viewport_rect().size
-	var boss_room := mode == Mode.LEVEL and world.level != null and world.level.boss != null
+	var boss_room := mode == Mode.STAND or (mode == Mode.LEVEL and world.level != null and world.level.boss != null)
 	return maxf(0.5, minf(size.y / 402.0, size.x / 700.0)) * (0.7 if boss_room else 1.0)
 
 
@@ -400,7 +409,15 @@ func _shape(p: SkPath, fill := CLEAR, stroke := Color.WHITE, width := 1.0, glow 
 
 
 func _build(level: Level) -> void:
+	var barriers := {}
+	for walls: Array in world.ambush_walls.values():
+		for i: int in walls:
+			barriers[i] = true
 	for i in world.platforms.size():
+		if barriers.has(i):
+			platform_nodes[i] = _build_barrier(world.platforms[i].box)
+			world_node.add_child(platform_nodes[i])
+			continue
 		var platform := world.platforms[i]
 		var box := platform.box
 		var w := box.max_x - box.min_x
@@ -456,6 +473,20 @@ func _build(level: Level) -> void:
 		return
 	world_node.add_child(_shape(SkPath.rounded_rect(level.exit_x, 0, 70, 170, 35), Sk.with_alpha(Palette.WHITE, 0.12),
 		Palette.GOLD, 3, 8, -2))
+
+
+## An ambush's wall (placeholder look): bars of light from the floor up, there only while it is shut.
+func _build_barrier(b: Box) -> Node2D:
+	var node := Node2D.new()
+	var w := b.max_x - b.min_x
+	var h := b.max_y - b.min_y
+	node.add_child(_shape(SkPath.rect(0, 0, w, h), Sk.with_alpha(Palette.EMBER, 0.12), CLEAR))
+	for x: float in [2.0, w / 2.0 - 1.5, w - 5.0]:
+		node.add_child(_shape(SkPath.rect(x, 0, 3, h), Sk.with_alpha(Palette.EMBER, 0.8), CLEAR, 1, 6))
+	node.position = Vector2(b.min_x, b.min_y)
+	node.visible = false
+	Sk.z(node, 7)
+	return node
 
 
 ## Plain steel, two leaves with a seam and heavy cross-bars: shut for good, not waiting on a lever.
@@ -799,7 +830,8 @@ func _draw_frame() -> void:
 	if world.level != null:
 		hud.set_status("%s   ◆ %d/%d" % [world.level.name.to_upper(), world.collected.size(), world.level.pickups.size()])
 	else:
-		hud.set_status("TRAINING" if world.wave_number == 0 else "WAVE %d   KILLS %d" % [world.wave_number, kills])
+		hud.set_status("LAST STAND" + ("" if world.wave_number == 0 else "   WAVE %d   KILLS %d" % [world.wave_number, kills]) if world.stand
+			else "TRAINING" if world.wave_number == 0 else "WAVE %d   KILLS %d" % [world.wave_number, kills])
 	hud.set_debug(_debug_text() if show_debug else "")
 
 
@@ -848,6 +880,10 @@ func _draw_level() -> void:
 		return
 	_draw_strikes()
 	_draw_puzzles(level)
+	for walls: Array in world.ambush_walls.values():
+		for i: int in walls:
+			platform_nodes[i].visible = world.eclipse_there(i)
+			platform_nodes[i].modulate.a = 0.8 + 0.2 * sin(float(world.frame) * 0.2)
 	for i: int in platform_nodes.keys():
 		var p := world.platforms[i]
 		if p.eclipse != 0:
@@ -1026,7 +1062,7 @@ func _draw_ground_strike(node: SkShape, s: Strike) -> void:
 func _restart(fresh: bool) -> void:
 	run += 1
 	var seed := run + 1
-	if mode == Mode.ROOM:
+	if mode != Mode.LEVEL:
 		kills = 0
 		world = _make_world(seed, -1, {})
 	else:
@@ -1038,6 +1074,7 @@ func _restart(fresh: bool) -> void:
 			kills = 0
 			level_frames = 0
 			downs = 0
+			broken = false
 		world = _make_world(seed, world.checkpoint_index if resume else -1, world.collected.duplicate() if resume else {})
 		pilot = Autopilot.new()
 		# A level started over plays its scenes again; a retry from a checkpoint does not.
@@ -1083,8 +1120,11 @@ func _save_progress() -> void:
 ## the bare scene takes over.
 func _complete_level() -> void:
 	_unlocks = _grant_steps()
+	_bests = []
 	if not demo:
 		_save_progress()
+		if mode == Mode.LEVEL and not PREVIEW_LEADS.has(lead):
+			_bests = Records.beat(lead, _levels[level_index], float(level_frames) / Tuning.FRAMES_PER_SECOND, world.collected.size(), not broken)
 	var total := world.level.pickups.size() if world.level != null else 0
 	var next := "tap to continue" if level_index + 1 < _levels.size() else "tap to start over"
 	if not _app_takes_completion():
@@ -1135,7 +1175,7 @@ func chapter_list() -> Array:
 		var names: Array[String] = []
 		for id: String in c.route[route_lead(lead)]:
 			names.append(Level.load_id(id).name)
-		out.append({"id": c.id, "number": int(c.number), "title": c.title, "ending": c.ending, "epilogue": c.get("epilogue", ""),
+		out.append({"id": c.id, "levels": c.route[route_lead(lead)], "number": int(c.number), "title": c.title, "ending": c.ending, "epilogue": c.get("epilogue", ""),
 			"start": start, "names": names})
 		start += names.size()
 	return out
@@ -1157,7 +1197,8 @@ func _level_result() -> Dictionary:
 	return {"name": world.level.name, "index": level_index, "chapter_number": c.number, "chapter_title": c.title,
 		"ending": c.ending if ends_chapter else "", "epilogue": c.epilogue if ends_chapter else "", "chapter_start": c.start, "is_final": level_index + 1 == _levels.size(),
 		"seconds": float(level_frames) / Tuning.FRAMES_PER_SECOND, "defeated": kills, "downs": downs,
-		"found": world.collected.size(), "hidden": world.level.pickups.size(), "unlocks": _unlocks}
+		"found": world.collected.size(), "hidden": world.level.pickups.size(), "unlocks": _unlocks,
+		"unbroken": not broken, "bests": _bests}
 
 
 func apply_settings(p_settings: Settings) -> void:
@@ -1194,6 +1235,13 @@ func play_training_room() -> void:
 	hud.announce("TRAINING ROOM")
 
 
+func play_last_stand() -> void:
+	mode = Mode.STAND
+	_restart(true)
+	_show_hint()
+	hud.announce("LAST STAND")
+
+
 ## Back to the last checkpoint, as after a fall in battle.
 func retry() -> void:
 	_restart(world.is_complete)
@@ -1210,7 +1258,7 @@ func restart_level() -> void:
 
 ## Steps through every level and then the training room.
 func _toggle_mode() -> void:
-	if mode == Mode.ROOM:
+	if mode != Mode.LEVEL:
 		mode = Mode.LEVEL
 		level_index = 0
 	elif level_index + 1 < _levels.size():
@@ -1339,12 +1387,27 @@ func _react(events: Array) -> void:
 					_popup("!", Vec2.new(f.pos.x, f.pos.y + 60.0), Palette.RED, 22)
 			"died":
 				var f := world.fighter(e["id"])
+				if f != null and f.team == "hero" and not f.spec.is_decoy:
+					broken = true
 				if f != null and f.team == "enemy":
 					kills += 1
 					# A drone that exploded is already gone; the boss has its own ending.
 					var node: FighterNode = nodes.get(f.id)
 					if node != null and not node.gone and not f.spec.boss:
 						Effects.break_apart(world_node, Vector2(f.pos.x, f.pos.y + f.spec.height / 2.0), f.spec.height)
+			# Port-only: the play layer's ambushes (World._ambush_rules).
+			"ambushStarted":
+				hud.announce("AMBUSH")
+				sound.play("warning")
+				shake = maxf(shake, 8)
+				haptics.heavy()
+			"ambushWave":
+				if int(e["number"]) > 1:
+					hud.announce("WAVE %d OF %d" % [e["number"], e["of"]])
+			"ambushCleared":
+				hud.announce("THE WAY IS OPEN")
+				sound.play("checkpoint")
+				haptics.rigid()
 			"waveStarted":
 				hud.announce("WAVE %d" % int(e["number"]))
 			"waveCleared":
@@ -1362,7 +1425,12 @@ func _react(events: Array) -> void:
 			"heroDown":
 				sound.play("down")
 				downs += 1
-				hud.show_message("DOWN" if demo else "DOWN\ntap to try again")
+				if mode == Mode.STAND:
+					if not demo:
+						Records.beat_stand(lead, world.wave_number)
+					hud.show_message("WAVE %d   ·   BEST %d\ntap to stand again" % [world.wave_number, Records.stand(lead)])
+				else:
+					hud.show_message("DOWN" if demo else "DOWN\ntap to try again")
 			"fell":
 				sound.play("fall")
 				shake = maxf(shake, 8)
@@ -1484,8 +1552,11 @@ func _react(events: Array) -> void:
 					_popup("SLOWED", _top(f), Palette.EMBER, 14)
 			"scene":
 				# The demo bot does not read.
-				if not demo:
-					story.begin(e["id"])
+				if not demo and story.begin(e["id"]) and world.boss_id >= 0:
+					# Orion gives a waking boss's tip in the scene itself; on a retry, with no scene, the hint does.
+					for t in world.level.scenes:
+						if t.scene == e["id"] and t.cue["case"] == "bossWakes":
+							hud.hide_hint()
 			# Port-only: Seraphine's and Nimue's abilities (Progression).
 			"sheltered":
 				var f := world.fighter(e["id"])
@@ -1806,7 +1877,7 @@ func _react(events: Array) -> void:
 				Effects.motes(world_node, v(e["at"]), Palette.VIOLET, 8)
 			"spawned":
 				var f := world.fighter(e["id"])
-				if world.boss_id >= 0 and f != null:
+				if (world.boss_id >= 0 or world.ambush_live() or world.stand) and f != null:
 					_ring(_mid(f), 50, Palette.RED)
 			"evaded":
 				pass
