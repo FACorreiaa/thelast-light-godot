@@ -29,10 +29,10 @@ time, no set pieces, and nothing to come back for. Two approved Chapter 4 enemie
 
 | # | Item | Proof |
 |---|---|---|
-| 1 | **Play layer**: `Level.load_play(id)`; keys `ambushes`, `enemies` (replaces), `scenes` (replaces), `summons` (kind swap) | Bare levels load unchanged; 64 Swift and 72 Godot goldens still match |
+| 1 | **Play layer**: `Level.load_play(id)`; keys `ambushes`, `enemies` (replaces), `scenes` (replaces), `joins` (one more kind comes with what a boss calls) | Bare levels load unchanged; 64 Swift and 72 Godot goldens still match |
 | 2 | **Ambushes**: the way shuts on both sides, two or three waves come in, clearing them opens it, heals, and raises a fallen partner. At least one in every level that is not a boss room, two in the longer ones | `test_play.gd`; every lead finishes every level with the layer on; balance report with real health |
 | 3 | **Stand-in**: keeps its routine and ignores the heroes until one of them is struck, then all nearby turn. It waits for a missed swing and answers it | `test_play.gd` |
-| 4 | **Scaffold Crawler**: clings above the path, drops when a hero passes under, then bites close and throws parts from range. The Mason calls Crawlers instead of Scrap Drones | `test_play.gd` |
+| 4 | **Scaffold Crawler**: clings above the path, drops when a hero passes under, then bites close and throws parts from range. The Mason's drones are joined by one Crawler | `test_play.gd` |
 | 5 | **A won boss fight stays won**: when the boss falls, what it called falls too | `test_play.gd` |
 | 6 | **Records**: best time, shards found and "unbroken" (nobody downed) per level and lead, on the results and in Chapters | `test_flow.gd` |
 | 7 | **Last Stand**: endless waves from every region with a boss every fifth, best wave kept per lead, in Chapters | `test_play.gd`, `test_flow.gd` |
@@ -58,10 +58,9 @@ Status 2026-12-22: rows 1 to 9 are built. Rulings:
 - Ruling: no ambush may hold a gate (a room in the Still Quarter could split the heroes for good).
 - Ruling: heroes the computer drives leave idle Stand-ins alone, as Orion says to.
 - Ruling: Stand-in patience 110 to 60; long-reach lunge 220 to 90; Crawler bite lunge 240 to 60 (their blows went past the target).
+- Ruling: a Crawler joins the Mason's drones instead of replacing them. Replacing them left every hero healthier than the
+  approved fight did.
+- Ruling: Crawler bite damage 12 to 14.
 - Ruling: menus use the bundled Figtree off Apple systems.
 - Known: the test bot loses the Foundry Yard as Nimue and Xaj by missing a jump over a pit, with or without the layer.
 - Known: `Autopilot` stands still without a level; measure the Last Stand with `DemoBot`.
-
-Left to do: balance report `docs/balance/2026-12-22-play-layer.md` (re-measure: the last numbers predate the lunge fix, and
-masons_span with Crawlers was never measured); the whole-branch code review (started, stopped unfinished, no findings
-received); the full `tools/run_tests.sh`; push, PR, CI.

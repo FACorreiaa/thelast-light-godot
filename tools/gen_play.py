@@ -80,7 +80,7 @@ SCENES = {
                       {"cue": {"case": "reach", "_0": 1000.0}, "scene": "still.shapes"}],
 }
 
-SUMMONS = {"masons_span": {"scrapDrone": "scaffoldCrawler"}}
+JOINS = {"masons_span": {"scrapDrone": "scaffoldCrawler"}}
 
 
 def main():
@@ -101,8 +101,8 @@ def main():
             d["enemies"] = ENEMIES[id_]
         if id_ in SCENES:
             d["scenes"] = SCENES[id_]
-        if id_ in SUMMONS:
-            d["summons"] = SUMMONS[id_]
+        if id_ in JOINS:
+            d["joins"] = JOINS[id_]
         if d:
             with open(os.path.join(out, f"{id_}.json"), "w") as f:
                 json.dump(d, f, indent=1)

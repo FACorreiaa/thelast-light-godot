@@ -1477,14 +1477,13 @@ func _apply_effects(events: Array) -> void:
 		match String(e["case"]):
 			"summon":
 				var kind: String = e["_0"]
-				# Port-only: in play, some bosses call others than their tuning names.
-				if level != null:
-					kind = level.summons.get(kind, kind)
+				# Port-only: in play, one of another kind may join what a boss calls. It is outside the boss's count.
+				var joins := String(level.joins.get(kind, "")) if level != null else ""
 				# A boss counts everyone fighting beside it; anyone else counts only what it calls.
 				var living := 0
 				for f in fighters:
 					if me.spec.boss:
-						if f.team == me.team and f.is_alive() and not f.spec.boss and not f.spec.immortal:
+						if f.team == me.team and f.is_alive() and not f.spec.boss and not f.spec.immortal and (joins == "" or f.kind != joins):
 							living += 1
 					elif f.kind == kind and f.is_alive() and absf(f.pos.x - me.pos.x) < 800.0:
 						living += 1
@@ -1500,6 +1499,8 @@ func _apply_effects(events: Array) -> void:
 					if s >= 0:
 						fighters[s].on_ground = me.on_ground
 					events.append({"case": "spawned", "id": id, "kind": kind})
+				if joins != "" and not fighters.any(func(f: Fighter) -> bool: return f.kind == joins and f.is_alive()):
+					_send_in(joins, Sw.min_d(Sw.max_d(me.pos.x + me.facing * 200.0, arena_lo + 40.0), arena_hi - 40.0), 0.0, events)
 			"lob":
 				_lobbed(e["_0"], me, events)
 			"eruption":

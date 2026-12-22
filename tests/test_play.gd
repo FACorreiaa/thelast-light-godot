@@ -254,15 +254,27 @@ func _crawlers() -> void:
 	for i in 300:
 		u.step(_right() if u.controlled().pos.x < 640.0 else InputFrame.neutral())
 	check(u.fighters.any(func(f: Fighter) -> bool: return f.kind == "scaffoldCrawler" and f.pos.y == 0.0), "a Crawler falls past ledges to the floor")
-	# The Mason's help is Crawlers in play, Scrap Drones in the level the goldens replay.
+	# In play a Crawler joins the two Scrap Drones the Mason calls; the level the goldens replay has the drones alone.
 	for play: bool in [true, false]:
 		var m := World.from_level(Level.load_play("masons_span") if play else Level.load_id("masons_span"), "caelen", sturdy(), 1)
 		var b := m.index_of(m.boss_id)
 		m.fighters[b].awake = true
 		m.fighters[b].pending_effect = Brains.MASON_CALL
 		var kinds: Array = m.step(InputFrame.neutral()).filter(func(e: Dictionary) -> bool: return e.case == "spawned").map(func(e: Dictionary) -> String: return e.kind)
-		var want := "scaffoldCrawler" if play else "scrapDrone"
-		check(kinds == [want, want], "the Mason calls %s (play %s): %s" % [want, play, kinds])
+		var want := ["scrapDrone", "scrapDrone", "scaffoldCrawler"] if play else ["scrapDrone", "scrapDrone"]
+		check(kinds == want, "the Mason calls %s (play %s): %s" % [want, play, kinds])
+		if play:
+			# One that outlives the drones neither holds up the next call nor takes a place in it.
+			for i in m.fighters.size():
+				if m.fighters[i].kind == "scrapDrone":
+					m.fighters[i].hp = 0.0
+					m.fighters[i].enter(Fighter.St.DEAD)
+			m.fighters[m.index_of(m.boss_id)].pending_effect = Brains.MASON_CALL
+			var again: Array = []
+			for i in 5:
+				again.append_array(m.step(InputFrame.neutral()))
+			kinds = again.filter(func(e: Dictionary) -> bool: return e.case == "spawned").map(func(e: Dictionary) -> String: return e.kind)
+			check(kinds == ["scrapDrone", "scrapDrone"], "called again, the drones come and no second Crawler: %s" % [kinds])
 
 
 ## Each blow of the two new machines lands on someone who just stands there: a lunge runs through the windup too, and a

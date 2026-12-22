@@ -3115,7 +3115,7 @@
         "windup": 20,
         "active": 4,
         "recovery": 28,
-        "damage": 12.0,
+        "damage": 14.0,
         "reach": 34.0,
         "height": 40.0,
         "yOffset": 0.0,

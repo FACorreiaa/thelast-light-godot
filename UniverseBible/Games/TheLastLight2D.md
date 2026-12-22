@@ -190,8 +190,8 @@ the Foundry's AI, and a symptom of the decline (the flood, a district with no on
   about to go flickers first, and ground will not form inside someone. Built and tested (`tests/test_eclipse.gd`).
 - **The Still Quarter** has walls that stand only in the light or only in shadow, so they work as gates.
 - **The Mason** (as built) pulls the next swap early and then raises floor strikes lower than the ledges, so the
-  ledges standing after the swap are the shelter; in its second phase it calls help (Scaffold Crawlers as
-  the game is played, DEC-038; Scrap Drones in the recorded test runs). Not built from the earlier proposal: laying and removing eclipse ground during the
+  ledges standing after the swap are the shelter; in its second phase it calls help (two Scrap
+  Drones; as the game is played, a Scaffold Crawler joins them, DEC-038). Not built from the earlier proposal: laying and removing eclipse ground during the
   fight; the arena's ledges keep the level's rhythm.
 - **The Heart** (as built) never moves, only turns. (1) A steady beat with no swaps pulled early: a strike all
   round it up close, floor eruptions further off, lower than the ledges. (2) Every third attack pulls the next swap

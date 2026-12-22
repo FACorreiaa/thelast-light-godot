@@ -656,7 +656,8 @@ static func mason(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], tun
 	if me.phase >= 2:
 		var alone := true
 		for a: Fighter in allies:
-			if a.id != me.id and a.is_alive():
+			# Port-only: the Crawler that joins them in play is no reason to wait.
+			if a.id != me.id and a.is_alive() and a.kind != "scaffoldCrawler":
 				alone = false
 				break
 		if alone and me.ai_aux3 == 0:

@@ -30,7 +30,7 @@ var eclipse_warning: int = 0
 var play := false
 var ambushes: Array[Ambush] = []
 ## Whom a boss calls in play instead of the kind its tuning names: {"scrapDrone": "scaffoldCrawler"}.
-var summons: Dictionary = {}
+var joins: Dictionary = {}
 
 
 static func load_id(level_id: String) -> Level:
@@ -61,7 +61,7 @@ func lay(d: Dictionary) -> void:
 		scenes.clear()
 		for t: Dictionary in d.scenes:
 			scenes.append(SceneTrigger.from_data(t))
-	summons = d.get("summons", {})
+	joins = d.get("joins", {})
 
 
 static func from_data(d: Dictionary) -> Level:
