@@ -9,29 +9,31 @@ Each cell is wins, then the lead's lowest health at the end of a win.
 |---|---|---|---|---|---|---|---|
 | awakening | 6/6, 54 |  |  |  |  |  |  |
 | sun_gauges |  | 6/6, 62 |  |  |  |  |  |
-| undercroft |  |  | 5/6, 23 |  |  |  |  |
+| undercroft |  |  | 5/6, 34 |  |  |  |  |
 | breach |  |  |  | 6/6, 4 |  |  |  |
 | repair_bay |  |  |  |  | 6/6, 32 |  |  |
 | record_hall |  |  |  |  |  | 6/6, 78 |  |
-| front_gate |  |  |  |  |  |  | 6/6, 64 |
+| front_gate |  |  |  |  |  |  | 6/6, 44 |
 | foundry_yard | 6/6, 23 | 6/6, 34 | 0/6 | 6/6, 32 | 6/6, 25 | 6/6, 23 | 0/6 |
-| machine_hall | 6/6, 25 | 5/6, 44 | 4/6, 27 | 5/6, 30 | 6/6, 24 | 5/6, 30 | 5/6, 29 |
-| lock_works | 6/6, 48 | 6/6, 78 | 5/6, 46 | 6/6, 74 | 5/6, 56 | 5/6, 72 | 6/6, 62 |
-| ember_market | 6/6, 100 | 6/6, 90 | 6/6, 85 | 6/6, 123 | 6/6, 90 | 6/6, 87 | 6/6, 80 |
-| toll_canal | 6/6, 100 | 6/6, 90 | 6/6, 85 | 6/6, 70 | 6/6, 68 | 6/6, 70 | 5/6, 80 |
-| lantern_roofs | 6/6, 60 | 6/6, 62 | 6/6, 50 | 6/6, 66 | 6/6, 64 | 6/6, 45 | 6/6, 35 |
-| cinder_docks | 6/6, 70 | 6/6, 76 | 6/6, 51 | 6/6, 58 | 6/6, 48 | 6/6, 56 | 6/6, 50 |
-| pilgrim_road | 6/6, 100 | 6/6, 90 | 6/6, 82 | 6/6, 119 | 6/6, 73 | 6/6, 90 | 6/6, 80 |
-| bell_tower | 6/6, 27 | 6/6, 54 | 6/6, 40 | 5/6, 54 | 6/6, 21 | 6/6, 18 | 6/6, 32 |
-| sun_cloister | 6/6, 100 | 6/6, 90 | 6/6, 76 | 6/6, 105 | 6/6, 90 | 6/6, 84 | 6/6, 80 |
-| choir_stair | 6/6, 31 | 6/6, 76 | 6/6, 28 | 6/6, 47 | 6/6, 58 | 6/6, 47 | 5/6, 32 |
-| eclipse_approach | 6/6, 52 | 6/6, 74 | 5/6, 27 | 6/6, 64 | 6/6, 68 | 6/6, 38 | 6/6, 46 |
-| scaffold_ways | 6/6, 78 | 6/6, 80 | 6/6, 34 | 6/6, 88 | 6/6, 52 | 6/6, 48 | 6/6, 24 |
-| still_quarter | 6/6, 100 | 6/6, 76 | 6/6, 63 | 6/6, 116 | 6/6, 90 | 6/6, 90 | 6/6, 80 |
-| corona_stair | 6/6, 84 | 6/6, 48 | 4/6, 25 | 6/6, 26 | 6/6, 46 | 6/6, 32 | 6/6, 32 |
+| machine_hall | 6/6, 27 | 6/6, 48 | 2/6, 34 | 5/6, 48 | 6/6, 28 | 6/6, 36 | 4/6, 32 |
+| lock_works | 6/6, 42 | 4/6, 86 | 5/6, 61 | 4/6, 96 | 4/6, 56 | 6/6, 54 | 5/6, 54 |
+| ember_market | 6/6, 100 | 6/6, 90 | 6/6, 85 | 6/6, 122 | 6/6, 90 | 6/6, 80 | 6/6, 80 |
+| toll_canal | 6/6, 100 | 6/6, 68 | 6/6, 69 | 6/6, 114 | 6/6, 90 | 6/6, 68 | 5/6, 80 |
+| lantern_roofs | 6/6, 86 | 6/6, 68 | 5/6, 40 | 6/6, 98 | 6/6, 70 | 6/6, 64 | 6/6, 65 |
+| cinder_docks | 6/6, 72 | 6/6, 58 | 6/6, 51 | 6/6, 66 | 6/6, 68 | 6/6, 42 | 6/6, 80 |
+| pilgrim_road | 6/6, 100 | 6/6, 90 | 6/6, 85 | 6/6, 109 | 6/6, 80 | 6/6, 90 | 6/6, 80 |
+| bell_tower | 6/6, 16 | 6/6, 48 | 6/6, 45 | 4/6, 66 | 6/6, 24 | 6/6, 30 | 6/6, 11 |
+| sun_cloister | 6/6, 100 | 6/6, 90 | 6/6, 68 | 6/6, 103 | 6/6, 90 | 6/6, 90 | 6/6, 80 |
+| choir_stair | 6/6, 81 | 6/6, 69 | 6/6, 37 | 6/6, 57 | 6/6, 42 | 6/6, 49 | 6/6, 71 |
+| eclipse_approach | 6/6, 64 | 6/6, 72 | 4/6, 63 | 6/6, 60 | 6/6, 60 | 6/6, 36 | 6/6, 44 |
+| scaffold_ways | 6/6, 74 | 6/6, 62 | 5/6, 25 | 6/6, 64 | 6/6, 58 | 6/6, 34 | 6/6, 34 |
+| still_quarter | 6/6, 100 | 6/6, 90 | 6/6, 73 | 6/6, 116 | 6/6, 90 | 6/6, 90 | 6/6, 66 |
+| corona_stair | 6/6, 84 | 6/6, 48 | 5/6, 25 | 6/6, 26 | 6/6, 46 | 6/6, 32 | 6/6, 32 |
 
 **Foundry Yard, Nimue and Xaj (0/6):** not the ambush. They lose it without the layer too: the autopilot misses the jump
 over the pits at x 2300 and 2440 again and again. With health to spare both get through.
+
+Measured again after the walls of a shut room began keeping out whoever was left outside (after build 0.2 (9)).
 
 **The curve.** The first pass had Machine Hall as the hardest level in the game and Chapters 2 to 4 barely hurting anyone.
 Its rooms are smaller now, and the later chapters' fuller. The Still Quarter is the quietest on purpose.
