@@ -49,6 +49,17 @@ var gate_platform: Dictionary = {}
 ## eclipse_* accessors below.
 var eclipse_offset: int = 0
 
+## Port-only: the ambush under way (Level.Ambush), -1 for none, its next wave, and the frames until that comes.
+var ambush_index: int = -1
+var ambush_wave: int = 0
+var ambush_delay: int = 0
+## Set of ambushes already cleared or behind the checkpoint, by index (keys only).
+var ambushes_done: Dictionary = {}
+## Ambush index -> the indices into `platforms` of its two walls.
+var ambush_walls: Dictionary = {}
+## Port-only: the Last Stand, whose waves grow for as long as anyone is standing.
+var stand := false
+
 ## Each wave is an array of [kind: String, x: float] pairs, x a fraction of the arena width.
 var waves: Array = []
 var wave_live: bool = false
@@ -99,6 +110,52 @@ static func partner_slice(seed: int, p_tuning: Tuning, p_steps: Dictionary = {})
 	return w
 
 
+## Port-only: the Last Stand. The training room's floor, the lead and Orion, and waves from every region, a boss every
+## fifth, for as long as anyone is standing.
+static func last_stand(seed: int, p_tuning: Tuning, lead: String, p_steps: Dictionary = {}) -> World:
+	var w := World.training(p_tuning, seed)
+	w.stand = true
+	w.steps = p_steps
+	w.control(w.spawn(lead, 700.0, 0.0, 1.0))
+	w.spawn("orion", 620.0, 0.0, 1.0)
+	w.set_waves(LAST_STAND, 150)
+	return w
+
+
+const LAST_STAND := [
+	[["scrapDrone", 0.04], ["scrapDrone", 0.9], ["scrapDrone", 0.97]],
+	[["ratborn", 0.03], ["ratborn", 0.08], ["ratborn", 0.95], ["lanternGunner", 0.98]],
+	[["zealot", 0.04], ["zealot", 0.96], ["radiantAcolyte", 0.98]],
+	[["scaffoldCrawler", 0.25], ["scaffoldCrawler", 0.75], ["forgedSoldier", 0.97]],
+	[["lineWarden", 0.9]],
+	[["forgedSoldier", 0.03], ["forgedSoldier", 0.97], ["dogmaFrame", 0.93], ["scrapDrone", 0.08]],
+	[["smugglerBrute", 0.97], ["ratborn", 0.03], ["ratborn", 0.08], ["ratborn", 0.92]],
+	[["solarGuard", 0.96], ["haloDisciple", 0.04], ["zealot", 0.08], ["radiantAcolyte", 0.99]],
+	[["standIn", 0.05], ["standIn", 0.3], ["standIn", 0.7], ["standIn", 0.95]],
+	[["cinderKing", 0.9]],
+	[["nightWeaver", 0.96], ["lanternGunner", 0.03], ["smugglerBrute", 0.9]],
+	[["sentryCore", 0.03], ["sentryCore", 0.97], ["forgedSoldier", 0.1], ["dogmaFrame", 0.07]],
+	[["solarGuard", 0.03], ["solarGuard", 0.97], ["radiantAcolyte", 0.99], ["zealot", 0.9]],
+	[["scaffoldCrawler", 0.2], ["scaffoldCrawler", 0.5], ["scaffoldCrawler", 0.8], ["standIn", 0.04], ["standIn", 0.96]],
+	[["lastOracle", 0.9]],
+	[["ratborn", 0.02], ["ratborn", 0.06], ["zealot", 0.94], ["zealot", 0.98], ["scrapDrone", 0.1], ["scrapDrone", 0.9]],
+	[["smugglerBrute", 0.04], ["solarGuard", 0.96], ["haloDisciple", 0.9]],
+	[["nightWeaver", 0.04], ["nightWeaver", 0.96], ["sentryCore", 0.9]],
+	[["standIn", 0.04], ["standIn", 0.1], ["standIn", 0.9], ["standIn", 0.96], ["scaffoldCrawler", 0.35], ["scaffoldCrawler", 0.65]],
+	[["theProtocol", 0.88]],
+]
+
+
+## Port-only: the Last Stand's wave `n` (from 0). Each time the list comes round, every wave brings one of the first
+## four along for each round already survived.
+func stand_wave(n: int) -> Array:
+	var out: Array = LAST_STAND[n % LAST_STAND.size()].duplicate()
+	@warning_ignore("integer_division")
+	for r in n / LAST_STAND.size():
+		out.append_array(LAST_STAND[(n + r) % 4])
+	return out
+
+
 ## A world built from level data. `from_checkpoint` and `p_collected` carry progress across a retry.
 static func from_level(p_level: Level, hero: String, p_tuning: Tuning, seed: int,
 		from_checkpoint: int = -1, p_collected: Dictionary = {}, p_steps: Dictionary = {}) -> World:
@@ -119,8 +176,17 @@ static func from_level(p_level: Level, hero: String, p_tuning: Tuning, seed: int
 		w.gate_platform[g.id] = p_level.platforms.size() + n
 		# Nothing is on at the start, so an inverted gate starts open.
 		w.gate_open[g.id] = 1.0 if g.inverted else 0.0
+	# Port-only: an ambush's walls go last, and wait out of the way until it starts.
+	for n in p_level.ambushes.size():
+		var a := p_level.ambushes[n]
+		w.ambush_walls[n] = [w.platforms.size(), w.platforms.size() + 1]
+		for x: float in [a.x0 - AMBUSH_WALL, a.x1]:
+			w.platforms.append(Level.Platform.make(Box.new(x, a.y - 20.0, x + AMBUSH_WALL, a.y + AMBUSH_HEIGHT)))
 	for p in w.platforms:
 		w.platform_boxes.append(p.box_at(0) if p_level.eclipse_solid(p, 0) else _eclipsed(p))
+	for walls: Array in w.ambush_walls.values():
+		for i: int in walls:
+			w.platform_boxes[i] = _eclipsed(w.platforms[i])
 	for g in p_level.gates:
 		if g.inverted and w.gate_platform.has(g.id):
 			w.platform_boxes[int(w.gate_platform[g.id])] = g.box.offset(0.0, g.box.max_y - g.box.min_y + 20.0)
@@ -130,6 +196,10 @@ static func from_level(p_level: Level, hero: String, p_tuning: Tuning, seed: int
 	w.checkpoint_index = mini(from_checkpoint, p_level.checkpoints.size() - 1)
 	var origin: Vec2 = p_level.checkpoints[w.checkpoint_index] if w.checkpoint_index >= 0 else p_level.start
 	w.control(w.spawn(hero, origin.x, origin.y, 1.0))
+	if w.checkpoint_index >= 0:
+		for n in p_level.ambushes.size():
+			if origin.x >= p_level.ambushes[n].x1:
+				w.ambushes_done[n] = true
 	if p_level.partner != null:
 		var p := p_level.partner
 		var joined := p.pos.x <= origin.x + 130.0
@@ -275,13 +345,20 @@ func step(input: InputFrame) -> Array:
 						and absf(s.pos.y - f.pos.y) <= tuning.wake_height:
 					noticed = true
 					break
+			# Port-only: the two that do not simply see a hero coming (Stand-in, Scaffold Crawler).
+			if f.spec.brain == "StandInBrain":
+				noticed = _stand_in_turns(f, snapshot)
+			elif f.spec.brain == "CrawlerBrain" and not f.on_ground:
+				noticed = _passed_under(f, snapshot)
+				if noticed:
+					f.ai_aux3 = CRAWLER_STIR
 			if noticed:
 				f.awake = true
 				f.ai_aux = 0
 				if f.spec.wake_delay > 0:
 					f.ai_cooldown = f.spec.wake_delay
 				events.append({"case": "woke", "id": f.id})
-			elif f.spec.run_speed > 0.0 and not f.spec.rooted and not f.spec.boss:
+			elif f.spec.run_speed > 0.0 and not f.spec.rooted and not f.spec.boss and not _clings(f):
 				# Paces back and forth until a hero comes close.
 				f.patrol_frames += 1
 				if f.patrol_frames >= tuning.patrol_turn_frames:
@@ -300,6 +377,9 @@ func step(input: InputFrame) -> Array:
 			for s in snapshot:
 				if opposed(s, f) and s.is_alive() and not s.spec.immortal and absf(s.pos.y - f.pos.y) <= sight \
 						and (s.team == "enemy" or s.awake):
+					# Port-only: a Stand-in that has not turned is left alone; whether to strike it is the player's choice.
+					if s.spec.brain == "StandInBrain" and not s.awake:
+						continue
 					foes.append(s)
 			# A decoy is nobody's ally: the partner neither follows it nor counts it. A turned machine's allies are
 			# the heroes; its own side still counts it as theirs (a boss's help stays its help, Rewire).
@@ -365,6 +445,7 @@ func step(input: InputFrame) -> Array:
 		_explode(id, events)
 	_puzzle_rules(events)
 	_level_rules(events)
+	_ambush_rules(events)
 	_housekeeping(events)
 	_lost_readings(events)
 	_cue_scenes(events)
@@ -1078,7 +1159,7 @@ func _integrate(f: Fighter, inp: InputFrame, events: Array) -> void:
 		f.pos.y += platform_deltas[f.ground_index].y
 	if f.flying and f.is_alive():
 		f.vel.y = Sw.max_d(-320.0, Sw.min_d(320.0, (tuning.protocol_flight_height - f.pos.y) * 4.0))
-	elif f.state == Fighter.St.DODGE or (f.spec.hovers and f.is_alive()):
+	elif f.state == Fighter.St.DODGE or (f.spec.hovers and f.is_alive()) or _clings(f):
 		f.vel.y = 0.0
 	elif not f.on_ground:
 		var cut := f.vel.y > 0.0 and f.id == controlled_id and not inp.jump_held
@@ -1130,6 +1211,9 @@ func _integrate(f: Fighter, inp: InputFrame, events: Array) -> void:
 	for i in platform_boxes.size():
 		var b := platform_boxes[i]
 		if not (f.pos.x + half > b.min_x + 0.5 and f.pos.x - half < b.max_x - 0.5):
+			continue
+		# Port-only: a Crawler that lets go falls past the ledges, down to where its prey walks.
+		if platforms[i].one_way and f.spec.brain == "CrawlerBrain":
 			continue
 		if f.vel.y <= 0.0 and from_y >= b.max_y - 0.5 and f.pos.y <= b.max_y + 0.01:
 			if b.max_y > support_top or (b.max_y == support_top and platforms[i].moves()):
@@ -1393,11 +1477,13 @@ func _apply_effects(events: Array) -> void:
 		match String(e["case"]):
 			"summon":
 				var kind: String = e["_0"]
+				# Port-only: in play, one of another kind may join what a boss calls. It is outside the boss's count.
+				var joins := String(level.joins.get(kind, "")) if level != null else ""
 				# A boss counts everyone fighting beside it; anyone else counts only what it calls.
 				var living := 0
 				for f in fighters:
 					if me.spec.boss:
-						if f.team == me.team and f.is_alive() and not f.spec.boss and not f.spec.immortal:
+						if f.team == me.team and f.is_alive() and not f.spec.boss and not f.spec.immortal and (joins == "" or f.kind != joins):
 							living += 1
 					elif f.kind == kind and f.is_alive() and absf(f.pos.x - me.pos.x) < 800.0:
 						living += 1
@@ -1413,6 +1499,8 @@ func _apply_effects(events: Array) -> void:
 					if s >= 0:
 						fighters[s].on_ground = me.on_ground
 					events.append({"case": "spawned", "id": id, "kind": kind})
+				if joins != "" and not fighters.any(func(f: Fighter) -> bool: return f.kind == joins and f.is_alive()):
+					_send_in(joins, Sw.min_d(Sw.max_d(me.pos.x + me.facing * 200.0, arena_lo + 40.0), arena_hi - 40.0), 0.0, events)
 			"lob":
 				_lobbed(e["_0"], me, events)
 			"eruption":
@@ -2544,6 +2632,9 @@ func _switchback(i: int, events: Array) -> void:
 func _switch_refused(me: Fighter, d: Fighter) -> bool:
 	if not d.on_ground:
 		return true
+	# Not out of an ambush, nor into one: she would be shut out of the fight for good.
+	if ambush_index >= 0 and in_ambush(me) != in_ambush(d):
+		return true
 	var probe := me.copy()
 	probe.pos = d.pos.copy()
 	probe.on_ground = true
@@ -2737,6 +2828,14 @@ func _level_rules(events: Array) -> void:
 	var b := index_of(boss_id) if boss_id >= 0 else -1
 	if b >= 0 and not fighters[b].is_alive() and twin_down:
 		boss_down_frames += 1
+		# Port-only: in play a won fight stays won. What the boss called falls with it, and nothing of its lands.
+		if level.play and boss_down_frames == 1:
+			strikes.clear()
+			for f in fighters:
+				if f.team == "enemy" and f.is_alive() and not f.spec.boss:
+					f.hp = 0.0
+					f.enter(Fighter.St.DEAD)
+					events.append({"case": "died", "id": f.id})
 		if boss_down_frames >= tuning.boss_victory_frames:
 			is_complete = true
 			is_over = true
@@ -2817,6 +2916,166 @@ func _sworn_rules(events: Array) -> void:
 	events.append({"case": "raised", "id": f.id, "by": fighters[raiser].id})
 
 
+# MARK: The play layer
+
+
+## How thick and how high an ambush's walls stand.
+const AMBUSH_WALL := 24.0
+const AMBUSH_HEIGHT := 420.0
+## How far inside a wall a hero must be before it shuts, and an enemy appears.
+const AMBUSH_INSIDE := 60.0
+## Frames before the first wave, and between one and the next.
+const AMBUSH_FIRST := 50
+const AMBUSH_BETWEEN := 35
+## How high above the floor a Crawler that comes with a wave drops from.
+const DROP_HEIGHT := 260.0
+## How far off a struck Stand-in turns the others.
+const STAND_IN_HEARS := 700.0
+## How close beneath a Crawler a hero passes to set it off, how far beneath, and how long it stirs first.
+const CRAWLER_UNDER := 120.0
+const CRAWLER_DROP := 380.0
+const CRAWLER_STIR := 26
+
+
+func ambush_live() -> bool:
+	return ambush_index >= 0
+
+
+## The way shuts when the lead walks in, waves come, and beating them opens it. The next wave comes when one enemy is
+## left; the last has to be cleared.
+func _ambush_rules(events: Array) -> void:
+	if level == null or level.ambushes.is_empty() or is_over:
+		return
+	var hero := controlled()
+	if hero == null or not hero.is_alive():
+		return
+	if ambush_index < 0:
+		for n in level.ambushes.size():
+			var a := level.ambushes[n]
+			if ambushes_done.has(n) or not hero.on_ground or hero.pos.y < a.y - 10.0 or hero.pos.y > a.y + AMBUSH_HEIGHT - 120.0 \
+					or hero.pos.x < a.x0 + AMBUSH_INSIDE or hero.pos.x > a.x1 - AMBUSH_INSIDE:
+				continue
+			_start_ambush(n, a, hero, events)
+			break
+		return
+	var a := level.ambushes[ambush_index]
+	var left := _ambush_enemies()
+	if ambush_wave < a.waves.size():
+		if left > (0 if ambush_wave == 0 else 1):
+			# What was already here has to be dealt with before anyone else comes.
+			return
+		if ambush_delay > 0:
+			ambush_delay -= 1
+			return
+		ambush_wave += 1
+		ambush_delay = AMBUSH_BETWEEN
+		events.append({"case": "ambushWave", "number": ambush_wave, "of": a.waves.size()})
+		for s: Array in a.waves[ambush_wave - 1]:
+			_send_in(String(s[0]), Sw.min_d(Sw.max_d(a.x0 + float(s[1]) * (a.x1 - a.x0), a.x0 + AMBUSH_INSIDE), a.x1 - AMBUSH_INSIDE), a.y, events)
+		return
+	if left > 0:
+		return
+	for i: int in ambush_walls[ambush_index]:
+		platform_boxes[i] = _eclipsed(platforms[i])
+	ambushes_done[ambush_index] = true
+	events.append({"case": "ambushCleared", "index": ambush_index})
+	ambush_index = -1
+	_rest(events)
+
+
+func _start_ambush(n: int, a: Level.Ambush, hero: Fighter, events: Array) -> void:
+	ambush_index = n
+	ambush_wave = 0
+	ambush_delay = AMBUSH_FIRST
+	for i: int in ambush_walls[n]:
+		platform_boxes[i] = platforms[i].box.copy()
+	events.append({"case": "ambushStarted", "index": n})
+	for f in fighters:
+		var inside := f.pos.x > a.x0 + f.spec.width / 2.0 and f.pos.x < a.x1 - f.spec.width / 2.0
+		if f.team == "enemy" and inside and f.is_alive() and not f.awake and f.pos.y > a.y - 60.0:
+			# Whoever waits in here is part of it.
+			f.awake = true
+			f.ai_aux3 = CRAWLER_STIR if f.spec.brain == "CrawlerBrain" and not f.on_ground else f.ai_aux3
+			events.append({"case": "woke", "id": f.id})
+		elif f.team == "hero" and f.id != hero.id and f.is_alive() and f.awake and not f.spec.is_decoy and not inside:
+			f.holding = false
+			f.pos = hero.pos.copy()
+			f.vel = Vec2.zero()
+			f.on_ground = false
+			f.ground_index = -1
+			f.stranded_frames = 0
+			f.enter(Fighter.St.IDLE)
+			f.invulnerable = maxi(f.invulnerable, 30)
+			events.append({"case": "regrouped", "id": f.id, "at": Vec2.new(f.pos.x, f.pos.y + f.spec.height / 2.0)})
+
+
+func _ambush_enemies() -> int:
+	var n := 0
+	for f in fighters:
+		if f.team == "enemy" and f.is_alive() and not f.spec.immortal and in_ambush(f):
+			n += 1
+	return n
+
+
+## Whether `f` is shut in by the ambush under way.
+func in_ambush(f: Fighter) -> bool:
+	if ambush_index < 0:
+		return false
+	var a := level.ambushes[ambush_index]
+	return f.pos.x > a.x0 - AMBUSH_WALL and f.pos.x < a.x1 + AMBUSH_WALL and f.pos.y > a.y - 60.0
+
+
+## One enemy of a wave comes in, awake and facing the lead. Crawlers drop from above; what flies comes in flying.
+func _send_in(kind: String, x: float, y: float, events: Array) -> void:
+	var spec := tuning.spec(kind)
+	var up := DROP_HEIGHT if spec.brain == "CrawlerBrain" else (40.0 if spec.hovers else 0.0)
+	var h := controlled()
+	var id := spawn(kind, x, y + up, (1.0 if h.pos.x >= x else -1.0) if h != null else -1.0)
+	var f := fighters[index_of(id)]
+	f.on_ground = up == 0.0
+	f.ai_cooldown = maxi(30, spec.wake_delay)
+	events.append({"case": "spawned", "id": id, "kind": kind})
+
+
+## A cleared wave or room: the heroes standing catch their breath, and one who fell gets up.
+func _rest(events: Array) -> void:
+	for f in fighters:
+		if f.team != "hero" or f.spec.is_decoy:
+			continue
+		if f.is_alive():
+			f.hp = Sw.min_d(f.spec.max_hp, f.hp + tuning.wave_clear_heal)
+		else:
+			f.hp = f.spec.max_hp * tuning.revive_fraction
+			f.enter(Fighter.St.IDLE)
+			f.invulnerable = f.spec.hurt_invulnerable
+			events.append({"case": "revived", "id": f.id})
+
+
+## A Crawler hangs on until someone passes under it and it has stirred.
+static func _clings(f: Fighter) -> bool:
+	return f.spec.brain == "CrawlerBrain" and f.is_alive() and not f.on_ground and (not f.awake or f.ai_aux3 > 0)
+
+
+func _passed_under(f: Fighter, all: Array[Fighter]) -> bool:
+	if f.hp < f.spec.max_hp:
+		return true
+	for s in all:
+		if s.team == "hero" and s.is_alive() and s.awake and absf(s.pos.x - f.pos.x) <= CRAWLER_UNDER \
+				and s.pos.y <= f.pos.y and f.pos.y - s.pos.y <= CRAWLER_DROP:
+			return true
+	return false
+
+
+## A Stand-in keeps its routine until it, or another one near it, is struck.
+func _stand_in_turns(f: Fighter, all: Array[Fighter]) -> bool:
+	if f.hp < f.spec.max_hp:
+		return true
+	for s in all:
+		if s.id != f.id and s.kind == f.kind and (s.awake or not s.is_alive()) and absf(s.pos.x - f.pos.x) <= STAND_IN_HEARS:
+			return true
+	return false
+
+
 # MARK: Waves and endings
 
 
@@ -2864,11 +3123,14 @@ func _housekeeping(events: Array) -> void:
 		if wave_delay > 0:
 			wave_delay -= 1
 		else:
-			var wave: Array = waves[wave_number % waves.size()]
+			var wave: Array = stand_wave(wave_number) if stand else waves[wave_number % waves.size()]
 			wave_number += 1
 			wave_live = true
 			events.append({"case": "waveStarted", "number": wave_number})
 			var width := arena_hi - arena_lo
+			if stand:
+				_send_stand(wave, events)
+				return
 			for s: Array in wave:
 				var id := spawn(String(s[0]), arena_lo + float(s[1]) * width)
 				var h := controlled()
@@ -2876,6 +3138,18 @@ func _housekeeping(events: Array) -> void:
 				if h != null and i >= 0:
 					fighters[i].facing = 1.0 if h.pos.x >= fighters[i].pos.x else -1.0
 				events.append({"case": "spawned", "id": id, "kind": String(s[0])})
+
+
+## Port-only: a Last Stand wave comes in. A boss is named and gets its bar, as in its own room; the last one's body goes.
+func _send_stand(wave: Array, events: Array) -> void:
+	fighters = fighters.filter(func(f: Fighter) -> bool: return not f.spec.boss)
+	boss_id = -1
+	for s: Array in wave:
+		_send_in(String(s[0]), arena_lo + float(s[1]) * (arena_hi - arena_lo), 0.0, events)
+		var f := fighters[-1]
+		if f.spec.boss:
+			boss_id = f.id
+			events.append({"case": "woke", "id": f.id})
 
 
 # MARK: Queries
@@ -3277,6 +3551,9 @@ func to_canon() -> Dictionary:
 	# Port-only state, present only once it differs from its start, so Swift's hashes stay as they were.
 	if eclipse_offset != 0:
 		d["eclipseOffset"] = eclipse_offset
+	if level != null and not level.ambushes.is_empty():
+		d["ambush"] = [ambush_index, ambush_wave, ambush_delay]
+		d["ambushesDone"] = Canon.int_set(ambushes_done)
 	return d
 
 

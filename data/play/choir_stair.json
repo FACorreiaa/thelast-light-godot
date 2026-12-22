@@ -1,0 +1,84 @@
+{
+ "ambushes": [
+  {
+   "x0": 1640.0,
+   "x1": 2500.0,
+   "y": 210.0,
+   "waves": [
+    [
+     [
+      "zealot",
+      0.08
+     ],
+     [
+      "zealot",
+      0.92
+     ]
+    ],
+    [
+     [
+      "solarGuard",
+      0.92
+     ],
+     [
+      "haloDisciple",
+      0.08
+     ],
+     [
+      "radiantAcolyte",
+      0.85
+     ]
+    ]
+   ]
+  },
+  {
+   "x0": 4330.0,
+   "x1": 5220.0,
+   "y": 350.0,
+   "waves": [
+    [
+     [
+      "zealot",
+      0.08
+     ],
+     [
+      "zealot",
+      0.92
+     ],
+     [
+      "radiantAcolyte",
+      0.86
+     ]
+    ],
+    [
+     [
+      "haloDisciple",
+      0.08
+     ],
+     [
+      "haloDisciple",
+      0.92
+     ],
+     [
+      "zealot",
+      0.2
+     ]
+    ],
+    [
+     [
+      "solarGuard",
+      0.08
+     ],
+     [
+      "solarGuard",
+      0.92
+     ],
+     [
+      "radiantAcolyte",
+      0.85
+     ]
+    ]
+   ]
+  }
+ ]
+}

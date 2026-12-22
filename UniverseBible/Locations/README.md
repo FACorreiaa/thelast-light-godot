@@ -8,7 +8,7 @@ Steel, navy and cyan; machine light; industrial scale.
 
 | Place | Status | Notes |
 |---|---|---|
-| Foundry Yard | SHIPPED | First level of the 2D game: outer works, scrap, the first drones |
+| Foundry Yard | SHIPPED | First level of the 2D game: outer works, scrap, the first drones. It can shut people in (WORKING, WC-051) |
 | The line (Awakening) | SHIPPED | Where Caelen wakes and "the others … never woke" (SH-002); where Orion finds him |
 | The Machine Hall | SHIPPED | Production floor; Sentry Cores and Dogma Frames |
 | The Lock Works | PROPOSED (DRAFT-009) | Gates, levers and plates between the Machine Hall and the Warden's Gate; Nimue's runners went under it |

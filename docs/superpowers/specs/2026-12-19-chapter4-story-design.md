@@ -134,6 +134,9 @@ Speaker names as shown in game. *(trusted)* / *(watched)* / *(neutral)* pick Ori
 
 ### 4. `mason.end`: after the Mason, cue `complete`
 
+> Reworded since by DEC-038: Orion's three `mason.wake` tips above, and `orion3` and `orion4` here. The game's text is in
+> `data/story/chapter4.json`.
+
 | Key | Speaker | Line |
 |---|---|---|
 | orion | ORION | He never stopped working. I did. |

@@ -1,0 +1,35 @@
+{
+ "ambushes": [
+  {
+   "x0": 3470.0,
+   "x1": 4280.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "forgedSoldier",
+      0.08
+     ],
+     [
+      "scrapDrone",
+      0.92
+     ]
+    ],
+    [
+     [
+      "sentryCore",
+      0.08
+     ],
+     [
+      "forgedSoldier",
+      0.92
+     ],
+     [
+      "scrapDrone",
+      0.84
+     ]
+    ]
+   ]
+  }
+ ]
+}

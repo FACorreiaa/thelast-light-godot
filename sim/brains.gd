@@ -40,6 +40,14 @@ const HEART_PULSE := 0
 const HEART_SHIFT := 1
 const HEART_BEAT := 2
 const HEART_CALL := 3
+## Port-only (Chapter 4): the Stand-in and the Scaffold Crawler.
+const STAND_IN_ANSWER := 0
+const STAND_IN_REACH := 1
+const STAND_IN_KEEP := 122.0
+const STAND_IN_PATIENCE := 60
+const CRAWLER_BITE := 0
+const CRAWLER_PART := 1
+const CRAWLER_THROW_FROM := 170.0
 const SWORN_SHIELD_BASH := 0
 const SWORN_SHIELD_LIGHT := 2
 const SWORN_SPEAR_THRUST := 0
@@ -112,6 +120,10 @@ static func think(brain: String, me: Fighter, foes: Array[Fighter], allies: Arra
 			return cinder_king(me, foes, allies, tuning, rng)
 		"ProtocolBrain":
 			return protocol(me, foes, allies, tuning, rng)
+		"StandInBrain":
+			return stand_in(me, foes, allies, tuning, rng)
+		"CrawlerBrain":
+			return crawler(me, foes, allies, tuning, rng)
 		"PartnerBrain":
 			return partner(me, foes, allies, tuning, rng)
 	assert(false, "unknown brain: %s" % brain)
@@ -644,7 +656,8 @@ static func mason(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], tun
 	if me.phase >= 2:
 		var alone := true
 		for a: Fighter in allies:
-			if a.id != me.id and a.is_alive():
+			# Port-only: the Crawler that joins them in play is no reason to wait.
+			if a.id != me.id and a.is_alive() and a.kind != "scaffoldCrawler":
 				alone = false
 				break
 		if alone and me.ai_aux3 == 0:
@@ -720,6 +733,53 @@ static func heart(me: Fighter, foes: Array[Fighter], allies: Array[Fighter], tun
 	var close: bool = gap < me.spec.attacks[HEART_PULSE].reach - 10.0 and absf(target.pos.y - me.pos.y) < 120.0
 	me.next_attack = HEART_PULSE if close else HEART_BEAT
 	return _mv(dir * FACING_NUDGE, true)
+
+
+## Port-only: a Stand-in keeps just out of reach and waits. A swing that misses it is answered while the swinger recovers;
+## left alone long enough, it comes in by itself, slowly.
+static func stand_in(me: Fighter, foes: Array[Fighter], _allies: Array[Fighter], _tuning: Tuning,
+		rng: SeededRandom) -> InputFrame:
+	var target := _nearest(foes, me)
+	if target == null:
+		return InputFrame.neutral()
+	var dx := target.pos.x - me.pos.x
+	var dir: float = 1.0 if dx >= 0.0 else -1.0
+	if me.ai_cooldown > 0:
+		me.ai_cooldown -= 1
+	if absf(dx) > STAND_IN_KEEP:
+		return _mv(dir)
+	if not me.is_actionable():
+		return InputFrame.neutral()
+	me.ai_aux += 1
+	var missed := target.attack_phase() == Fighter.Phase.RECOVERY
+	if me.ai_cooldown == 0 and (missed or me.ai_aux >= STAND_IN_PATIENCE):
+		me.ai_aux = 0
+		me.ai_cooldown = rng.int_closed(45, 80)
+		me.next_attack = STAND_IN_ANSWER if missed else STAND_IN_REACH
+		return _mv(dir * FACING_NUDGE, true)
+	return _mv(dir * FACING_NUDGE)
+
+
+## Port-only: a Scaffold Crawler, down off the frame: throws a part from range, scuttles in and bites up close.
+## `ai_aux3` counts the frames it stirs before it lets go (World._clings).
+static func crawler(me: Fighter, foes: Array[Fighter], _allies: Array[Fighter], _tuning: Tuning,
+		rng: SeededRandom) -> InputFrame:
+	if me.ai_aux3 > 0:
+		me.ai_aux3 -= 1
+		return InputFrame.neutral()
+	var target := _nearest(foes, me)
+	if target == null or not me.on_ground:
+		return InputFrame.neutral()
+	var dx := target.pos.x - me.pos.x
+	var dir: float = 1.0 if dx >= 0.0 else -1.0
+	if me.ai_cooldown > 0:
+		me.ai_cooldown -= 1
+	var near: bool = absf(dx) <= _strike_distance(me, target) + 40.0
+	if me.ai_cooldown == 0 and me.is_actionable() and (near or absf(dx) >= CRAWLER_THROW_FROM):
+		me.ai_cooldown = rng.int_closed(50, 95)
+		me.next_attack = CRAWLER_BITE if near else CRAWLER_PART
+		return _mv(dir * FACING_NUDGE, true)
+	return _mv(dir * FACING_NUDGE if near else dir)
 
 
 ## Pause before a sworn fighter's next attack: shorter while the other lies down.

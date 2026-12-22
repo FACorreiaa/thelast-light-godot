@@ -52,7 +52,7 @@ func _body() -> void:
 	var sp := e.special
 	check(String(sp["case"]) == "rewire" and int(sp["cooldown"]) == 720 and float(sp["reach"]) == 280.0
 		and int(sp["turnFrames"]) == 240 and int(sp["joltFrames"]) == 180, "Rewire")
-	check(Array(sp["machines"]) == ["scrapDrone", "forgedSoldier", "sentryCore", "dogmaFrame"], "the machines")
+	check(Array(sp["machines"]) == ["scrapDrone", "forgedSoldier", "sentryCore", "dogmaFrame", "standIn", "scaffoldCrawler"], "the machines")
 	check(Fighter.team_of("elyra") == "hero", "she is a hero")
 	# Her story (DEC-029): her own opening, then Caelen's levels; no longer a preview.
 	var mine := GameScene.route("elyra")

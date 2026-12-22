@@ -20,8 +20,11 @@ reality shifts and a catastrophic finale.
 ## The final chapter's machines (DEC-019, WORKING unless marked)
 
 - **Stand-in:** a machine in the shape of someone who lived in the Still Quarter, keeping their routine. What
-  became of the people stays open.
-- **Scaffold Crawler:** a builder machine that climbs the Engine's frame. (Dropping loose parts is a gameplay idea, PROPOSED; not built.)
+  became of the people stays open. **Built** (DEC-038, WC-052): it takes no notice of the heroes until one of them is
+  struck, then those near it turn. How it fights is gameplay: it keeps its distance, waits for a swing that misses and
+  answers it.
+- **Scaffold Crawler:** a builder machine that climbs the Engine's frame. **Built** (DEC-038).
+  Gameplay: it hangs over the path, lets go when someone passes under, bites up close and throws loose parts from range.
 - **The Mason** (mid-boss): the machine building the span to the Heart; speaks no lines. How it fights is gameplay
   (see `../Games/TheLastLight2D.md`).
 - **The Heart** (boss): has no face; fights through the eclipse's rhythm in three phases (gameplay). The voice that

@@ -27,6 +27,16 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
 - **Story:** 35 scenes, decisions and lead-specific lines.
 - **Proof:** 64 golden runs replay bit-exact against Swift, and every route is finishable by the autopilot.
 
+## Finished 2026-12-22 (DEC-038)
+
+The creator delegated the rest of the game before art and sound. Design and every ruling:
+`docs/superpowers/specs/2026-12-22-finish-the-game-design.md`; balance: `docs/balance/2026-12-22-play-layer.md`.
+
+- **The play layer:** `data/play/<level>.json`, written by `tools/gen_play.py`, is laid over a level when a person plays it
+  (`Level.load_play`). The goldens load the bare level, so they never need re-recording for it.
+- Ambush rooms in all 22 levels without a boss, the Stand-in, the Scaffold Crawler, the Last Stand, records, two new scenes.
+- **Next: art, then sound.** Also open: the creator's verdict on what DEC-038 decided for them.
+
 ## Still to build (from the Swift plans)
 
 1. **The final chapter: the Eclipse Engine.** Chapter 1 ends on it as a hook, and the boss roster names it the final
@@ -46,14 +56,13 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
    - **Chapter 4's story is done** (DEC-037, `docs/superpowers/specs/2026-12-19-chapter4-story-design.md`): six new
      scenes, one per level plus both boss intros (`scaffold.arrive`, `still.arrive`, `mason.wake`, `mason.end`,
      `corona.arrive`, `heart.wake`), a line for each of the 7 leads, and Orion's thread: he tells what he was built
-     for after the Mason (WC-047). The story now runs to the last boss for every lead. Open: once the Stand-ins
-     exist, move the Still Quarter's scene to a mid-level `reach` cue (spec approach 3).
+     for after the Mason (WC-047). The story now runs to the last boss for every lead. The Stand-ins
+     exist now, and the Still Quarter's scene plays beside the first of them (DEC-038).
    - Voice A on screen: builder machines on the Heart level's backdrop pillars light their eyes while
      the AI speaks (drawing only, no sim change). Figures accepted by the creator ("looks good", 2026-11-26).
    - Known, left as is:
-     - A boss's leftover summons stay alive during the victory delay and can still kill the lead before the level
-       completes. That is the Swift rule; changing it is a design call and needs a Swift golden check plus a
-       re-record.
+     - A boss's leftover summons could still kill the lead after the boss fell. Fixed as people play it (DEC-038): they
+       fall with it. The bare levels the goldens replay keep Swift's rule.
      - Walk-mode autopilot cannot shake a chaser while it waits for the rhythm. The Corona Stair drone at x 1100
        sits on a waiting landing; seeds 1-9 pass, but a level edit can expose it.
      - The Heart's balance is thin for Nimue: over seeds 1-30 every lead wins, but Nimue's closest win ends at 5 HP
@@ -116,6 +125,4 @@ Nothing landed in Swift after the tag except a CI change for Xcode 27, so this i
      Light - Chapter Zero" (`com.fernandocorreia.lastlight`). Move the bundle id over before strangers test it.
    - Steam once the game is done: $100 one-time per game, refunded after $1,000 gross.
 8. **Technical leftovers:**
-   - A Windows font for the menus (SF Pro falls back to a system font there).
-   - A two-object leak at exit after the demo bot plays.
    - Android export, if wanted.

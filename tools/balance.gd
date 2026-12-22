@@ -2,7 +2,10 @@ extends SceneTree
 ## Boss balance with and without progression: every boss level, every lead, at step 0 and at the level's chapter
 ## step (Progression), with real health and damage. The autopilot fights. Prints a markdown table.
 ##
-##   godot --headless --path . -s res://tools/balance.gd -- [--seeds=10] [--levels=a,b] [--leads=a,b]
+##   godot --headless --path . -s res://tools/balance.gd -- [--seeds=10] [--levels=a,b] [--leads=a,b] [--play]
+##
+## --play measures the levels as people play them (Level.load_play), at the chapter step only; without --levels, every
+## level that is not a boss room. A win there is the whole level on one life each, with no retry from a checkpoint.
 ##
 ## "Lowest HP" is the lead's health at the end of the closest win (0: the lead fell and the partner won it); a fight whose lowest HP more than doubles from
 ## step 0 to the chapter step is flagged "retune?" for a retune proposal (the creator decides). One that loses a win,
@@ -21,6 +24,8 @@ const BOSSES := ["protocol", "wardens_gate", "lamp_row", "cinder_vault", "cloist
 	"masons_span", "heart"]
 const MAX_FRAMES := 60 * 240
 
+static var _play := false
+
 
 func _init() -> void:
 	var seeds := 10
@@ -34,6 +39,9 @@ func _init() -> void:
 		elif a.begins_with("--leads="):
 			leads = Array(a.trim_prefix("--leads=").split(",", false))
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/index.json"))
+	_play = OS.get_cmdline_user_args().has("--play")
+	if _play and levels == BOSSES:
+		levels = (index.levels as Array).filter(func(id: String) -> bool: return not BOSSES.has(id))
 	var rewire_rows: Array[String] = []
 	var recite_rows: Array[String] = []
 	var snatch_rows: Array[String] = []
@@ -45,9 +53,11 @@ func _init() -> void:
 			if not _in_route(index, lead, id):
 				continue
 			var base := {}
-			for st: int in ([0] if cs == 0 else [0, cs]):
+			for st: int in ([cs] if _play or cs == 0 else [0, cs]):
 				var r := _measure(id, lead, st, seeds)
 				var flag := ""
+				if _play:
+					base = r
 				if st > 0 and int(base.wins) > 0 and int(r.wins) > 0 and float(r.lowest) > 2.0 * maxf(float(base.lowest), 1.0):
 					flag = "retune?"
 				elif st > 0 and (int(r.wins) < int(base.wins)
@@ -111,7 +121,7 @@ static func _measure(id: String, lead: String, step: int, seeds: int) -> Diction
 		"shorted": 0, "doubled": 0, "boss_swings": 0}
 	for seed in range(1, seeds + 1):
 		var t := Tuning.load_default()
-		var w := World.from_level(Level.load_id(id), lead, t, seed, -1, {}, {lead: step, "orion": step})
+		var w := World.from_level(Level.load_play(id) if _play else Level.load_id(id), lead, t, seed, -1, {}, {lead: step, "orion": step})
 		var pilot := Autopilot.new(true)
 		var n := 0
 		while n < MAX_FRAMES and not w.is_over and not w.is_complete:

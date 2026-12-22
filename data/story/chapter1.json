@@ -807,6 +807,94 @@
           "text": "That lever springs back, and its gate is far. Throw it and run."
         }
       }
+    },
+    "yard.arrive": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "An open yard, and nothing in it moves. I'd feel better if something did.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "trusted"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "I expected smoke and noise. It's quiet. Somehow that's worse.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "trusted"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "Every wall here is theirs. On the roads I at least knew which way to face.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "trusted"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "I've crossed this yard a thousand times. I never looked over my shoulder before.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "trusted"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "Numbers painted on everything, even the ground. They've filed the floor.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "trusted"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "No one's stopped us to ask our business. Somebody is very sure of this yard.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "trusted"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "Too much open ground. My runners would keep to the wall.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "trusted",
+          "next": "trusted"
+        },
+        "trusted": {
+          "speaker": "ORION",
+          "text": "Further in, the yard will shut around us. Stay beside me until it opens.",
+          "requires": {
+            "orion": "trusted"
+          },
+          "otherwise": "watched"
+        },
+        "watched": {
+          "speaker": "ORION",
+          "text": "Further in, the yard will shut around us. I will stand in front until it opens.",
+          "requires": {
+            "orion": "watched"
+          },
+          "otherwise": "neutral"
+        },
+        "neutral": {
+          "speaker": "ORION",
+          "text": "Further in, the yard will shut around us. It opens when nothing is left to hold it."
+        }
+      }
     }
   }
 }

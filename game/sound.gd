@@ -50,6 +50,15 @@ func _exit_tree() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+	hush()
+
+
+## Stops everything. The audio server lets go of a sound a moment after it stops, so whoever quits the game hushes it a
+## quarter of a second before (GameScene.quit).
+func hush() -> void:
+	for p in _players:
+		p.stop()
+		p.stream = null
 
 
 ## Call once per drawn frame; it only counts time for the stacking guard.

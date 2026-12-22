@@ -190,15 +190,20 @@ the Foundry's AI, and a symptom of the decline (the flood, a district with no on
   about to go flickers first, and ground will not form inside someone. Built and tested (`tests/test_eclipse.gd`).
 - **The Still Quarter** has walls that stand only in the light or only in shadow, so they work as gates.
 - **The Mason** (as built) pulls the next swap early and then raises floor strikes lower than the ledges, so the
-  ledges standing after the swap are the shelter; in its second phase it calls help (Scrap Drones standing in for
-  the proposed Stand-ins). Not built from the earlier proposal: laying and removing eclipse ground during the
+  ledges standing after the swap are the shelter; in its second phase it calls help (two Scrap
+  Drones; as the game is played, a Scaffold Crawler joins them, DEC-038). Not built from the earlier proposal: laying and removing eclipse ground during the
   fight; the arena's ledges keep the level's rhythm.
 - **The Heart** (as built) never moves, only turns. (1) A steady beat with no swaps pulled early: a strike all
   round it up close, floor eruptions further off, lower than the ledges. (2) Every third attack pulls the next swap
   early; when alone it calls one Scrap Drone. (3) No more help; every second attack pulls the swap early. Not
   built from the earlier proposal: floor sections unmade and rebuilt, Stand-ins, and a closing "last beat".
-- **Enemies.** The **Stand-in** and the **Scaffold Crawler** are approved (DEC-019, WC-024, WC-025) but not built;
-  Foundry enemies stand in for them. That a Crawler drops loose parts is still a gameplay proposal.
+- **Enemies.** The **Stand-in** and the **Scaffold Crawler** are built (DEC-019, DEC-038; WC-024, WC-025, WC-052) and take
+  the places Foundry enemies held for them. See `../Bestiary/EclipseEngine.md`.
+- **Ambush rooms (DEC-038), every chapter.** The way shuts on both sides, two or three waves come in, and clearing them
+  opens it, heals, and raises a fallen partner. One or two in every level without a boss. Bars of light are a placeholder.
+- **The Last Stand (DEC-038).** An endless mode in Chapters: waves from every region, a boss every fifth, the best wave
+  kept per lead. It is not part of the story, and nothing in it is canon.
+- **A won boss fight stays won (DEC-038):** what the boss called falls with it.
 - **Handled for the built levels** (sim, autopilot and Orion; tested over seeds 1-9 for every lead): a hero's
   swing lunge or dodge, the player's included, stops at the edge of eclipse ground that is gone or about to go; jumps and steps up account for the rhythm; no one steers from above floor to
   above none in the air; whoever stands where ground is forming steps out; a walker waits at ground someone else
@@ -312,14 +317,15 @@ The personal epilogues are below (DEC-021).
 
 ## Chapter 4's climb: six scenes and Orion's thread (DRAFT-023, approved as DEC-037)
 
-Every Chapter 4 level now has its scenes. The six new ones have a line for each of the 7 leads and Orion in each. All the lines are in
+Every Chapter 4 level now has its scenes (`still.shapes`, and `yard.arrive` in Chapter 1, came later with DEC-038). The six new ones have a line for each of the 7 leads and Orion in each. All the lines are in
 `docs/superpowers/specs/2026-12-19-chapter4-story-design.md` and `data/story/chapter4.json`.
 
 | Scene | Level | Cue | Orion |
 |---|---|---|---|
 | `approach.arrive` | The Drowned Approach | start | (DEC-020) |
 | `scaffold.arrive` | The Scaffold Ways | start | "They do not look up from the work. I did not either, once." |
-| `still.arrive` | The Still Quarter | start | "I have stood in streets this quiet. I did not think I would again." |
+| `still.arrive` | The Still Quarter | reach 330 (DEC-038) | "I have stood in streets this quiet. I did not think I would again." "Those in the street are not people. Leave them, or strike one and the others will turn." |
+| `still.shapes` | The Still Quarter | reach 1000 (DEC-038) | "Someone lived here, and stood like that. I do not know what became of them." |
 | `mason.wake` | The Mason's Span | the Mason wakes | His tip on the hammer, by the trust choice |
 | `mason.end` | The Mason's Span | complete | The confession (below), then a line by the trust choice |
 | `corona.arrive` | The Corona Stair | start | "I stopped for a lamp. It was smaller than this." |
@@ -330,7 +336,7 @@ Every Chapter 4 level now has its scenes. The six new ones have a line for each 
 Orion's thread, one beat a level: a hint (the Scaffold Ways), recognition (the Still Quarter), the confession after a
 machine that "never stopped working" (the Mason's Span), the lamp again (the Corona Stair), and standing at the Heart.
 The confession (WC-047): "He never stopped working. I did." "I was built for disposal. I was sent to end people." "I
-did, many times, before that night." "One of them held up a lamp. I do not know why that stopped me. It did."
+did, many times." "Then one of them held up a lamp. I do not know why that stopped me. It did."
 
 Guards kept: nothing ties his work to the Still Quarter or says what became of its people (WC-025); "sent" names no
 one; nobody says why he was sent; he stops for "a lamp", never "a light"; the AI does not speak and is not reasoned

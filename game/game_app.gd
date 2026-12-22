@@ -57,7 +57,7 @@ func _ready() -> void:
 	_layout()
 
 	# Launch arguments used for checking a level skip the title.
-	var direct := args.has("--demo") or args.has("--level") or args.has("--room") or args.has("--scene")
+	var direct := args.has("--demo") or args.has("--level") or args.has("--room") or args.has("--stand") or args.has("--scene")
 	screen = Screen.PLAYING if direct else Screen.TITLE
 	scene.pause_requested.connect(pause)
 	scene.demo_shows_results = args.has("--results")
@@ -102,7 +102,7 @@ func _smoke(frames: int) -> void:
 	var w: World = scene.world
 	print("smoke: screen=%s level=%d sim_frame=%d story=%s" % [Screen.keys()[screen], scene.current_level(),
 			w.frame if w != null else -1, "active" if story.is_active() else "idle"])
-	get_tree().quit()
+	scene.quit()
 
 
 ## Godot's default ui_accept and ui_cancel are keyboard only; a gamepad's A and B join them, so menus work
@@ -205,6 +205,12 @@ func play_chapter(index: int) -> void:
 func training_room() -> void:
 	sheet = Sheet.NONE
 	scene.play_training_room()
+	screen = Screen.PLAYING
+
+
+func last_stand() -> void:
+	sheet = Sheet.NONE
+	scene.play_last_stand()
 	screen = Screen.PLAYING
 
 

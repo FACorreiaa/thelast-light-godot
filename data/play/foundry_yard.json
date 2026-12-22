@@ -1,0 +1,51 @@
+{
+ "ambushes": [
+  {
+   "x0": 3440.0,
+   "x1": 4270.0,
+   "y": 0.0,
+   "waves": [
+    [
+     [
+      "scrapDrone",
+      0.08
+     ],
+     [
+      "scrapDrone",
+      0.92
+     ]
+    ],
+    [
+     [
+      "forgedSoldier",
+      0.08
+     ],
+     [
+      "forgedSoldier",
+      0.92
+     ]
+    ],
+    [
+     [
+      "dogmaFrame",
+      0.92
+     ],
+     [
+      "scrapDrone",
+      0.08
+     ],
+     [
+      "scrapDrone",
+      0.8
+     ]
+    ]
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "cue": "start",
+   "scene": "yard.arrive"
+  }
+ ]
+}

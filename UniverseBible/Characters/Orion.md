@@ -31,7 +31,7 @@
   "You walked beside me and never sent a bill. I think you have started already.", or "Then give it where you cannot
   watch what happens next." Whether Xaj gives anything stays open (WC-046).
 - **His past, as he tells it after the Mason** (WC-047, DEC-037): "I was built for disposal. I was sent to end people."
-  "I did, many times, before that night." "One of them held up a lamp. I do not know why that stopped me. It did."
+  "I did, many times." "Then one of them held up a lamp. I do not know why that stopped me. It did."
   Who sent him, why, where and when stay UNKNOWN. Across Chapter 4 he hints at it (the Scaffold Ways), knows quiet
   streets (the Still Quarter, WC-048), remembers the lamp (the Corona Stair), and at the Heart, if he walks beside the
   lead: "I did work like this once. Never again."

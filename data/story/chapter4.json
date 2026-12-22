@@ -436,7 +436,12 @@
         },
         "orion": {
           "speaker": "ORION",
-          "text": "I have stood in streets this quiet. I did not think I would again."
+          "text": "I have stood in streets this quiet. I did not think I would again.",
+          "next": "orion2"
+        },
+        "orion2": {
+          "speaker": "ORION",
+          "text": "Those in the street are not people. Leave them, or strike one and the others will turn."
         }
       }
     },
@@ -508,7 +513,7 @@
         },
         "trusted": {
           "speaker": "ORION",
-          "text": "When his hammer strikes the floor, take a ledge. It still reaches you there. I am beside you.",
+          "text": "When his hammer strikes the floor, take a ledge. The floor will not reach you there. The hammer will. I am beside you.",
           "requires": {
             "orion": "trusted"
           },
@@ -516,7 +521,7 @@
         },
         "watched": {
           "speaker": "ORION",
-          "text": "When his hammer strikes the floor, get onto a ledge. It still reaches you there. Watch the hammer, not me.",
+          "text": "When his hammer strikes the floor, get onto a ledge. The floor will not reach you there. Watch the hammer, not me.",
           "requires": {
             "orion": "watched"
           },
@@ -524,7 +529,7 @@
         },
         "neutral": {
           "speaker": "ORION",
-          "text": "When his hammer strikes the floor, get onto a ledge. It still reaches you there."
+          "text": "When his hammer strikes the floor, get onto a ledge. The floor will not reach you there. The hammer will."
         }
       }
     },
@@ -543,12 +548,12 @@
         },
         "orion3": {
           "speaker": "ORION",
-          "text": "I did, many times, before that night.",
+          "text": "I did, many times.",
           "next": "orion4"
         },
         "orion4": {
           "speaker": "ORION",
-          "text": "One of them held up a lamp. I do not know why that stopped me. It did.",
+          "text": "Then one of them held up a lamp. I do not know why that stopped me. It did.",
           "next": "caelen"
         },
         "caelen": {
@@ -793,6 +798,78 @@
         "neutral": {
           "speaker": "ORION",
           "text": "When the floor erupts, take a ledge. Up close it strikes all around."
+        }
+      }
+    },
+    "still.shapes": {
+      "start": "caelen",
+      "lines": {
+        "caelen": {
+          "speaker": "CAELEN",
+          "text": "They looked like people. They even stood like people.",
+          "requires": {
+            "lead": "caelen"
+          },
+          "otherwise": "seraphine",
+          "next": "orion"
+        },
+        "seraphine": {
+          "speaker": "SERAPHINE",
+          "text": "I lowered my voice for them. I knew what they were, and I still did it.",
+          "requires": {
+            "lead": "seraphine"
+          },
+          "otherwise": "valen",
+          "next": "orion"
+        },
+        "valen": {
+          "speaker": "VALEN",
+          "text": "I nearly wished one good evening.",
+          "requires": {
+            "lead": "valen"
+          },
+          "otherwise": "elyra",
+          "next": "orion"
+        },
+        "elyra": {
+          "speaker": "ELYRA",
+          "text": "The height, the walk, the stoop. All of that was copied from someone.",
+          "requires": {
+            "lead": "elyra"
+          },
+          "otherwise": "lira",
+          "next": "orion"
+        },
+        "lira": {
+          "speaker": "LIRA",
+          "text": "They keep somebody's habits. I'd want to know whose.",
+          "requires": {
+            "lead": "lira"
+          },
+          "otherwise": "xaj",
+          "next": "orion"
+        },
+        "xaj": {
+          "speaker": "XAJ",
+          "text": "I've been sold fakes before. Never a whole street of them.",
+          "requires": {
+            "lead": "xaj"
+          },
+          "otherwise": "nimue",
+          "next": "orion"
+        },
+        "nimue": {
+          "speaker": "NIMUE",
+          "text": "I nodded to one. Habit. It never nodded back.",
+          "requires": {
+            "lead": "nimue"
+          },
+          "otherwise": "orion",
+          "next": "orion"
+        },
+        "orion": {
+          "speaker": "ORION",
+          "text": "Someone lived here, and stood like that. I do not know what became of them."
         }
       }
     }

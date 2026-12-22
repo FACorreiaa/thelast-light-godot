@@ -74,10 +74,7 @@ static func focusable(c: Control, action: Callable) -> void:
 static func font(weight := "regular", tracking := 0.0, italic := false) -> Font:
 	var key := "%s/%s/%s" % [weight, tracking, italic]
 	if not _fonts.has(key):
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["SF Pro Text", ".AppleSystemUIFont", "Helvetica Neue", "Segoe UI", "Arial"])
-		f.font_weight = {"medium": 500, "semibold": 600, "bold": 700, "heavy": 800, "black": 900}.get(weight, 400)
-		f.font_italic = italic
+		var f := face(weight, OS.get_name(), italic)
 		if tracking == 0.0:
 			_fonts[key] = f
 		else:
@@ -86,6 +83,25 @@ static func font(weight := "regular", tracking := 0.0, italic := false) -> Font:
 			v.spacing_glyph = int(round(tracking))
 			_fonts[key] = v
 	return _fonts[key]
+
+
+## One weight of the menu font: the system's own on Apple devices; elsewhere the HUD's bundled Figtree, since Windows
+## and Linux have no San Francisco and what they put in its place differs per machine. (Figtree has no italic: slanted.)
+static func face(weight: String, os: String, italic := false) -> Font:
+	var wght: int = {"medium": 500, "semibold": 600, "bold": 700, "heavy": 800, "black": 900}.get(weight, 400)
+	if os in ["macOS", "iOS", "tvOS", "visionOS"]:
+		var f := SystemFont.new()
+		f.font_names = PackedStringArray(["SF Pro Text", ".AppleSystemUIFont", "Helvetica Neue", "Arial"])
+		f.font_weight = wght
+		f.font_italic = italic
+		return f
+	var v := FontVariation.new()
+	v.base_font = load(SkLabel.HUD_FONT)
+	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): wght}
+	v.fallbacks = [SkLabel.symbols()]
+	if italic:
+		v.variation_transform = Transform2D(Vector2(1, 0.2), Vector2(0, 1), Vector2.ZERO)
+	return v
 
 
 static func label(text: String, size: float, color: Color, weight := "regular", tracking := 0.0, italic := false) -> Label:

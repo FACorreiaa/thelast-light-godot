@@ -1,0 +1,5 @@
+{
+ "joins": {
+  "scrapDrone": "scaffoldCrawler"
+ }
+}
