@@ -1048,6 +1048,17 @@ func _records() -> void:
 	check(Records.beat("caelen", "awakening", 95.0, 2, false).is_empty() and Records.level("caelen", "awakening").time == 90.0,
 		"a worse run changes nothing")
 	check(Records.level("elyra", "awakening").is_empty(), "each lead has their own")
+	# A file someone edited, or an older one, must not take Chapters down with it.
+	for odd: Variant in ["nonsense", {"time": 80.0}, {"time": "x", "found": [], "unbroken": 3}]:
+		var cfg := ConfigFile.new()
+		cfg.set_value("caelen", "awakening", odd)
+		cfg.set_value("last_stand", "caelen", "far")
+		cfg.save(SaveDir.path("records.cfg"))
+		var o := Records.level("caelen", "awakening")
+		check(o.is_empty() or (o.time is float and o.found is int and o.unbroken is bool), "an odd record reads clean: %s" % o)
+		check(Records.stand("caelen") == 0, "and an odd wave as none")
+		Records.beat("caelen", "awakening", 70.0, 1, false)
+		check(Records.level("caelen", "awakening").time == 70.0, "and is replaced by the next clear")
 	DirAccess.remove_absolute(SaveDir.path("records.cfg"))
 
 	var app := await _launch()
@@ -1073,6 +1084,16 @@ func _records() -> void:
 	app.screen = GameApp.Screen.RESULTS
 	await _frames(2)
 	check(_texts(app).has("NEW BEST") and not _texts(app).has("UNBROKEN"), "a faster clear with a fall: a best time, not unbroken")
+	check(not _texts(app).has("DOWNED"), "and no zero beside DOWNED when only one of them fell: %s" % [_texts(app)])
+	# A room fought through stays open after a retry from a checkpoint before its end.
+	app.screen = GameApp.Screen.PLAYING
+	app.scene.restart_level()
+	app.scene.world.ambushes_done[0] = true
+	app.scene.world.checkpoint_index = 0
+	app.scene._restart(false)
+	check(app.scene.world.ambushes_done.has(0), "a cleared ambush stays cleared after a retry")
+	app.scene.restart_level()
+	check(app.scene.world.ambushes_done.is_empty(), "and comes back when the level starts over")
 	app.quit_to_title()
 	app.sheet = GameApp.Sheet.CHAPTERS
 	await _frames(2)
@@ -1102,6 +1123,10 @@ func _last_stand() -> void:
 	app.scene._restart(false)
 	await _frames(2)
 	check(app.scene.mode == GameScene.Mode.STAND and app.scene.world.wave_number <= 1, "trying again starts the stand over")
+	app.scene.world.wave_number = 9
+	app.scene._react([{"case": "waveStarted", "number": 9}])
+	app.quit_to_title()
+	check(Records.stand("xaj") == 9, "leaving on your feet keeps the wave you reached")
 	var cfg := ConfigFile.new()
 	cfg.load(SaveDir.path("progress.cfg"))
 	check(String(cfg.get_value("progress", "level", "")) == "front_gate", "the saved place is untouched")

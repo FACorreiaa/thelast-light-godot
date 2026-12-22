@@ -2632,6 +2632,9 @@ func _switchback(i: int, events: Array) -> void:
 func _switch_refused(me: Fighter, d: Fighter) -> bool:
 	if not d.on_ground:
 		return true
+	# Not out of an ambush, nor into one: she would be shut out of the fight for good.
+	if ambush_index >= 0 and in_ambush(me) != in_ambush(d):
+		return true
 	var probe := me.copy()
 	probe.pos = d.pos.copy()
 	probe.on_ground = true

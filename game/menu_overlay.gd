@@ -529,7 +529,7 @@ func _results_screen() -> void:
 	# Nobody fell, not even for a moment: worth saying instead of a zero.
 	if bool(r.get("unbroken", false)):
 		stats.add_child(_stat("UNBROKEN", "✦", true))
-	else:
+	elif int(r.downs) > 0:
 		stats.add_child(_stat("DOWNED", str(r.downs)))
 	var spad := MarginContainer.new()
 	spad.add_theme_constant_override("margin_top", 10)

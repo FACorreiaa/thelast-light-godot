@@ -62,5 +62,15 @@ Status 2026-12-22: rows 1 to 9 are built. Rulings:
   approved fight did.
 - Ruling: Crawler bite damage 12 to 14.
 - Ruling: menus use the bundled Figtree off Apple systems.
+- Ruling: after a fall, a room already cleared stays cleared, also when the checkpoint stands inside it.
+- Ruling: the Last Stand keeps the best wave as each one starts, so leaving on your feet counts.
+- Ruling: Elyra can Rewire Stand-ins and Scaffold Crawlers; both are machines.
+
+Review of the whole branch (Fable, 2026-12-22): six findings, all reproduced and fixed. Nimue could Switchback out of a shut
+ambush and be locked out for good; a fall in the Toll Canal could skip its ambush; leaving the Last Stand lost the wave;
+the results could say "0 DOWNED"; an odd records file broke Chapters; Orion could wake Stand-ins by swinging at a soldier
+placed too near them. Set aside: Lantern Gunner shots pass through a shut wall, and the M debug key in the Last Stand jumps
+to level 1 and saves it, as it already did from the Training Room.
+
 - Known: the test bot loses the Foundry Yard as Nimue and Xaj by missing a jump over a pit, with or without the layer.
 - Known: `Autopilot` stands still without a level; measure the Last Stand with `DemoBot`.

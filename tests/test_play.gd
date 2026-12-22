@@ -93,6 +93,9 @@ func _layer() -> void:
 					return not p.one_way and not p.moves() and p.eclipse == 0 and p.box.min_x <= x and x <= p.box.max_x \
 						and p.box.max_y == a.y)
 				check(floor_ok, "%s: solid ground at x %.0f" % [id, x])
+			# Touching it from inside, then falling, would skip the fight.
+			for c in l.checkpoints:
+				check(c.x < a.x1 - 60.0 or c.x > a.x1 + 40.0, "%s: no checkpoint at the far wall of the ambush at %.0f" % [id, a.x0])
 			for h in l.hazards:
 				check(h.box.max_x < a.x0 or h.box.min_x > a.x1, "%s: no hazard inside the ambush" % id)
 			# A gate or a wall of the eclipse in the room could end the fight with a hero on each side of it, and the plate
@@ -172,6 +175,21 @@ func _ambush_partner_and_retry() -> void:
 	r.fighters[r.index_of(r.controlled_id)].pos.x = 900.0
 	r.step(InputFrame.neutral())
 	check(not r.ambush_live(), "a retry from past it does not bring it back")
+	# Nimue cannot swap places with a decoy on the other side of the wall.
+	var n := World.from_level(_room([{"x0": 600.0, "x1": 1400.0, "y": 0.0, "waves": [[["scrapDrone", 0.9]], [["scrapDrone", 0.9]]]}]), "nimue",
+		sturdy(), 1, -1, {}, {"nimue": 3})
+	n.fighters[n.index_of(n.controlled_id)].pos.x = 540.0
+	n.step(InputFrame.make(0.0, false, false, false, false, true))
+	for i in 40:
+		n.step(InputFrame.neutral())
+	var decoys: Array = n.fighters.filter(func(f: Fighter) -> bool: return f.spec.is_decoy)
+	check(decoys.size() == 1 and decoys[0].pos.x < 600.0, "her decoy stands outside")
+	n.fighters[n.index_of(n.controlled_id)].pos.x = 700.0
+	n.step(InputFrame.neutral())
+	check(n.ambush_live(), "she is shut in without it")
+	for i in 30:
+		n.step(InputFrame.make(0.0, false, false, false, false, i % 10 == 0))
+	check(n.controlled().pos.x > 600.0, "and stays in: at %.0f" % n.controlled().pos.x)
 
 
 func _enemy(kind: String, x: float, y := 0.0) -> Dictionary:

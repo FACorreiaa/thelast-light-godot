@@ -1084,7 +1084,10 @@ func _restart(fresh: bool) -> void:
 			level_frames = 0
 			downs = 0
 			broken = false
+		var cleared := world.ambushes_done.duplicate() if resume else {}
 		world = _make_world(seed, world.checkpoint_index if resume else -1, world.collected.duplicate() if resume else {})
+		# A room already fought through stays open, also when the checkpoint stands inside it.
+		world.ambushes_done.merge(cleared)
 		pilot = Autopilot.new()
 		# A level started over plays its scenes again; a retry from a checkpoint does not.
 		if not resume:
@@ -1418,6 +1421,9 @@ func _react(events: Array) -> void:
 				sound.play("checkpoint")
 				haptics.rigid()
 			"waveStarted":
+				# Kept as each wave comes, so leaving on one's feet counts too.
+				if world.stand and not demo:
+					Records.beat_stand(lead, int(e["number"]))
 				hud.announce("WAVE %d" % int(e["number"]))
 			"waveCleared":
 				hud.announce("CLEAR")

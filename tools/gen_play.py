@@ -32,8 +32,8 @@ AMBUSHES = {
     # Chapter 2
     "ember_market": [(1560, 2440, 0, [[("rat", L), ("rat", R)], [("rat", L), ("rat", 0.14), ("gunner", R)], [("brute", R), ("rat", L), ("rat", 0.16)]]),
                      (2780, 3660, 0, [[("rat", L), ("rat", R), ("gunner", 0.85)], [("brute", R), ("brute", L)], [("weaver", R), ("gunner", L), ("rat", 0.8), ("rat", 0.16)]])],
-    # Ends well short of the first timed lamp (3100), so a fight cannot light it and waste it.
-    "toll_canal": [(2270, 2950, 0, [[("rat", L), ("rat", R), ("rat", 0.86)], [("brute", R), ("gunner", L), ("rat", 0.16)], [("weaver", L), ("brute", R), ("gunner", 0.84)]])],
+    # Ends well short of the checkpoint (2950: touched from inside, it would skip the fight) and the first timed lamp.
+    "toll_canal": [(2270, 2880, 0, [[("rat", L), ("rat", R), ("rat", 0.86)], [("brute", R), ("gunner", L), ("rat", 0.16)], [("weaver", L), ("brute", R), ("gunner", 0.84)]])],
     "lantern_roofs": [(1720, 2480, 150, [[("rat", L), ("rat", R)], [("weaver", R), ("rat", L), ("rat", 0.16)], [("brute", L), ("gunner", R)]]),
                       (3820, 4390, 0, [[("gunner", L), ("rat", R), ("rat", 0.84)], [("weaver", L), ("rat", R), ("gunner", 0.8)], [("brute", R), ("brute", L)]])],
     "cinder_docks": [(1700, 2390, 0, [[("rat", L), ("rat", R)], [("brute", L), ("gunner", R)]]),
@@ -66,7 +66,7 @@ ENEMIES = {
     "scaffold_ways": [at("drone", 400, 0), at("crawler", 640, 230), at("drone", 1150, 0), at("soldier", 1950, 350),
                       at("sentry", 2850, 560), at("soldier", 3850, 700), at("crawler", 4700, 1150), at("drone", 5000, 910),
                       at("soldier", 5200, 910)],
-    "still_quarter": [at("standin", 420, 0), at("standin", 640, 0), at("standin", 760, 0), at("soldier", 1250, 0),
+    "still_quarter": [at("standin", 420, 0), at("standin", 640, 0), at("standin", 760, 0), at("soldier", 1400, 0),
                       at("standin", 2950, 0), at("standin", 3060, 0), at("sentry", 4050, 0), at("standin", 4850, 0)],
     "corona_stair": [at("drone", 400, 0), at("crawler", 540, 230), at("drone", 1100, 0), at("sentry", 2500, 630),
                      at("soldier", 3500, 0), at("drone", 4600, 1190), at("soldier", 4800, 1190)],
